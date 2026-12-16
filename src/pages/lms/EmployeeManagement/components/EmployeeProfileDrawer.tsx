@@ -1,0 +1,416 @@
+import * as Dialog from '@radix-ui/react-dialog';
+import {
+  Award,
+  Building2,
+  Calendar,
+  CheckCircle2,
+  ClipboardCheck,
+  Clock,
+  GraduationCap,
+  Link2,
+  Mail,
+  Pencil,
+  Phone,
+  ShieldAlert,
+  UserCheck,
+  X,
+} from 'lucide-react';
+import { Button } from '../../../../components/ui/Button';
+import { cn } from '../../../../utils/cn';
+import { getEmployeeInitials } from '../mockData';
+import type {
+  EmployeeRecord,
+  EmployeeStatus,
+  OperatorLicenseStatus,
+  SkillLevel,
+} from '../types';
+
+export interface HierarchyLookupMaps {
+  regionMap: Map<string, string>;
+  plantMap: Map<string, string>;
+  deptMap: Map<string, string>;
+  subDeptMap: Map<string, string>;
+  lineMap: Map<string, string>;
+  processMap: Map<string, string>;
+}
+
+interface EmployeeProfileDrawerProps {
+  employee: EmployeeRecord | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  lookups: HierarchyLookupMaps;
+  onEdit: (employee: EmployeeRecord) => void;
+}
+
+const STATUS_BADGE: Record<EmployeeStatus, string> = {
+  Active: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  'Under OJT': 'border-blue-200 bg-blue-50 text-blue-700',
+  'On Hold': 'border-amber-200 bg-amber-50 text-amber-700',
+  Inactive: 'border-slate-200 bg-slate-100 text-slate-600',
+};
+
+const SKILL_BADGE: Record<SkillLevel, string> = {
+  L0: 'border-slate-200 bg-slate-100 text-slate-700',
+  L1: 'border-blue-200 bg-blue-50 text-blue-700',
+  L2: 'border-indigo-200 bg-indigo-50 text-indigo-700',
+  L3: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+};
+
+const LICENSE_BADGE: Record<OperatorLicenseStatus, string> = {
+  Certified: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  'Pending Evaluation': 'border-amber-200 bg-amber-50 text-amber-700',
+  'Not Issued': 'border-slate-200 bg-slate-100 text-slate-600',
+};
+
+export function EmployeeProfileDrawer({
+  employee,
+  open,
+  onOpenChange,
+  lookups,
+  onEdit,
+}: EmployeeProfileDrawerProps) {
+  if (!employee) return null;
+
+  const { traineeHistory } = employee;
+  const ojtPct = Math.min(
+    100,
+    Math.round(
+      (traineeHistory.ojtHoursCompleted / traineeHistory.ojtHoursRequired) * 100
+    )
+  );
+
+  return (
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-navy-950/35 backdrop-blur-[1px]" />
+        <Dialog.Content className="fixed bottom-0 right-0 top-0 z-50 flex w-full max-w-xl flex-col border-l border-slate-200 bg-white shadow-2xl focus:outline-none">
+          {/* Header */}
+          <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-5">
+            <div className="flex items-center gap-3.5">
+              <div
+                className={cn(
+                  'flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white shadow-xs',
+                  employee.avatarColor
+                )}
+              >
+                {getEmployeeInitials(employee.fullName)}
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Dialog.Title className="text-base font-bold text-navy-900">
+                    {employee.fullName}
+                  </Dialog.Title>
+                  <span
+                    className={cn(
+                      'rounded-full border px-2.5 py-0.5 text-[10px] font-semibold',
+                      STATUS_BADGE[employee.status]
+                    )}
+                  >
+                    {employee.status}
+                  </span>
+                </div>
+                <Dialog.Description className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                  <span className="font-mono font-semibold text-navy-900">
+                    {employee.employeeId}
+                  </span>
+                  <span className="text-slate-300">•</span>
+                  <span className="inline-flex items-center gap-1 font-mono text-slate-600">
+                    <Link2 className="h-3 w-3 text-brand-600" />
+                    Trainee ID: {employee.traineeId}
+                  </span>
+                </Dialog.Description>
+              </div>
+            </div>
+
+            <Dialog.Close asChild>
+              <button
+                type="button"
+                aria-label="Close profile drawer"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-navy-900"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </Dialog.Close>
+          </div>
+
+          {/* Scrollable Body */}
+          <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+            {/* Linked Identity Notice */}
+            <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-xs text-slate-600">
+              <Link2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
+              <div>
+                <p className="font-semibold text-navy-900">
+                  Linked Employee &amp; Trainee Identity
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  Employee ID{' '}
+                  <strong className="font-mono text-navy-900">
+                    {employee.employeeId}
+                  </strong>{' '}
+                  is permanently linked to original Trainee ID{' '}
+                  <strong className="font-mono text-navy-900">
+                    {employee.traineeId}
+                  </strong>{' '}
+                  (converted on {traineeHistory.conversionDate}).
+                </p>
+              </div>
+            </div>
+
+            {/* Contact & Employment Summary */}
+            <div className="rounded-xl border border-slate-200/90 p-4">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Personal &amp; Employment Details
+              </h3>
+              <div className="mt-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+                <div className="flex items-center gap-2 text-slate-600">
+                  <Mail className="h-3.5 w-3.5 text-slate-400" />
+                  <span className="truncate">{employee.email}</span>
+                </div>
+                <div className="flex items-center gap-2 text-slate-600">
+                  <Phone className="h-3.5 w-3.5 text-slate-400" />
+                  <span>{employee.mobileNumber}</span>
+                </div>
+                <div className="flex items-center gap-2 text-slate-600">
+                  <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                  <span>
+                    Joined:{' '}
+                    <strong className="text-navy-900">
+                      {employee.joiningDate}
+                    </strong>
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 text-slate-600">
+                  <UserCheck className="h-3.5 w-3.5 text-slate-400" />
+                  <span>
+                    Supervisor:{' '}
+                    <strong className="text-navy-900">
+                      {employee.supervisorName}
+                    </strong>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Work Assignment */}
+            <div className="rounded-xl border border-slate-200/90 p-4">
+              <div className="flex items-center gap-1.5">
+                <Building2 className="h-3.5 w-3.5 text-navy-900" />
+                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Organizational &amp; Work Assignment
+                </h3>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
+                <div>
+                  <p className="text-[11px] text-slate-400">Regional Unit</p>
+                  <p className="mt-0.5 font-semibold text-navy-900">
+                    {lookups.regionMap.get(employee.regionalUnitId) ?? '—'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-slate-400">Plant</p>
+                  <p className="mt-0.5 font-semibold text-navy-900">
+                    {lookups.plantMap.get(employee.plantId) ?? '—'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-slate-400">Department</p>
+                  <p className="mt-0.5 font-semibold text-navy-900">
+                    {lookups.deptMap.get(employee.departmentId) ?? '—'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-slate-400">Sub-department</p>
+                  <p className="mt-0.5 font-semibold text-navy-900">
+                    {lookups.subDeptMap.get(employee.subDepartmentId) ?? '—'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-slate-400">Production Line</p>
+                  <p className="mt-0.5 font-semibold text-navy-900">
+                    {lookups.lineMap.get(employee.lineId) ?? '—'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-slate-400">Process</p>
+                  <p className="mt-0.5 font-semibold text-navy-900">
+                    {lookups.processMap.get(employee.processId) ?? '—'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-slate-400">Assigned Shift</p>
+                  <p className="mt-0.5 font-semibold text-navy-900">
+                    {employee.shift}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Skill Level & Operator License */}
+            <div className="rounded-xl border border-slate-200/90 p-4">
+              <div className="flex items-center gap-1.5">
+                <Award className="h-3.5 w-3.5 text-navy-900" />
+                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Skill Level &amp; Operator License
+                </h3>
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <div className="rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2">
+                  <p className="text-[10px] font-medium text-slate-400">
+                    Current Skill Level
+                  </p>
+                  <span
+                    className={cn(
+                      'mt-1 inline-block rounded-full border px-2.5 py-0.5 text-xs font-bold',
+                      SKILL_BADGE[employee.skillLevel]
+                    )}
+                  >
+                    {employee.skillLevel}
+                  </span>
+                </div>
+
+                <div className="flex-1 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2">
+                  <p className="text-[10px] font-medium text-slate-400">
+                    Operator License Status
+                  </p>
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                    <span
+                      className={cn(
+                        'inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold',
+                        LICENSE_BADGE[employee.operatorLicenseStatus]
+                      )}
+                    >
+                      {employee.operatorLicenseStatus}
+                    </span>
+                    {employee.operatorLicenseNumber && (
+                      <span className="font-mono text-[11px] font-semibold text-navy-900">
+                        {employee.operatorLicenseNumber}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {employee.operatorLicenseStatus !== 'Certified' && (
+                <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-200/80 bg-amber-50/60 px-3 py-2 text-[11px] text-amber-900">
+                  <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+                  <span>
+                    Conversion to employee does not automatically grant an
+                    operator license. Practical OJT sign-off and skill
+                    evaluation are required prior to independent station
+                    deployment.
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Previous Trainee & DOJO Training Records */}
+            <div className="rounded-xl border border-slate-200/90 p-4">
+              <div className="flex items-center gap-1.5">
+                <GraduationCap className="h-3.5 w-3.5 text-navy-900" />
+                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Previous Trainee &amp; DOJO Training Record
+                </h3>
+              </div>
+
+              <div className="mt-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
+                <div>
+                  <p className="text-[11px] text-slate-400">DOJO Batch</p>
+                  <p className="mt-0.5 font-mono font-semibold text-navy-900">
+                    {traineeHistory.batchCode}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-slate-400">Day 1–3 Score</p>
+                  <p className="mt-0.5 font-semibold text-emerald-700">
+                    {traineeHistory.day1To3Score}%
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-slate-400">Medical Check</p>
+                  <p className="mt-0.5 inline-flex items-center gap-1 font-semibold text-navy-900">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                    {traineeHistory.medicalStatus}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-slate-400">Induction Dates</p>
+                  <p className="mt-0.5 font-medium text-slate-700">
+                    {traineeHistory.inductionStartDate} to{' '}
+                    {traineeHistory.inductionCompletionDate}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-slate-400">Conversion Date</p>
+                  <p className="mt-0.5 font-semibold text-navy-900">
+                    {traineeHistory.conversionDate}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-slate-400">Approved By</p>
+                  <p className="mt-0.5 font-semibold text-navy-900">
+                    {traineeHistory.approvedByInstructor}
+                  </p>
+                </div>
+              </div>
+
+              {/* OJT Progress Bar */}
+              <div className="mt-4 rounded-lg bg-slate-50 p-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-navy-900">
+                    <ClipboardCheck className="h-3.5 w-3.5 text-brand-600" />
+                    OJT Hours Progress
+                  </span>
+                  <span className="font-mono font-semibold text-navy-900">
+                    {traineeHistory.ojtHoursCompleted} /{' '}
+                    {traineeHistory.ojtHoursRequired} hrs ({ojtPct}%)
+                  </span>
+                </div>
+                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                  <div
+                    className={cn(
+                      'h-full rounded-full transition-all',
+                      ojtPct >= 100 ? 'bg-emerald-600' : 'bg-brand-600'
+                    )}
+                    style={{ width: `${ojtPct}%` }}
+                  />
+                </div>
+                <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+                  {traineeHistory.remarks}
+                </p>
+              </div>
+            </div>
+
+            {/* Footer Audit Stamp */}
+            <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
+              <Clock className="h-3.5 w-3.5" />
+              <span>Last record update: {employee.lastUpdated}</span>
+            </div>
+          </div>
+
+          {/* Footer Actions */}
+          <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-6 py-4">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => onOpenChange(false)}
+            >
+              Close
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              leftIcon={<Pencil className="h-3.5 w-3.5" />}
+              onClick={() => {
+                onOpenChange(false);
+                onEdit(employee);
+              }}
+            >
+              Edit Employee
+            </Button>
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
