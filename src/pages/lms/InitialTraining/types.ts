@@ -105,8 +105,25 @@ export interface QuestionItem {
   id: string;
   questionNumber: number;
   prompt: string;
-  options: [string, string, string, string];
+  options: string[];
   correctOptionIndex: number; // Never shown on projector
+  marks?: number;
+  negativeMarks?: number;
+  section?: string;
+}
+
+export interface QuestionPaperRecord {
+  id: string;
+  code: string;
+  title: string;
+  trainingDay: TrainingDayNumber;
+  sectionName: string;
+  poolQuestions: QuestionItem[];
+  deliveryCount: number; // e.g., 25 shuffled from 50
+  passPercentage: number; // 80%
+  shuffleOnStart: boolean;
+  status: 'Active' | 'Draft';
+  updatedAt: string;
 }
 
 export interface TestConfigItem {
@@ -155,5 +172,5 @@ export interface ProjectorState {
   currentQuestionIndex: number;
   totalQuestions: number;
   questionPrompt: string;
-  options: [string, string, string, string];
+  options: string[];
 }

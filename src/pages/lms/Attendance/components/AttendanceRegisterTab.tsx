@@ -1,15 +1,15 @@
 import {
+  Eye,
   FileDown,
   FileSpreadsheet,
-  History,
   Percent,
   Search,
   UserCheck,
   UserMinus,
-  UserRound,
   Users,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button } from '../../../../components/ui/Button';
 import { cn } from '../../../../utils/cn';
@@ -23,7 +23,6 @@ import {
   exportAttendanceCsv,
   openPrintableAttendanceRegister,
 } from '../utils/printBarcodes';
-import { AttendanceHistoryModal } from './AttendanceHistoryModal';
 
 interface AttendanceRegisterTabProps {
   trainees: TraineeRecord[];
@@ -40,6 +39,7 @@ export function AttendanceRegisterTab({
   trainees,
   attendanceRecords,
 }: AttendanceRegisterTabProps) {
+  const navigate = useNavigate();
   const [plantFilter, setPlantFilter] = useState('ALL');
   const [departmentFilter, setDepartmentFilter] = useState('ALL');
   const [batchFilter, setBatchFilter] = useState('ALL');
@@ -49,11 +49,6 @@ export function AttendanceRegisterTab({
   const [fromDate, setFromDate] = useState('2026-12-08');
   const [toDate, setToDate] = useState('2026-12-15');
   const [searchQuery, setSearchQuery] = useState('');
-
-  const [modalState, setModalState] = useState<{
-    traineeId: string | null;
-    mode: 'history' | 'details';
-  }>({ traineeId: null, mode: 'history' });
 
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -102,11 +97,6 @@ export function AttendanceRegisterTab({
       percentage,
     };
   }, [filteredRecords]);
-
-  const activeModalTrainee = useMemo(
-    () => trainees.find((t) => t.traineeId === modalState.traineeId) ?? null,
-    [trainees, modalState.traineeId]
-  );
 
   const handleExportExcel = () => {
     if (filteredRecords.length === 0) {
@@ -355,35 +345,29 @@ export function AttendanceRegisterTab({
                       </span>
                     </td>
                     <td className="px-4 py-3.5 text-right">
-                      <div className="inline-flex items-center justify-end gap-1.5">
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          leftIcon={<History className="h-3.5 w-3.5" />}
-                          onClick={() =>
-                            setModalState({
-                              traineeId: record.traineeId,
-                              mode: 'history',
-                            })
-                          }
-                        >
-                          History
-                        </Button>
-                        <button
-                          type="button"
-                          title="View Trainee Details"
-                          aria-label={`View details for ${record.traineeName}`}
-                          onClick={() =>
-                            setModalState({
-                              traineeId: record.traineeId,
-                              mode: 'details',
-                            })
-                          }
-                          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-navy-900"
-                        >
-                          <UserRound className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        leftIcon={<Eye className="h-3.5 w-3.5" />}
+                        onClick={() => {
+                          const matched = trainees.find(
+                            (t) => t.traineeId === record.traineeId
+                          );
+                          navigate(
+                            `/lms/attendance/trainee/${encodeURIComponent(
+                              record.traineeId
+                            )}`,
+                            {
+                              state: {
+                                trainee: matched,
+                                records: attendanceRecords,
+                              },
+                            }
+                          );
+                        }}
+                      >
+                        View
+                      </Button>
                     </td>
                   </tr>
                 ))
@@ -392,17 +376,6 @@ export function AttendanceRegisterTab({
           </table>
         </div>
       </div>
-
-      {/* E. Individual Attendance History / Trainee Details Modal */}
-      <AttendanceHistoryModal
-        trainee={activeModalTrainee}
-        records={attendanceRecords}
-        mode={modalState.mode}
-        open={Boolean(activeModalTrainee)}
-        onOpenChange={(open) => {
-          if (!open) setModalState((prev) => ({ ...prev, traineeId: null }));
-        }}
-      />
     </div>
   );
 }

@@ -18,10 +18,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '../../../../components/ui/Button';
 import { cn } from '../../../../utils/cn';
-import { DAY1_SAMPLE_QUESTIONS, PROJECTOR_STORAGE_KEY } from '../mockData';
+import {
+  DAY1_QUESTION_POOL_50,
+  pickShuffledQuestions,
+  PROJECTOR_STORAGE_KEY,
+} from '../mockData';
 import type {
   InitialTrainee,
   ProjectorState,
+  QuestionItem,
   RemotePairingRecord,
   TestConfigItem,
   TrainingDayNumber,
@@ -32,6 +37,7 @@ interface TestManagementTabProps {
   trainees: InitialTrainee[];
   testConfigs: TestConfigItem[];
   remotePairings: RemotePairingRecord[];
+  day1QuestionPool?: QuestionItem[];
   batchIds: string[];
   initialBatchId: string;
   initialDay: TrainingDayNumber;
@@ -48,6 +54,7 @@ interface TestManagementTabProps {
     testName: string;
     totalQuestions: number;
     responsesByTrainee: Record<string, Record<number, number>>;
+    servedQuestions?: QuestionItem[];
   }) => void;
 }
 
@@ -57,6 +64,7 @@ export function TestManagementTab({
   trainees,
   testConfigs,
   remotePairings,
+  day1QuestionPool = DAY1_QUESTION_POOL_50,
   batchIds,
   initialBatchId,
   initialDay,
@@ -99,11 +107,13 @@ export function TestManagementTab({
     [testConfigs, liveDay]
   );
 
-  const totalQuestions = activeConfig?.totalQuestions ?? 5;
-  const activeQuestions = useMemo(
-    () => DAY1_SAMPLE_QUESTIONS.slice(0, totalQuestions),
-    [totalQuestions]
+  const totalQuestions = activeConfig?.totalQuestions ?? 25;
+  const [shuffledQuestions, setShuffledQuestions] = useState<QuestionItem[]>(() =>
+    pickShuffledQuestions(day1QuestionPool, totalQuestions)
   );
+  const [shuffleSessionCount, setShuffleSessionCount] = useState<number>(1);
+
+  const activeQuestions = shuffledQuestions;
   const currentQuestion =
     activeQuestions[currentQuestionIdx] ?? activeQuestions[0];
 
@@ -643,8 +653,18 @@ export function TestManagementTab({
                     size="sm"
                     leftIcon={<Play className="h-3.5 w-3.5" />}
                     onClick={() => {
+                      const freshlyShuffled = pickShuffledQuestions(
+                        day1QuestionPool,
+                        totalQuestions
+                      );
+                      setShuffledQuestions(freshlyShuffled);
+                      setShuffleSessionCount((c) => c + 1);
+                      setCurrentQuestionIdx(0);
+                      setSavedResponses({});
                       setTestRunning(true);
-                      toast.success('Live test session started. Projector synced.');
+                      toast.success(
+                        `Live test started — ${freshlyShuffled.length} questions freshly shuffled from ${day1QuestionPool.length}-question pool (Set #${shuffleSessionCount + 1}).`
+                      );
                     }}
                   >
                     Start Test
@@ -863,7 +883,7 @@ export function TestManagementTab({
               </Dialog.Close>
             </div>
             <div className="flex-1 space-y-3 overflow-y-auto p-6">
-              {DAY1_SAMPLE_QUESTIONS.slice(0, 5).map((q) => (
+              {day1QuestionPool.slice(0, 5).map((q) => (
                 <div
                   key={q.id}
                   className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs"

@@ -10,12 +10,17 @@ import { DefectEntryPage } from '../pages/defects/DefectEntryPage';
 import { DefectRecordsPage } from '../pages/defects/DefectRecordsPage';
 import { DefectReportsPage } from '../pages/defects/DefectReportsPage';
 import { AttendancePage } from '../pages/lms/Attendance/AttendancePage';
+import { BatchTraineesPage } from '../pages/lms/Attendance/BatchTraineesPage';
+import { TraineeDetailPage } from '../pages/lms/Attendance/TraineeDetailPage';
 import { EmployeeManagementPage } from '../pages/lms/EmployeeManagement/EmployeeManagementPage';
 import { InitialTrainingPage } from '../pages/lms/InitialTraining/InitialTrainingPage';
 import { ProjectorDisplayPage } from '../pages/lms/InitialTraining/ProjectorDisplayPage';
+import { InstructorAssignmentPage } from '../pages/lms/InstructorAssignment/InstructorAssignmentPage';
+import { OperatorAssignmentPage } from '../pages/lms/OperatorAssignment/OperatorAssignmentPage';
 import { OverviewPage } from '../pages/lms/Overview/OverviewPage';
 import { RegionalHierarchyPage } from '../pages/lms/RegionalHierarchy/RegionalHierarchyPage';
 import { RolesPermissionsPage } from '../pages/lms/RolesPermissions/RolesPermissionsPage';
+import { SafetyQualityTrainingPage } from '../pages/lms/SafetyQualityTraining/SafetyQualityTrainingPage';
 import { SkillManagementPage } from '../pages/lms/SkillManagement/SkillManagementPage';
 import { UserManagementPage } from '../pages/lms/UserManagement/UserManagementPage';
 import { EmployeeAllocationPage } from '../pages/manpower/EmployeeAllocationPage';
@@ -51,8 +56,34 @@ export function AppRoutes() {
         <Route path="/lms" element={<LMSLayout />}>
           <Route index element={<Navigate to="/lms/overview" replace />} />
           <Route path="overview" element={<OverviewPage />} />
-          <Route path="attendance" element={<AttendancePage />} />
-          <Route path="initial-training" element={<InitialTrainingPage />} />
+          <Route
+            path="attendance"
+            element={<AttendancePage key="attendance" mode="attendance" />}
+          />
+          <Route
+            path="attendance/trainee/:traineeId"
+            element={<TraineeDetailPage />}
+          />
+          <Route
+            path="barcode"
+            element={<AttendancePage key="barcode" mode="barcode" />}
+          />
+          <Route
+            path="barcode/batch/:batchCode"
+            element={<BatchTraineesPage />}
+          />
+          <Route
+            path="initial-training"
+            element={<Navigate to="/lms/foundation-training" replace />}
+          />
+          <Route
+            path="foundation-training/*"
+            element={<InitialTrainingPage />}
+          />
+          <Route
+            path="safety-quality-training"
+            element={<SafetyQualityTrainingPage />}
+          />
           <Route
             path="regional-hierarchy/*"
             element={<RegionalHierarchyPage />}
@@ -62,8 +93,16 @@ export function AppRoutes() {
             path="roles-permissions"
             element={<RolesPermissionsPage />}
           />
+          <Route
+            path="instructor-assignment"
+            element={<InstructorAssignmentPage />}
+          />
           <Route path="employees" element={<EmployeeManagementPage />} />
           <Route path="skill-management" element={<SkillManagementPage />} />
+          <Route
+            path="operator-assignment"
+            element={<OperatorAssignmentPage />}
+          />
         </Route>
 
         {/* Manpower Management Portal */}

@@ -80,10 +80,6 @@ export function PortalSelectionPage() {
 
         {/* Right: Quick Jump Pill + Notification Bell + Circular Avatar Dropdown */}
         <div className="flex items-center gap-2.5 sm:gap-3.5">
-
-
-
-
           {/* Notifications Popover */}
           <Popover.Root>
             <Popover.Trigger asChild>

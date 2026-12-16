@@ -24,8 +24,10 @@ export function BarcodeGraphic({
   return (
     <div className={className}>
       <svg
+        width={totalWidth}
+        height={height + 20}
         viewBox={`0 0 ${totalWidth} ${height + 20}`}
-        className="mx-auto h-auto max-w-full"
+        className="mx-auto block h-auto w-full max-w-[280px]"
         role="img"
         aria-label={`Barcode ${code}`}
       >

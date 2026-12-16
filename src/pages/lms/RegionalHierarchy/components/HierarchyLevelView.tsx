@@ -1,5 +1,4 @@
 import {
-  ArrowLeft,
   ArrowRight,
   ChevronLeft,
   ChevronRight,
@@ -65,17 +64,12 @@ export function HierarchyLevelView({
   subtitle,
   addButtonLabel,
   breadcrumbs,
-  backPath,
-  kpis,
   registryTitle,
   registrySubtitle,
   searchPlaceholder,
-  nameColumnLabel,
-  childColumnLabel,
   itemPluralLabel,
   rows,
   onAddClick,
-  onRowClick,
   onEditClick,
   onDeleteClick,
 }: HierarchyLevelViewProps) {
@@ -103,51 +97,38 @@ export function HierarchyLevelView({
 
   return (
     <div className="space-y-6">
-      {/* Breadcrumb Trail & Back Button */}
-      {breadcrumbs.length > 1 && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <nav
-            aria-label="Hierarchy Breadcrumb"
-            className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500"
-          >
-            {breadcrumbs.map((crumb, idx) => {
-              const isLast = idx === breadcrumbs.length - 1;
-              return (
-                <span
-                  key={`${crumb.label}-${idx}`}
-                  className="inline-flex items-center gap-1.5"
-                >
-                  {idx > 0 && (
-                    <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-                  )}
-                  {crumb.path && !isLast ? (
-                    <Link
-                      to={crumb.path}
-                      className="font-medium transition-colors hover:text-navy-900"
-                    >
-                      {crumb.label}
-                    </Link>
-                  ) : (
-                    <span className="font-bold text-navy-900">
-                      {crumb.label}
-                    </span>
-                  )}
-                </span>
-              );
-            })}
-          </nav>
-
-          {backPath && (
-            <button
-              type="button"
-              onClick={() => navigate(backPath)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-navy-900 shadow-2xs transition-colors hover:bg-slate-50"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Back</span>
-            </button>
-          )}
-        </div>
+      {/* Top Text Navigation Breadcrumbs (No Back Button) */}
+      {breadcrumbs.length > 0 && (
+        <nav
+          aria-label="Hierarchy Breadcrumb"
+          className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500"
+        >
+          {breadcrumbs.map((crumb, idx) => {
+            const isLast = idx === breadcrumbs.length - 1;
+            return (
+              <span
+                key={`${crumb.label}-${idx}`}
+                className="inline-flex items-center gap-1.5"
+              >
+                {idx > 0 && (
+                  <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+                )}
+                {crumb.path && !isLast ? (
+                  <Link
+                    to={crumb.path}
+                    className="font-semibold text-slate-600 transition-colors hover:text-brand-600 hover:underline"
+                  >
+                    {crumb.label}
+                  </Link>
+                ) : (
+                  <span className="font-bold text-navy-900">
+                    {crumb.label}
+                  </span>
+                )}
+              </span>
+            );
+          })}
+        </nav>
       )}
 
       {/* Top Header Row (Matched to Screenshot: Bold Title + Subtitle + Soft Red Pill + Add Button) */}
@@ -169,52 +150,10 @@ export function HierarchyLevelView({
         </button>
       </div>
 
-      {/* 4 Top-Accented KPI Cards (Exact Visual Match to Screenshot) */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {kpis.map((kpi) => {
-          const Icon = kpi.icon;
-          return (
-            <div
-              key={kpi.label}
-              className={cn(
-                'dojo-card relative flex items-center justify-between overflow-hidden rounded-2xl border-t-[3.5px] px-5 py-4.5',
-                kpi.topBarClass
-              )}
-            >
-              <div className="min-w-0">
-                <p className="truncate text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  {kpi.label}
-                </p>
-                <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-navy-900">
-                  {kpi.value}
-                </p>
-                <p
-                  className={cn(
-                    'mt-1.5 truncate text-[11px] font-semibold',
-                    kpi.subtitleColor
-                  )}
-                >
-                  {kpi.subtitle}
-                </p>
-              </div>
-
-              <div
-                className={cn(
-                  'flex h-11 w-11 shrink-0 items-center justify-center rounded-full',
-                  kpi.iconBgClass
-                )}
-              >
-                <Icon className="h-5 w-5" strokeWidth={1.9} />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* White Registry Card (Exact Visual Match to Screenshot) */}
-      <div className="dojo-card overflow-hidden rounded-2xl">
+      {/* Grey Surface Container so White Hierarchy Cards Pop Out */}
+      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100/80">
         {/* Registry Header + Rounded Search */}
-        <div className="flex flex-col gap-3 border-b border-slate-100 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-slate-200/80 px-6 py-4.5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-[15px] font-bold text-navy-900">
               {registryTitle}
@@ -233,92 +172,72 @@ export function HierarchyLevelView({
               }}
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
-              className="h-9.5 w-full rounded-full border border-slate-200 bg-white pl-9 pr-4 text-xs text-slate-800 placeholder:text-slate-400 focus:border-navy-700 focus:outline-none"
+              className="h-9.5 w-full rounded-full border border-slate-200 bg-white pl-9 pr-4 text-xs text-slate-800 placeholder:text-slate-400 shadow-2xs focus:border-navy-700 focus:outline-none"
             />
           </div>
         </div>
 
-        {/* Registry Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[680px] border-collapse text-left">
-            <thead>
-              <tr className="border-b border-slate-100 bg-white text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                <th className="w-24 px-6 py-3.5">ID</th>
-                <th className="px-4 py-3.5">{nameColumnLabel}</th>
-                <th className="px-4 py-3.5">{childColumnLabel}</th>
-                <th className="px-6 py-3.5 text-right">ACTIONS</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-xs">
-              {paginatedRows.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={4}
-                    className="px-6 py-12 text-center text-xs text-slate-500"
+        {/* Pure White Cards Grid on Grey Background */}
+        <div className="p-6">
+          {paginatedRows.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-slate-300 bg-white/80 px-6 py-12 text-center text-xs text-slate-500">
+              No {itemPluralLabel} found. Click &ldquo;{addButtonLabel}
+              &rdquo; to create one.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {paginatedRows.map((row) => {
+                const BadgeIcon = row.badgeIcon;
+                const canDrill = Boolean(row.drillTo);
+
+                return (
+                  <div
+                    key={row.node.key}
+                    role={canDrill ? 'button' : undefined}
+                    tabIndex={canDrill ? 0 : undefined}
+                    onClick={() => {
+                      if (row.drillTo) navigate(row.drillTo);
+                    }}
+                    onKeyDown={(e) => {
+                      if (
+                        row.drillTo &&
+                        (e.key === 'Enter' || e.key === ' ')
+                      ) {
+                        e.preventDefault();
+                        navigate(row.drillTo);
+                      }
+                    }}
+                    className={cn(
+                      'group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-700/30',
+                      canDrill
+                        ? 'cursor-pointer hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md'
+                        : ''
+                    )}
                   >
-                    No {itemPluralLabel} found. Click &ldquo;{addButtonLabel}
-                    &rdquo; to create one.
-                  </td>
-                </tr>
-              ) : (
-                paginatedRows.map((row) => {
-                  const BadgeIcon = row.badgeIcon;
-                  return (
-                    <tr
-                      key={row.node.key}
-                      onClick={() => onRowClick(row.node)}
-                      className="cursor-pointer transition-colors hover:bg-slate-50/80"
-                    >
-                      {/* #1 Pill */}
-                      <td className="px-6 py-4">
-                        <span className="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600">
-                          #{row.indexNumber}
-                        </span>
-                      </td>
-
-                      {/* Name + optional code/subtitle */}
-                      <td className="px-4 py-4">
-                        <p className="text-[13.5px] font-bold text-navy-900">
-                          {row.name}
-                        </p>
-                        {row.subText && (
-                          <p className="mt-0.5 text-[11px] text-slate-500">
-                            {row.subText}
-                          </p>
-                        )}
-                      </td>
-
-                      {/* Soft Blue Count / Info Pill */}
-                      <td className="px-4 py-4">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50/90 px-3 py-1 text-xs font-semibold text-blue-700">
-                          <BadgeIcon className="h-3.5 w-3.5" />
-                          <span>{row.badgeText}</span>
-                        </span>
-                      </td>
-
-                      {/* Right Actions: Drill-Down Pill Button + Edit + Delete */}
-                      <td
-                        className="px-6 py-4 text-right"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <div className="inline-flex items-center justify-end gap-2">
-                          {row.drillButtonLabel && row.drillTo && (
-                            <button
-                              type="button"
-                              onClick={() => navigate(row.drillTo!)}
-                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-blue-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-blue-700 transition-colors hover:border-blue-300 hover:bg-blue-50"
-                            >
-                              <span>{row.drillButtonLabel}</span>
-                              <ArrowRight className="h-3.5 w-3.5" />
-                            </button>
+                    <div>
+                      {/* Card Header: Title + Edit/Delete (No #number, No Status badge) */}
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h3 className="text-[15px] font-bold text-navy-900 transition-colors group-hover:text-brand-600">
+                            {row.name}
+                          </h3>
+                          {row.subText && (
+                            <p className="mt-1 line-clamp-2 text-xs text-slate-500">
+                              {row.subText}
+                            </p>
                           )}
+                        </div>
 
+                        <div
+                          className="flex shrink-0 items-center gap-1"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           <button
                             type="button"
                             title={`Edit ${row.name}`}
                             aria-label={`Edit ${row.name}`}
                             onClick={() => onEditClick(row.node)}
-                            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-navy-900"
+                            className="inline-flex h-7.5 w-7.5 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-navy-900"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
@@ -328,18 +247,40 @@ export function HierarchyLevelView({
                             title={`Delete ${row.name}`}
                             aria-label={`Delete ${row.name}`}
                             onClick={() => onDeleteClick(row.node)}
-                            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                            className="inline-flex h-7.5 w-7.5 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+                      </div>
+                    </div>
+
+                    {/* Card Footer: Child Count Pill + Drill-Down Button */}
+                    <div
+                      className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3.5"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50/90 px-3 py-1 text-xs font-semibold text-blue-700">
+                        <BadgeIcon className="h-3.5 w-3.5" />
+                        <span>{row.badgeText}</span>
+                      </span>
+
+                      {row.drillButtonLabel && row.drillTo && (
+                        <button
+                          type="button"
+                          onClick={() => navigate(row.drillTo!)}
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-blue-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-blue-700 transition-colors hover:border-blue-300 hover:bg-blue-50"
+                        >
+                          <span>{row.drillButtonLabel}</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Bottom Pagination Footer (Exact Match to Screenshot) */}

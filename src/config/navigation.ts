@@ -43,19 +43,35 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
       },
       {
         id: 'lms-attendance',
-        label: 'Attendance & Barcode',
+        label: 'Trainee Attendance',
         path: '/lms/attendance',
-        icon: QrCode,
+        icon: ClipboardList,
         description:
-          'Manage trainee barcode assignments and daily attendance.',
+          'View synced daily trainee attendance registers from external scanning software .',
       },
       {
-        id: 'lms-initial-training',
-        label: 'Initial Dojo Training',
-        path: '/lms/initial-training',
+        id: 'lms-barcode',
+        label: 'Barcode Management',
+        path: '/lms/barcode',
+        icon: QrCode,
+        description:
+          'Upload training batches, generate unique trainee barcodes, and print barcode labels.',
+      },
+      {
+        id: 'lms-foundation-training',
+        label: '3-Day Foundation Training',
+        path: '/lms/foundation-training',
         icon: BookOpen,
         description:
-          'Manage Day 1–3 training, medical checks, assessments and instructor approvals.',
+          'Manage initial trainee induction, medical clearance, aptitude and foundation assessments.',
+      },
+      {
+        id: 'lms-safety-quality-training',
+        label: '8-Day Safety & Quality Training',
+        path: '/lms/safety-quality-training',
+        icon: ClipboardCheck,
+        description:
+          'Manage the 8-day safety & quality learning stage, daily assessments and L1 eligibility.',
       },
       {
         id: 'lms-regional-hierarchy',
@@ -82,6 +98,14 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
           'Control system access, role assignments and permissions across the organization.',
       },
       {
+        id: 'lms-instructor-assignment',
+        label: 'Instructor Assignment',
+        path: '/lms/instructor-assignment',
+        icon: GraduationCap,
+        description:
+          'Assign qualified instructors to training batches, stages and assessment sessions.',
+      },
+      {
         id: 'lms-employees',
         label: 'Employee Management',
         path: '/lms/employees',
@@ -96,6 +120,14 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
         icon: Award,
         description:
           'Track employee competencies, process-wise skill levels, evaluations and skill development.',
+      },
+      {
+        id: 'lms-operator-assignment',
+        label: 'Operator Assignment',
+        path: '/lms/operator-assignment',
+        icon: Wrench,
+        description:
+          'Manage employee deployment across plants, departments, lines and workstations.',
       },
     ],
   },

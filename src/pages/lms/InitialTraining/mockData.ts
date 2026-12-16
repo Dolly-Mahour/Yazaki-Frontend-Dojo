@@ -1,6 +1,7 @@
 import type {
   InitialTrainee,
   QuestionItem,
+  QuestionPaperRecord,
   RemotePairingRecord,
   TestConfigItem,
   TestResultRecord,
@@ -535,81 +536,180 @@ export const INITIAL_REMOTE_PAIRINGS: RemotePairingRecord[] = [
   },
 ];
 
-// 25 sample MCQ questions for Day 1 Aptitude (for Live Console & Projector Demo)
-export const DAY1_SAMPLE_QUESTIONS: QuestionItem[] = Array.from(
-  { length: 25 },
+// 50-question pool for Day 1 Question Paper (25 randomly shuffled on every live test start)
+const DAY1_BASE_TEMPLATES: Array<{
+  section: string;
+  prompt: string;
+  options: [string, string, string, string];
+  correct: number;
+}> = [
+  {
+    section: 'Section A: Shop-Floor Safety & 5S',
+    prompt:
+      'What is the immediate action required when an operator notices a damaged wire insulation on the jig board?',
+    options: [
+      'Cover it with extra PVC tape and continue assembly',
+      'Stop, tag the defect, notify the Line Leader, and place in Red Bin',
+      'Send it to the next station for inspection',
+      'Ignore if copper strands are not visibly broken',
+    ],
+    correct: 1,
+  },
+  {
+    section: 'Section A: Shop-Floor Safety & 5S',
+    prompt:
+      'Which of the following correctly represents the 5S principle "Seiton" (Set in Order)?',
+    options: [
+      'A designated, clearly labelled place for every tool and component',
+      'Sweeping the assembly floor only at the end of the week',
+      'Increasing conveyor speed above standard tact time',
+      'Keeping personal belongings inside component bins',
+    ],
+    correct: 0,
+  },
+  {
+    section: 'Section B: Wire Harness & Crimping',
+    prompt:
+      'A "Click-Pull" check must be performed immediately after inserting a crimped terminal into a connector housing to verify what?',
+    options: [
+      'Proper terminal locking and zero back-out under pull tension',
+      'Wire insulation colour match only',
+      'Connector outer label font size',
+      'Harness tape overlap width',
+    ],
+    correct: 0,
+  },
+  {
+    section: 'Section C: Quality & Containment',
+    prompt:
+      'What color bin is strictly designated for suspected or confirmed defective wire harness components on the production line?',
+    options: ['Blue Bin', 'Green Bin', 'Red Bin', 'Yellow Bin'],
+    correct: 2,
+  },
+  {
+    section: 'Section A: Shop-Floor Safety & 5S',
+    prompt:
+      'Which PPE is mandatory before entering the active wire harness manufacturing zone?',
+    options: [
+      'Casual footwear with ID card only',
+      'Safety shoes and zone-mandated ESD / safety gear',
+      'Gloves without safety footwear',
+      'No PPE required during induction',
+    ],
+    correct: 1,
+  },
+  {
+    section: 'Section C: Quality & Containment',
+    prompt:
+      'What does the red Andon signal on an automotive harness assembly line indicate?',
+    options: [
+      'Normal production running smoothly',
+      'Scheduled shift tea break',
+      'Quality or safety abnormality requiring immediate Line Leader support',
+      'Shift handover completed',
+    ],
+    correct: 2,
+  },
+  {
+    section: 'Section B: Wire Harness & Crimping',
+    prompt:
+      'Before starting work at an ESD-sensitive workstation, what must the operator verify?',
+    options: [
+      'ESD wrist strap and ESD mat continuity check is passed',
+      'Only that the jig board lights are on',
+      'Only the shift attendance sheet',
+      'Nothing if wearing cotton clothes',
+    ],
+    correct: 0,
+  },
+  {
+    section: 'Section D: Aptitude & Standard Work',
+    prompt:
+      'If a production counter sequence shows 4, 8, 12, 16, __, what is the next number?',
+    options: ['18', '20', '22', '24'],
+    correct: 1,
+  },
+  {
+    section: 'Section C: Quality & Containment',
+    prompt:
+      'What is the purpose of a Poka-Yoke sensor on a continuity checker board?',
+    options: [
+      'To speed up operator hand movement',
+      'To mistake-proof assembly by preventing defective harnesses from passing',
+      'To measure room temperature',
+      'To replace standard work instructions',
+    ],
+    correct: 1,
+  },
+  {
+    section: 'Section D: Aptitude & Standard Work',
+    prompt:
+      'Under the Stop-Call-Wait rule, what should an operator do if a terminal jams inside a connector?',
+    options: [
+      'Force it in using a screwdriver',
+      'Stop work, call the Line Leader, and wait for authorized resolution',
+      'Cut the wire and splice it manually',
+      'Pass the harness to final inspection',
+    ],
+    correct: 1,
+  },
+];
+
+export const DAY1_QUESTION_POOL_50: QuestionItem[] = Array.from(
+  { length: 50 },
   (_, index) => {
     const num = index + 1;
-    const samplePrompts: Array<{
-      prompt: string;
-      options: [string, string, string, string];
-      correct: number;
-    }> = [
-      {
-        prompt:
-          'What is the first mandatory action when an operator notices a damaged wire insulation on the shopfloor?',
-        options: [
-          'Continue assembly and report at shift end',
-          'Stop the process immediately and inform the line leader',
-          'Tape over the insulation and pass to next station',
-          'Discard the wire without logging a record',
-        ],
-        correct: 1,
-      },
-      {
-        prompt:
-          'Which PPE is mandatory before entering the active manufacturing assembly zone?',
-        options: [
-          'Safety shoes and ID badge only',
-          'Safety shoes, ESD/safety gear as per zone standard',
-          'Casual footwear with gloves',
-          'No PPE required during training',
-        ],
-        correct: 1,
-      },
-      {
-        prompt:
-          'In 5S workplace organisation, what does "Seiton" (Set in Order) primarily ensure?',
-        options: [
-          'A designated, labelled place for every tool and component',
-          'Only sweeping the floor once a week',
-          'Increasing machine speed beyond standard limits',
-          'Storing personal items at the workstation',
-        ],
-        correct: 0,
-      },
-      {
-        prompt:
-          'If a sequence shows 4, 8, 12, 16, __, what is the next number?',
-        options: ['18', '20', '22', '24'],
-        correct: 1,
-      },
-      {
-        prompt:
-          'What does the red Andon signal on a production line indicate?',
-        options: [
-          'Normal production running',
-          'Scheduled tea break',
-          'Quality or safety abnormality requiring immediate support',
-          'Shift handover completed',
-        ],
-        correct: 2,
-      },
-    ];
-
-    const template = samplePrompts[index % samplePrompts.length];
+    const template = DAY1_BASE_TEMPLATES[index % DAY1_BASE_TEMPLATES.length];
+    const setRound = Math.floor(index / DAY1_BASE_TEMPLATES.length) + 1;
     return {
-      id: `q-day1-${num}`,
+      id: `q-day1-pool-${num}`,
       questionNumber: num,
+      section: template.section,
       prompt:
-        num <= 5
+        setRound === 1
           ? template.prompt
-          : `Aptitude & Workplace Standard Question #${num}: ${template.prompt}`,
-      options: template.options,
+          : `[Pool Q#${num}] ${template.prompt}`,
+      options: [...template.options],
       correctOptionIndex: template.correct,
+      marks: 4,
+      negativeMarks: 0,
     };
   }
 );
+
+export const DAY1_SAMPLE_QUESTIONS: QuestionItem[] =
+  DAY1_QUESTION_POOL_50.slice(0, 25);
+
+export function pickShuffledQuestions(
+  pool: QuestionItem[],
+  count = 25
+): QuestionItem[] {
+  const copy = [...pool];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy.slice(0, Math.min(count, copy.length)).map((q, idx) => ({
+    ...q,
+    questionNumber: idx + 1,
+  }));
+}
+
+export const INITIAL_DAY1_QUESTION_PAPERS: QuestionPaperRecord[] = [
+  {
+    id: 'qp-day1-default',
+    code: 'QP-D1-001',
+    title: 'Day 1 Foundation & Aptitude Question Paper',
+    trainingDay: 1,
+    sectionName: 'Section A: Shop-Floor Safety & 5S',
+    poolQuestions: DAY1_QUESTION_POOL_50,
+    deliveryCount: 25,
+    passPercentage: 80,
+    shuffleOnStart: true,
+    status: 'Active',
+    updatedAt: '2026-12-16',
+  },
+];
 
 export const INITIAL_TEST_RESULTS: TestResultRecord[] = [
   {

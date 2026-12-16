@@ -22,6 +22,7 @@ import { PageHeader } from '../../../components/layout/PageHeader';
 import { Button } from '../../../components/ui/Button';
 import { cn } from '../../../utils/cn';
 import { INITIAL_HIERARCHY_DATA } from '../RegionalHierarchy/mockData';
+import { useLmsDemo } from '../shared/LmsDemoContext';
 import { EmployeeEditModal } from './components/EmployeeEditModal';
 import {
   EmployeeProfileDrawer,
@@ -30,7 +31,6 @@ import {
 import {
   EMPLOYEE_STATUSES,
   getEmployeeInitials,
-  INITIAL_EMPLOYEES,
   SHIFTS,
   SKILL_LEVELS,
 } from './mockData';
@@ -58,8 +58,7 @@ const SKILL_BADGE: Record<SkillLevel, string> = {
 };
 
 export function EmployeeManagementPage() {
-  const [employees, setEmployees] =
-    useState<EmployeeRecord[]>(INITIAL_EMPLOYEES);
+  const { employees, updateEmployeeRecord } = useLmsDemo();
 
   // Filters & Search
   const [searchQuery, setSearchQuery] = useState('');
@@ -231,9 +230,7 @@ export function EmployeeManagementPage() {
   };
 
   const handleSaveEmployee = (updated: EmployeeRecord) => {
-    setEmployees((prev) =>
-      prev.map((e) => (e.id === updated.id ? updated : e))
-    );
+    updateEmployeeRecord(updated);
     toast.success(`Updated employee record for ${updated.fullName}.`);
   };
 
@@ -242,17 +239,11 @@ export function EmployeeManagementPage() {
     nextStatus: EmployeeStatus
   ) => {
     if (emp.status === nextStatus) return;
-    setEmployees((prev) =>
-      prev.map((e) =>
-        e.id === emp.id
-          ? {
-              ...e,
-              status: nextStatus,
-              lastUpdated: new Date().toISOString().slice(0, 10),
-            }
-          : e
-      )
-    );
+    updateEmployeeRecord({
+      ...emp,
+      status: nextStatus,
+      lastUpdated: new Date().toISOString().slice(0, 10),
+    });
     toast.info(`${emp.fullName} status updated to "${nextStatus}".`);
   };
 

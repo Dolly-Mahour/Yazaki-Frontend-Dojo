@@ -1,29 +1,21 @@
+import * as Dialog from '@radix-ui/react-dialog';
 import {
-  Activity,
-  Award,
-  BookOpen,
-  CalendarCheck,
   CheckCircle2,
-  ClipboardList,
+  CheckSquare,
   Clock,
   Eye,
-  GraduationCap,
-  Layers,
-  RefreshCw,
+  Smartphone,
+  Star,
   UserCheck,
   Users,
   X,
 } from 'lucide-react';
-import * as Dialog from '@radix-ui/react-dialog';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { toast } from 'sonner';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { Button } from '../../../components/ui/Button';
 import { cn } from '../../../utils/cn';
 import { INITIAL_HIERARCHY_DATA } from '../RegionalHierarchy/mockData';
-
-type DateRangeOption = 'today' | '7d' | '30d' | 'quarter';
 
 interface RecentBatchItem {
   id: string;
@@ -36,12 +28,12 @@ interface RecentBatchItem {
   present: number;
   absent: number;
   trainingStage:
-    | 'Day 1 Training'
-    | 'Day 2 Training'
-    | 'Day 3 Training'
-    | '8-Day Assessment'
-    | 'OJT Phase'
-    | 'Completed';
+  | 'Day 1 Training'
+  | 'Day 2 Training'
+  | 'Day 3 Training'
+  | '8-Day Assessment'
+  | 'OJT Phase'
+  | 'Completed';
   status: 'Active' | 'Assessment Due' | 'Completed';
   instructor: string;
   sampleTrainees: Array<{
@@ -51,21 +43,6 @@ interface RecentBatchItem {
     attendance: 'Present' | 'Absent';
     stage: string;
   }>;
-}
-
-interface ActivityFeedItem {
-  id: string;
-  type:
-    | 'batch-upload'
-    | 'trainees-added'
-    | 'barcodes-generated'
-    | 'attendance-synced'
-    | 'training-completed'
-    | 'assessment-pending';
-  title: string;
-  detail: string;
-  timestamp: string;
-  statusColor: string;
 }
 
 const RECENT_BATCHES: RecentBatchItem[] = [
@@ -165,57 +142,6 @@ const RECENT_BATCHES: RecentBatchItem[] = [
   },
 ];
 
-const RECENT_ACTIVITIES: ActivityFeedItem[] = [
-  {
-    id: 'act-1',
-    type: 'batch-upload',
-    title: 'New batch uploaded — DOJO-GJ-2612',
-    detail: '64 trainees uploaded via Excel template for Gujarat Plant.',
-    timestamp: '18 mins ago',
-    statusColor: 'bg-navy-900',
-  },
-  {
-    id: 'act-2',
-    type: 'barcodes-generated',
-    title: '64 unique barcodes generated',
-    detail: 'Batch DOJO-GJ-2612 barcodes linked to Trainee ID & DOJ.',
-    timestamp: '15 mins ago',
-    statusColor: 'bg-blue-600',
-  },
-  {
-    id: 'act-3',
-    type: 'attendance-synced',
-    title: 'Attendance synced from ACsent / CLMS',
-    detail: '235 trainee & 238 employee check-ins synchronized for Shift A.',
-    timestamp: '42 mins ago',
-    statusColor: 'bg-emerald-600',
-  },
-  {
-    id: 'act-4',
-    type: 'trainees-added',
-    title: '3 individual trainees added',
-    detail: 'Manually registered into DOJO-PN-2609 (Pune Wire Harness Plant).',
-    timestamp: '2 hours ago',
-    statusColor: 'bg-indigo-600',
-  },
-  {
-    id: 'act-5',
-    type: 'assessment-pending',
-    title: '8-day assessment pending review',
-    detail: '19 trainees in DOJO-GJ-2611 awaiting instructor evaluation.',
-    timestamp: '3 hours ago',
-    statusColor: 'bg-amber-500',
-  },
-  {
-    id: 'act-6',
-    type: 'training-completed',
-    title: 'Training batch completed — DOJO-TN-2605',
-    detail: '35 of 36 EV trainees certified for floor OJT handover.',
-    timestamp: 'Yesterday, 05:20 PM',
-    statusColor: 'bg-emerald-600',
-  },
-];
-
 const STAGE_BADGE: Record<RecentBatchItem['trainingStage'], string> = {
   'Day 1 Training': 'border-slate-200 bg-slate-100 text-slate-700',
   'Day 2 Training': 'border-blue-200 bg-blue-50 text-blue-700',
@@ -231,12 +157,65 @@ const BATCH_STATUS_BADGE: Record<RecentBatchItem['status'], string> = {
   Completed: 'border-slate-200 bg-slate-100 text-slate-600',
 };
 
+const OVERVIEW_KPI_CARDS = [
+  {
+    label: 'TOTAL USERS',
+    value: 6,
+    sub: '6 registered in User Management',
+    subColor: 'text-slate-600',
+    accent: 'border-t-brand-600',
+    icon: Users,
+    iconClass: 'bg-red-50 text-brand-600',
+  },
+  {
+    label: 'TOTAL EMPLOYEES',
+    value: 16,
+    sub: '16 active workforce',
+    subColor: 'text-emerald-600',
+    accent: 'border-t-emerald-500',
+    icon: UserCheck,
+    iconClass: 'bg-emerald-50 text-emerald-600',
+  },
+  {
+    label: 'TOTAL DOJO TRAINEES',
+    value: 7,
+    sub: '4 certified · 3 in training',
+    subColor: 'text-brand-600',
+    accent: 'border-t-brand-500',
+    icon: Star,
+    iconClass: 'bg-red-50 text-brand-500',
+  },
+  {
+    label: 'ACTIVE COURSES',
+    value: 5,
+    sub: 'Created & stored in database',
+    subColor: 'text-purple-600',
+    accent: 'border-t-purple-500',
+    icon: Smartphone,
+    iconClass: 'bg-purple-50 text-purple-600',
+  },
+  {
+    label: 'TRAINEES IN TRAINING',
+    value: 3,
+    sub: '3 not certified / under training',
+    subColor: 'text-slate-600',
+    accent: 'border-t-brand-600',
+    icon: Clock,
+    iconClass: 'bg-red-50 text-brand-600',
+  },
+  {
+    label: 'QUESTION PAPERS',
+    value: 3,
+    sub: '4 certified · 5 total courses',
+    subColor: 'text-emerald-600',
+    accent: 'border-t-emerald-500',
+    icon: CheckSquare,
+    iconClass: 'bg-emerald-50 text-emerald-600',
+  },
+];
+
 export function OverviewPage() {
   const navigate = useNavigate();
-  const [dateRange, setDateRange] = useState<DateRangeOption>('today');
-  const [plantFilter, setPlantFilter] = useState('ALL');
-  const [departmentFilter, setDepartmentFilter] = useState('ALL');
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [selectedBatch, setSelectedBatch] = useState<{
     batch: RecentBatchItem;
     mode: 'batch' | 'trainees';
@@ -253,218 +232,30 @@ export function OverviewPage() {
     [departments]
   );
 
-  const departmentOptions = useMemo(
-    () =>
-      plantFilter === 'ALL'
-        ? departments
-        : departments.filter((d) => d.plantId === plantFilter),
-    [departments, plantFilter]
-  );
-
-  const filteredBatches = useMemo(() => {
-    return RECENT_BATCHES.filter((b) => {
-      if (plantFilter !== 'ALL' && b.plantId !== plantFilter) return false;
-      if (departmentFilter !== 'ALL' && b.departmentId !== departmentFilter)
-        return false;
-      return true;
-    });
-  }, [plantFilter, departmentFilter]);
-
-  // Dynamic summary metrics derived from filtered batches + date range multiplier
   const metrics = useMemo(() => {
-    const rangeFactor =
-      dateRange === 'today'
-        ? 1
-        : dateRange === '7d'
-          ? 1.04
-          : dateRange === '30d'
-            ? 1.12
-            : 1.25;
-
-    const totalTrainees = filteredBatches.reduce(
+    const totalTrainees = RECENT_BATCHES.reduce(
       (sum, b) => sum + b.totalTrainees,
       0
     );
-    const presentTrainees = filteredBatches.reduce(
+    const presentTrainees = RECENT_BATCHES.reduce(
       (sum, b) => sum + b.present,
       0
     );
-    const absentTrainees = filteredBatches.reduce((sum, b) => sum + b.absent, 0);
-    const activeBatches = filteredBatches.filter(
-      (b) => b.status !== 'Completed'
-    ).length;
-
+    const absentTrainees = RECENT_BATCHES.reduce((sum, b) => sum + b.absent, 0);
     const attendancePct =
       totalTrainees > 0
         ? Number(((presentTrainees / totalTrainees) * 100).toFixed(1))
         : 0;
 
-    const totalEmployees = Math.round(
-      Math.max(40, totalTrainees * 1.45) * rangeFactor
-    );
-    const certifiedEmployees = Math.round(totalEmployees * 0.74);
-    const totalInstructors = Math.max(2, filteredBatches.length * 2 + 2);
-    const pendingAssessments = filteredBatches
-      .filter((b) => b.trainingStage === '8-Day Assessment')
-      .reduce((sum, b) => sum + Math.round(b.totalTrainees * 0.45), 0);
-
-    const day1To3Count = filteredBatches
-      .filter((b) => b.trainingStage.startsWith('Day'))
-      .reduce((sum, b) => sum + b.totalTrainees, 0);
-    const assessmentPhaseCount = filteredBatches
-      .filter((b) => b.trainingStage === '8-Day Assessment')
-      .reduce((sum, b) => sum + b.totalTrainees, 0);
-    const ojtCount = filteredBatches
-      .filter((b) => b.trainingStage === 'OJT Phase')
-      .reduce((sum, b) => sum + b.totalTrainees, 0);
-    const completedCount = filteredBatches
-      .filter((b) => b.trainingStage === 'Completed')
-      .reduce((sum, b) => sum + b.totalTrainees, 0);
-    const reassessmentCount = Math.max(
-      0,
-      Math.round(totalTrainees * 0.04)
-    );
-
-    const underTraining = day1To3Count + assessmentPhaseCount + ojtCount;
-    const employeeAttendancePct = totalTrainees > 0 ? 96.4 : 0;
-
     return {
-      totalEmployees,
       totalTrainees,
-      activeBatches,
-      totalInstructors,
       presentTrainees,
       absentTrainees,
       attendancePct,
-      employeeAttendancePct,
-      pendingAssessments,
-      certifiedEmployees,
-      underTraining,
-      progress: {
-        day1To3Count,
-        day1: Math.round(day1To3Count * 0.35),
-        day2: Math.round(day1To3Count * 0.4),
-        day3:
-          day1To3Count -
-          Math.round(day1To3Count * 0.35) -
-          Math.round(day1To3Count * 0.4),
-        assessmentPhaseCount,
-        ojtCount,
-        completedCount,
-        reassessmentCount,
-      },
+      employeeAttendancePct: 96.4,
     };
-  }, [filteredBatches, dateRange]);
+  }, []);
 
-  const handleRefresh = () => {
-    setIsRefreshing(true);
-    setTimeout(() => {
-      setIsRefreshing(false);
-      toast.success('LMS Overview data refreshed.');
-    }, 450);
-  };
-
-  const kpiCards = [
-    {
-      label: 'Total Employees',
-      value: metrics.totalEmployees,
-      sub: '+4.2% vs last month',
-      icon: Users,
-      accent: 'border-t-navy-900',
-      iconClass: 'bg-slate-100 text-navy-900',
-    },
-    {
-      label: 'Total Dojo Trainees',
-      value: metrics.totalTrainees,
-      sub: `${filteredBatches.length} batches in scope`,
-      icon: GraduationCap,
-      accent: 'border-t-brand-600',
-      iconClass: 'bg-red-50 text-brand-600',
-    },
-    {
-      label: 'Active Training Batches',
-      value: metrics.activeBatches,
-      sub: '30–120 trainees / batch',
-      icon: Layers,
-      accent: 'border-t-blue-600',
-      iconClass: 'bg-blue-50 text-blue-600',
-    },
-    {
-      label: 'Total Instructors',
-      value: metrics.totalInstructors,
-      sub: 'DOJO certified trainers',
-      icon: UserCheck,
-      accent: 'border-t-slate-500',
-      iconClass: 'bg-slate-100 text-slate-700',
-    },
-    {
-      label: "Today's Attendance",
-      value: `${metrics.attendancePct}%`,
-      sub: `${metrics.presentTrainees} present · ${metrics.absentTrainees} absent`,
-      icon: CalendarCheck,
-      accent: 'border-t-emerald-500',
-      iconClass: 'bg-emerald-50 text-emerald-600',
-    },
-    {
-      label: 'Pending Assessments',
-      value: metrics.pendingAssessments,
-      sub: '8-day & Day 3 reviews',
-      icon: ClipboardList,
-      accent: 'border-t-amber-500',
-      iconClass: 'bg-amber-50 text-amber-600',
-    },
-    {
-      label: 'Certified Employees',
-      value: metrics.certifiedEmployees,
-      sub: '74% workforce L2/L3',
-      icon: Award,
-      accent: 'border-t-indigo-600',
-      iconClass: 'bg-indigo-50 text-indigo-600',
-    },
-    {
-      label: 'Trainees Under Training',
-      value: metrics.underTraining,
-      sub: 'Day 1–3, Assessment & OJT',
-      icon: BookOpen,
-      accent: 'border-t-teal-600',
-      iconClass: 'bg-teal-50 text-teal-600',
-    },
-  ];
-
-  const progressRows = [
-    {
-      label: 'Day 1, Day 2 & Day 3 Initial Training',
-      count: metrics.progress.day1To3Count,
-      barColor: 'bg-navy-900',
-      note: `Day 1: ${metrics.progress.day1} · Day 2: ${metrics.progress.day2} · Day 3: ${metrics.progress.day3}`,
-    },
-    {
-      label: '8-Day Assessment Phase',
-      count: metrics.progress.assessmentPhaseCount,
-      barColor: 'bg-amber-500',
-      note: 'Theory & station practical evaluation window',
-    },
-    {
-      label: 'Undergoing OJT (Shop-Floor Training)',
-      count: metrics.progress.ojtCount,
-      barColor: 'bg-indigo-600',
-      note: '15-day supervised line OJT progress',
-    },
-    {
-      label: 'Completed Training',
-      count: metrics.progress.completedCount,
-      barColor: 'bg-emerald-600',
-      note: 'Ready for employee conversion & deployment',
-    },
-    {
-      label: 'Failed / Needs Reassessment',
-      count: metrics.progress.reassessmentCount,
-      barColor: 'bg-brand-600',
-      note: 'Scheduled for remedial coaching & re-test',
-    },
-  ];
-
-  // Donut stroke math
   const donutRadius = 46;
   const donutCircumference = 2 * Math.PI * donutRadius;
   const donutOffset =
@@ -472,80 +263,21 @@ export function OverviewPage() {
 
   return (
     <div className="space-y-6">
-      {/* 1. Page Header + Inline Global Filters */}
+      {/* Page Header (No Filters, No Refresh Button) */}
       <PageHeader
         title="LMS Overview"
         description="Monitor training activities, trainee progress and attendance."
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="Date range filter"
-              value={dateRange}
-              onChange={(e) => setDateRange(e.target.value as DateRangeOption)}
-              className="h-8.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 shadow-xs focus:border-navy-700 focus:outline-none"
-            >
-              <option value="today">Today</option>
-              <option value="7d">Last 7 Days</option>
-              <option value="30d">Last 30 Days</option>
-              <option value="quarter">This Quarter</option>
-            </select>
-
-            <select
-              aria-label="Unit or Plant filter"
-              value={plantFilter}
-              onChange={(e) => {
-                setPlantFilter(e.target.value);
-                setDepartmentFilter('ALL');
-              }}
-              className="h-8.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 shadow-xs focus:border-navy-700 focus:outline-none"
-            >
-              <option value="ALL">All Units / Plants</option>
-              {plants.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-
-            <select
-              aria-label="Department filter"
-              value={departmentFilter}
-              onChange={(e) => setDepartmentFilter(e.target.value)}
-              className="h-8.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 shadow-xs focus:border-navy-700 focus:outline-none"
-            >
-              <option value="ALL">All Departments</option>
-              {departmentOptions.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-
-            <Button
-              variant="secondary"
-              size="sm"
-              leftIcon={
-                <RefreshCw
-                  className={cn('h-3.5 w-3.5', isRefreshing && 'animate-spin')}
-                />
-              }
-              onClick={handleRefresh}
-            >
-              Refresh
-            </Button>
-          </div>
-        }
       />
 
-      {/* 2. Eight Balanced Compact KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {kpiCards.map((card) => {
+      {/* 6 KPI Cards (Matched to Reference Screenshot) */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {OVERVIEW_KPI_CARDS.map((card) => {
           const Icon = card.icon;
           return (
             <div
               key={card.label}
               className={cn(
-                'dojo-card flex items-start justify-between rounded-2xl border-t-[3px] px-4 py-3.5',
+                'dojo-card flex items-start justify-between rounded-2xl border-t-[3px] px-5 py-4.5',
                 card.accent
               )}
             >
@@ -553,105 +285,53 @@ export function OverviewPage() {
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   {card.label}
                 </p>
-                <p className="mt-1 text-2xl font-extrabold text-navy-900">
+                <p className="mt-1.5 text-3xl font-extrabold text-navy-900">
                   {card.value}
                 </p>
-                <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                <p
+                  className={cn(
+                    'mt-2 truncate text-xs font-medium',
+                    card.subColor
+                  )}
+                >
                   {card.sub}
                 </p>
               </div>
               <div
                 className={cn(
-                  'flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
+                  'flex h-11 w-11 shrink-0 items-center justify-center rounded-full',
                   card.iconClass
                 )}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-5 w-5" />
               </div>
             </div>
           );
         })}
       </div>
 
-      {/* 3. Training Progress & 4. Attendance Summary */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Training Progress Section */}
-        <section className="dojo-card rounded-2xl p-5 lg:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
-            <div>
-              <h2 className="text-sm font-bold text-navy-900">
-                Training Progress Overview
-              </h2>
-              <p className="text-xs text-slate-500">
-                Distribution of enrolled DOJO trainees across training stages
-              </p>
-            </div>
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-navy-900">
-              {metrics.totalTrainees} Enrolled
-            </span>
+      {/* Attendance Summary (Full Width — Training Progress Overview Removed) */}
+      <section className="dojo-card rounded-2xl p-5">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
+          <div>
+            <h2 className="text-sm font-bold text-navy-900">
+              Attendance Summary
+            </h2>
+            <p className="text-xs text-slate-500">
+              Live DOJO trainee &amp; plant employee presence
+            </p>
           </div>
+          <button
+            type="button"
+            onClick={() => navigate('/lms/attendance')}
+            className="cursor-pointer text-xs font-semibold text-brand-600 hover:underline"
+          >
+            Open Trainees Attendance
+          </button>
+        </div>
 
-          <div className="mt-4 space-y-4">
-            {progressRows.map((row) => {
-              const pct =
-                metrics.totalTrainees > 0
-                  ? Math.round((row.count / metrics.totalTrainees) * 100)
-                  : 0;
-              return (
-                <div key={row.label}>
-                  <div className="flex items-baseline justify-between gap-2 text-xs">
-                    <div>
-                      <span className="font-semibold text-navy-900">
-                        {row.label}
-                      </span>
-                      <span className="ml-2 hidden text-[11px] text-slate-400 sm:inline">
-                        {row.note}
-                      </span>
-                    </div>
-                    <span className="shrink-0 font-mono text-xs font-bold text-navy-900">
-                      {row.count}{' '}
-                      <span className="font-normal text-slate-400">
-                        ({pct}%)
-                      </span>
-                    </span>
-                  </div>
-                  <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className={cn(
-                        'h-full rounded-full transition-all duration-300',
-                        row.barColor
-                      )}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Attendance Summary Section */}
-        <section className="dojo-card flex flex-col justify-between rounded-2xl p-5 lg:col-span-5">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
-            <div>
-              <h2 className="text-sm font-bold text-navy-900">
-                Attendance Summary
-              </h2>
-              <p className="text-xs text-slate-500">
-                Live DOJO trainee &amp; plant employee presence
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigate('/lms/attendance')}
-              className="cursor-pointer text-xs font-semibold text-brand-600 hover:underline"
-            >
-              Open Register
-            </button>
-          </div>
-
-          {/* Donut + Present/Absent Breakdown */}
-          <div className="my-4 flex flex-wrap items-center justify-around gap-4">
+        <div className="mt-4 grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
+          <div className="flex flex-wrap items-center justify-around gap-4 lg:col-span-5">
             <div className="relative flex h-32 w-32 items-center justify-center">
               <svg className="h-32 w-32 -rotate-90" viewBox="0 0 120 120">
                 <circle
@@ -704,15 +384,14 @@ export function OverviewPage() {
             </div>
           </div>
 
-          {/* Employee Attendance vs Dojo Trainee Attendance */}
-          <div className="space-y-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
+          <div className="space-y-3 rounded-xl border border-slate-100 bg-slate-50/70 p-4 lg:col-span-7">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Employee vs DOJO Trainee Attendance
+              Employee and DOJO Trainee Attendance
             </p>
             <div>
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-navy-900">
-                  Plant Employees (ACsent / CLMS)
+                  Plant Employees
                 </span>
                 <span className="font-mono font-bold text-navy-900">
                   {metrics.employeeAttendancePct}%
@@ -729,7 +408,7 @@ export function OverviewPage() {
             <div>
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-navy-900">
-                  DOJO Trainees (Barcode Scan)
+                  DOJO Trainees
                 </span>
                 <span className="font-mono font-bold text-emerald-700">
                   {metrics.attendancePct}%
@@ -743,182 +422,124 @@ export function OverviewPage() {
               </div>
             </div>
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
 
-      {/* 5. Recent Training Batches Table + 6. Recent Activities */}
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        {/* Recent Training Batches Table */}
-        <section className="dojo-card overflow-hidden rounded-2xl xl:col-span-8">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
-            <div>
-              <h2 className="text-sm font-bold text-navy-900">
-                Recent Training Batches
-              </h2>
-              <p className="text-xs text-slate-500">
-                Latest uploaded and active DOJO training batches
-              </p>
-            </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => navigate('/lms/attendance')}
-            >
-              Manage All Batches
-            </Button>
+      {/* Recent Training Batches Table (Full Width — Recent Activities Removed) */}
+      <section className="dojo-card overflow-hidden rounded-2xl">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
+          <div>
+            <h2 className="text-sm font-bold text-navy-900">
+              Recent Training Batches
+            </h2>
+            <p className="text-xs text-slate-500">
+              Latest uploaded and active DOJO training batches
+            </p>
           </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => navigate('/lms/barcode')}
+          >
+            Manage All Batches
+          </Button>
+        </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] border-collapse text-left">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/90 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  <th className="px-4 py-3">Batch Code</th>
-                  <th className="px-4 py-3">Batch Name</th>
-                  <th className="px-4 py-3">Joining Date</th>
-                  <th className="px-4 py-3 text-center">Total</th>
-                  <th className="px-4 py-3 text-center">Present</th>
-                  <th className="px-4 py-3 text-center">Absent</th>
-                  <th className="px-4 py-3">Training Stage</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Action</th>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[820px] border-collapse text-left">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50/90 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <th className="px-4 py-3">Batch Code</th>
+                <th className="px-4 py-3">Batch Name</th>
+                <th className="px-4 py-3">Joining Date</th>
+                <th className="px-4 py-3 text-center">Total</th>
+                <th className="px-4 py-3 text-center">Present</th>
+                <th className="px-4 py-3 text-center">Absent</th>
+                <th className="px-4 py-3">Training Stage</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-xs">
+              {RECENT_BATCHES.map((batch) => (
+                <tr
+                  key={batch.id}
+                  className="transition-colors hover:bg-slate-50/70"
+                >
+                  <td className="whitespace-nowrap px-4 py-3 font-mono font-bold text-navy-900">
+                    {batch.batchCode}
+                  </td>
+                  <td className="px-4 py-3">
+                    <p className="font-semibold text-navy-900">
+                      {batch.batchName}
+                    </p>
+                    <p className="text-[11px] text-slate-400">
+                      {plantMap.get(batch.plantId)} ·{' '}
+                      {deptMap.get(batch.departmentId)}
+                    </p>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-slate-600">
+                    {batch.joiningDate}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-center font-bold text-navy-900">
+                    {batch.totalTrainees}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-center font-semibold text-emerald-700">
+                    {batch.present}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-center font-semibold text-slate-500">
+                    {batch.absent}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3">
+                    <span
+                      className={cn(
+                        'inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-semibold',
+                        STAGE_BADGE[batch.trainingStage]
+                      )}
+                    >
+                      {batch.trainingStage}
+                    </span>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3">
+                    <span
+                      className={cn(
+                        'inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-semibold',
+                        BATCH_STATUS_BADGE[batch.status]
+                      )}
+                    >
+                      {batch.status}
+                    </span>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-right">
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSelectedBatch({ batch, mode: 'batch' })
+                        }
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 hover:text-navy-900"
+                      >
+                        <Eye className="h-3 w-3" />
+                        <span>View Batch</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSelectedBatch({ batch, mode: 'trainees' })
+                        }
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 hover:text-navy-900"
+                      >
+                        <Users className="h-3 w-3" />
+                        <span>Trainees</span>
+                      </button>
+                    </div>
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
-                {filteredBatches.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={9}
-                      className="px-6 py-10 text-center text-slate-500"
-                    >
-                      No training batches match the selected plant/department
-                      filters.
-                    </td>
-                  </tr>
-                ) : (
-                  filteredBatches.map((batch) => (
-                    <tr
-                      key={batch.id}
-                      className="transition-colors hover:bg-slate-50/70"
-                    >
-                      <td className="whitespace-nowrap px-4 py-3 font-mono font-bold text-navy-900">
-                        {batch.batchCode}
-                      </td>
-                      <td className="px-4 py-3">
-                        <p className="font-semibold text-navy-900">
-                          {batch.batchName}
-                        </p>
-                        <p className="text-[11px] text-slate-400">
-                          {plantMap.get(batch.plantId)} ·{' '}
-                          {deptMap.get(batch.departmentId)}
-                        </p>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-600">
-                        {batch.joiningDate}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-center font-bold text-navy-900">
-                        {batch.totalTrainees}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-center font-semibold text-emerald-700">
-                        {batch.present}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-center font-semibold text-slate-500">
-                        {batch.absent}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3">
-                        <span
-                          className={cn(
-                            'inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-semibold',
-                            STAGE_BADGE[batch.trainingStage]
-                          )}
-                        >
-                          {batch.trainingStage}
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3">
-                        <span
-                          className={cn(
-                            'inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-semibold',
-                            BATCH_STATUS_BADGE[batch.status]
-                          )}
-                        >
-                          {batch.status}
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setSelectedBatch({ batch, mode: 'batch' })
-                            }
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 hover:text-navy-900"
-                          >
-                            <Eye className="h-3 w-3" />
-                            <span>View Batch</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setSelectedBatch({ batch, mode: 'trainees' })
-                            }
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 hover:text-navy-900"
-                          >
-                            <Users className="h-3 w-3" />
-                            <span>Trainees</span>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        {/* 6. Recent Activities */}
-        <section className="dojo-card rounded-2xl p-5 xl:col-span-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
-            <div className="flex items-center gap-2">
-              <Activity className="h-4 w-4 text-navy-900" />
-              <h2 className="text-sm font-bold text-navy-900">
-                Recent Activities
-              </h2>
-            </div>
-            <span className="text-[11px] font-medium text-slate-400">
-              Live log
-            </span>
-          </div>
-
-          <div className="mt-4 space-y-3.5">
-            {RECENT_ACTIVITIES.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-start gap-3 border-b border-slate-100 pb-3 last:border-b-0 last:pb-0"
-              >
-                <span
-                  className={cn(
-                    'mt-1.5 h-2 w-2 shrink-0 rounded-full',
-                    item.statusColor
-                  )}
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-navy-900">
-                    {item.title}
-                  </p>
-                  <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
-                    {item.detail}
-                  </p>
-                  <p className="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-slate-400">
-                    <Clock className="h-3 w-3" />
-                    {item.timestamp}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      </div>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       {/* Batch / Trainees Quick View Modal */}
       <Dialog.Root
@@ -1078,10 +699,10 @@ export function OverviewPage() {
                     size="sm"
                     onClick={() => {
                       setSelectedBatch(null);
-                      navigate('/lms/attendance');
+                      navigate('/lms/barcode');
                     }}
                   >
-                    Open in Attendance &amp; Barcode
+                    Open in Barcode Management
                   </Button>
                 </div>
               </>

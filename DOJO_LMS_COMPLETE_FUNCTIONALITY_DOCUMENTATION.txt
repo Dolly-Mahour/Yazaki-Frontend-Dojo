@@ -1,0 +1,1237 @@
+================================================================================
+DOJO 2.0 LMS - COMPLETE FUNCTIONALITY & WORKFLOW DOCUMENTATION AUDIT
+================================================================================
+Project Workspace : c:\Users\Asus\Downloads\Yazaki-Frontend
+Audit Type        : Strict Read-Only Codebase Audit (No Source Code Modified)
+Audit Date        : 2026-12-16
+Tech Stack        : React 19 + TypeScript 5.7 + Vite 6 + Tailwind CSS v4 +
+                    React Router DOM v7 + Radix UI + Lucide Icons + Sonner
+
+================================================================================
+SECTION 1: PROJECT OVERVIEW
+================================================================================
+
+1.1 What This Application Is
+----------------------------
+DOJO 2.0 is a frontend web application built for an automobile manufacturing
+plant (Yazaki India). It is organized into three enterprise portals:
+  1. Learning Management System (LMS Portal) -> /lms/*
+  2. Manpower Management Portal              -> /manpower/*
+  3. Defect Management Portal                -> /defects/*
+
+This audit strictly covers the entire Learning Management System (LMS) portal,
+including all 8 routed sidebar pages, 7 nested Regional Hierarchy drill-down
+levels, 1 standalone Projector Display screen, and 7 unrouted legacy placeholder
+files still present inside src/pages/lms/.
+
+1.2 Current Architecture & Persistence Reality
+----------------------------------------------
+- 100% Frontend SPA (Single Page Application):
+  A full search across src/**/*.ts and src/**/*.tsx confirms ZERO backend API
+  calls (no fetch(), no axios, no /api/ endpoints, no backend server folder,
+  and no Prisma schema in this workspace).
+- Data Storage:
+  * All LMS tables, KPIs, batches, trainees, employees, skills, users, roles,
+    and regional hierarchy records live in React component state (useState) or
+    React Context (HierarchyContext), initialized from static mockData.ts files.
+  * Refreshing the browser resets all created, edited, or deleted LMS records
+    back to their initial mock arrays.
+  * Browser localStorage / sessionStorage is used in ONLY two places:
+      1) src/hooks/useAuth.tsx -> key "dojo_2_0_demo_session" (demo login)
+      2) src/pages/lms/InitialTraining/mockData.ts -> key
+         "dojo_2_0_projector_live_state" (syncs live MCQ questions between the
+         instructor console and the standalone Projector Display tab).
+- Authentication & Route Protection:
+  * src/routes/ProtectedRoute.tsx checks only "isAuthenticated" from useAuth().
+  * Any user who logs in on /login (using any email/employee ID) receives the
+    hardcoded DEMO_USER profile ("Rajesh Sharma", role "DOJO Training Manager")
+    and can access EVERY LMS page and button with no role-based blocking.
+
+================================================================================
+SECTION 2: LMS SIDEBAR AND ROUTING STRUCTURE
+================================================================================
+
+Source files verified:
+  - src/config/navigation.ts (PORTALS.lms.navItems)
+  - src/routes/AppRoutes.tsx (lines 43-66)
+  - src/layouts/LMSLayout.tsx -> src/components/layout/PortalLayout.tsx
+
+2.1 Routed LMS Sidebar Pages (8 Sidebar Pages + Nested / Standalone Views)
+--------------------------------------------------------------------------
++----+-------------------------+-------------------------------+---------------------------------------------------+
+| #  | Sidebar Page Name       | Route / Path                  | Main Component File                               |
++----+-------------------------+-------------------------------+---------------------------------------------------+
+| 1  | Overview                | /lms/overview                 | src/pages/lms/Overview/OverviewPage.tsx           |
+| 2  | Attendance & Barcode    | /lms/attendance               | src/pages/lms/Attendance/AttendancePage.tsx       |
+| 3  | Initial Dojo Training   | /lms/initial-training         | src/pages/lms/InitialTraining/InitialTrainingPage |
+| 3a | (Standalone) Projector  | /lms/initial-training/        | src/pages/lms/InitialTraining/                    |
+|    | Display Screen          | projector                     | ProjectorDisplayPage.tsx                          |
+| 4  | Regional Units          | /lms/regional-hierarchy/*     | src/pages/lms/RegionalHierarchy/                  |
+|    | (7 Nested Drill-Down    | (7 nested routes below)       | RegionalHierarchyPage.tsx                         |
+|    | Levels)                 |                               |                                                   |
+| 5  | User Management         | /lms/users                    | src/pages/lms/UserManagement/UserManagementPage   |
+| 6  | Roles & Permissions     | /lms/roles-permissions        | src/pages/lms/RolesPermissions/                   |
+|    |                         |                               | RolesPermissionsPage.tsx                          |
+| 7  | Employee Management     | /lms/employees                | src/pages/lms/EmployeeManagement/                 |
+|    |                         |                               | EmployeeManagementPage.tsx                        |
+| 8  | Skill Management        | /lms/skill-management         | src/pages/lms/SkillManagement/SkillManagementPage |
++----+-------------------------+-------------------------------+---------------------------------------------------+
+
+Default Redirect: /lms -> redirects to /lms/overview.
+
+Nested Routes under Page 4 (/lms/regional-hierarchy/*):
+  Level 1: /lms/regional-hierarchy
+           (Regional Units list)
+  Level 2: /lms/regional-hierarchy/:regionId/units
+           (Plants / Single Units inside selected region)
+  Level 3: /lms/regional-hierarchy/:regionId/units/:plantId/departments
+           (Departments inside selected plant)
+  Level 4: /lms/regional-hierarchy/:regionId/units/:plantId/departments/:deptId/sub-departments
+           (Sub-departments inside selected department)
+  Level 5: /lms/regional-hierarchy/:regionId/units/:plantId/departments/:deptId/sub-departments/:subDeptId/customers
+           (Mapped Customers inside selected sub-department)
+  Level 6: /lms/regional-hierarchy/:regionId/units/:plantId/departments/:deptId/sub-departments/:subDeptId/customers/:customerId/lines
+           (Production Lines for selected customer in sub-department)
+  Level 7: /lms/regional-hierarchy/:regionId/units/:plantId/departments/:deptId/sub-departments/:subDeptId/customers/:customerId/lines/:lineId/processes
+           (Manufacturing Processes on selected line)
+
+2.2 Unrouted Legacy LMS Placeholder Files Found in src/pages/lms/ (7 Files)
+---------------------------------------------------------------------------
+These 7 files exist in the repository but are NOT wired in AppRoutes.tsx and
+NOT listed in navigation.ts. Each is an 18-line thin wrapper around
+src/components/common/ModulePlaceholder.tsx showing "Under Development" and a
+single "Switch Portal" button:
+  1. src/pages/lms/BatchManagement/BatchManagementPage.tsx
+  2. src/pages/lms/CareerUpgrades/CareerUpgradesPage.tsx
+  3. src/pages/lms/DocumentLibrary/DocumentLibraryPage.tsx
+  4. src/pages/lms/EmployeeSkills/EmployeeSkillsPage.tsx
+  5. src/pages/lms/Organisation/OrganisationPage.tsx
+  6. src/pages/lms/ReportsAudit/ReportsAuditPage.tsx
+  7. src/pages/lms/TrainingTests/TrainingTestsPage.tsx
+
+================================================================================
+SECTION 3: COMPLETE PAGE-BY-PAGE EXPLANATION
+================================================================================
+
+--------------------------------------------------------------------------------
+PAGE 1: LMS OVERVIEW (/lms/overview)
+--------------------------------------------------------------------------------
+File        : src/pages/lms/Overview/OverviewPage.tsx
+Components  : PageHeader, Button, Radix Dialog (Batch/Trainees Quick View)
+Data Source : Hardcoded RECENT_BATCHES (5 batches) and RECENT_ACTIVITIES (6
+              items) inside OverviewPage.tsx + INITIAL_HIERARCHY_DATA (plants
+              and departments) from RegionalHierarchy/mockData.ts.
+API Calls   : NONE (Mock Data Only).
+Role Access : Any logged-in user (no RBAC check).
+
+A. Purpose & Information Displayed:
+   Gives an LMS administrator a single-screen executive summary of DOJO
+   training operations: 8 KPI cards, a 5-row Training Progress breakdown, an
+   Attendance Summary donut + comparative bar chart (Employee vs DOJO Trainee
+   attendance), a Recent Training Batches table, and a Recent Activities feed.
+
+B. KPI Cards (8 Cards — Non-clickable, Filter-Reactive):
+   All 8 KPI cards dynamically recalculate via useMemo when Date Range, Plant,
+   or Department filters change:
+   1. Total Employees        : Math.round(Math.max(40, totalTrainees * 1.45) * rangeFactor)
+   2. Total Dojo Trainees    : Sum of totalTrainees across filteredBatches
+   3. Active Training Batches: Count of filteredBatches where status !== 'Completed'
+   4. Total Instructors      : Math.max(2, filteredBatches.length * 2 + 2)
+   5. Today's Attendance     : (presentTrainees / totalTrainees) * 100 %
+   6. Pending Assessments    : Sum of Math.round(b.totalTrainees * 0.45) for batches in '8-Day Assessment'
+   7. Certified Employees    : Math.round(totalEmployees * 0.74)
+   8. Trainees Under Training: day1To3Count + assessmentPhaseCount + ojtCount
+
+C. Calculations & Business Rules:
+   - Date Range filter multiplies Total Employees by a demo factor (today=1.0,
+     7d=1.04, 30d=1.12, quarter=1.25).
+   - Employee Attendance (ACsent/CLMS) is hardcoded at 96.4% whenever
+     totalTrainees > 0.
+   - Day 1 / Day 2 / Day 3 split is computed proportionally (35% / 40% / 25%)
+     from batches in Day 1–3 stage.
+
+--------------------------------------------------------------------------------
+PAGE 2: ATTENDANCE & BARCODE (/lms/attendance)
+--------------------------------------------------------------------------------
+Files       : src/pages/lms/Attendance/AttendancePage.tsx
+              src/pages/lms/Attendance/types.ts
+              src/pages/lms/Attendance/mockData.ts
+              src/pages/lms/Attendance/utils/printBarcodes.ts
+              src/pages/lms/Attendance/components/AddUploadBatchModal.tsx
+              src/pages/lms/Attendance/components/BatchBarcodeModal.tsx
+              src/pages/lms/Attendance/components/BarcodeAssignmentTab.tsx
+              src/pages/lms/Attendance/components/BarcodePreviewModal.tsx
+              src/pages/lms/Attendance/components/BarcodeGraphic.tsx
+              src/pages/lms/Attendance/components/AttendanceScanTab.tsx
+              src/pages/lms/Attendance/components/AttendanceRegisterTab.tsx
+              src/pages/lms/Attendance/components/AttendanceHistoryModal.tsx
+Data Source : Local React state initialized from INITIAL_TRAINEES,
+              INITIAL_ATTENDANCE_RECORDS, INITIAL_RECENT_SCANS, and
+              INITIAL_BATCHES (3 batches).
+API Calls   : NONE (Mock Data + Client-Side CSV/SVG Downloads + Print Windows).
+Role Access : Any logged-in user (no RBAC check).
+
+A. Purpose & Information Displayed:
+   Manages batch uploads (30–120 trainees via Excel/CSV or manual entry),
+   automatic unique barcode generation linked to Batch Code + DOJ + Trainee ID,
+   multi-label printable barcode sheets, live barcode attendance scanning with
+   validation, and daily attendance register + simulated ACsent/CLMS sync.
+
+B. KPI Cards:
+   - Top Strip on AttendancePage.tsx (4 cards — non-clickable, live state):
+     1. Total Batches          : batches.length
+     2. Registered Trainees    : trainees.length
+     3. Unique Barcodes Active : trainees with non-null barcode
+     4. ACsent / CLMS Sync     : lastSyncedAt string ("Today, 09:15 AM" initially)
+   - BarcodeAssignmentTab.tsx (4 cards — non-clickable, NOT filter-reactive):
+     1. Total Trainees         : trainees.length
+     2. Barcode Generated      : status === 'Generated' || 'Printed'
+     3. Pending Assignment     : status === 'Pending'
+     4. Printed Barcodes       : status === 'Printed'
+   - AttendanceScanTab.tsx (4 cards — non-clickable, filter-reactive to batch+date):
+     1. Total Trainees         : batchTrainees.length
+     2. Present                : count with Present record on selectedDate
+     3. Absent                 : count with Absent record on selectedDate
+     4. Not Yet Scanned        : Math.max(0, total - present - absent)
+   - AttendanceRegisterTab.tsx (4 cards — non-clickable, filter-reactive):
+     1. Total Trainees         : unique traineeIds in filteredRecords
+     2. Present                : Present count in filteredRecords
+     3. Absent                 : Absent count in filteredRecords
+     4. Attendance Percentage  : Math.round((present / (present + absent)) * 100)
+
+C. Business Rules Implemented in Code:
+   - Unique Barcodes: handleGenerateBarcode and handleGenerateAllPending refuse
+     to overwrite an existing barcode. AddUploadBatchModal rejects duplicate
+     Trainee IDs both inside the uploaded file and against existingTrainees.
+   - Scan Validation (handleProcessScan):
+     1) Format regex check: /^YZK-[A-Z0-9-]+$/
+     2) Trainee lookup by permanent barcode
+     3) Batch membership check (rejects "Wrong Batch")
+     4) Same-day duplicate check (blocks double-marking Present)
+     5) Prepends Present record to attendanceRecords and recentScans.
+
+--------------------------------------------------------------------------------
+PAGE 3: INITIAL DOJO TRAINING (/lms/initial-training)
+& PAGE 3a: PROJECTOR DISPLAY (/lms/initial-training/projector)
+--------------------------------------------------------------------------------
+Files       : src/pages/lms/InitialTraining/InitialTrainingPage.tsx
+              src/pages/lms/InitialTraining/ProjectorDisplayPage.tsx
+              src/pages/lms/InitialTraining/types.ts
+              src/pages/lms/InitialTraining/mockData.ts
+              src/pages/lms/InitialTraining/components/TrainingOverviewTab.tsx
+              src/pages/lms/InitialTraining/components/DayWiseTrainingTab.tsx
+              src/pages/lms/InitialTraining/components/TestManagementTab.tsx
+              src/pages/lms/InitialTraining/components/ResultsApprovalTab.tsx
+              src/pages/lms/InitialTraining/components/TraineeProfileModal.tsx
+              src/pages/lms/InitialTraining/components/StatusBadge.tsx
+Data Source : Local state seeded from INITIAL_BATCHES (3), INITIAL_TRAINEES (7),
+              INITIAL_TEST_CONFIGS (3), INITIAL_REMOTE_PAIRINGS (5),
+              DAY1_SAMPLE_QUESTIONS (25 MCQs), INITIAL_TEST_RESULTS (6).
+              ProjectorDisplayPage reads localStorage key
+              "dojo_2_0_projector_live_state" (storage event + 1-second poll).
+API Calls   : NONE (Mock Data + localStorage Sync for Projector).
+Role Access : Any logged-in user (Medical Remarks toggle is client-side only).
+
+A. Purpose & Information Displayed:
+   Manages the mandatory Day 1–3 DOJO induction workflow: Day 1 barcode
+   attendance, medical examination (Fit/Unfit auto-termination), colour vision
+   test, Day 1–3 aptitude/training assessments, remote clicker pairing, live
+   projector test console, and instructor approval / L0 promotion queue.
+
+B. KPI Cards (6 cards on InitialTrainingPage — non-clickable, NOT filter-reactive):
+   1. Total Active Trainees : overallStatus !== 'Terminated'
+   2. Day 1 In Progress     : currentDay === 1 && not Terminated
+   3. Day 2 In Progress     : currentDay === 2 && not Terminated
+   4. Day 3 In Progress     : currentDay === 3 && not Terminated
+   5. Pending Test Approval : results with approvalStatus === 'Pending'
+   6. Training Terminated   : overallStatus === 'Terminated'
+   Plus 5 Live Console Metric Cards inside TestManagementTab (reactive to live
+   batch/day/question): Test Name, Question X/Y, Total Trainees, Responses
+   Received, Responses Pending.
+
+C. Important Verified Code Behaviors & Gaps:
+   - Setting Day 1 Medical Status to "Unfit" immediately sets trainee
+     overallStatus = 'Terminated' and disables test/progression actions.
+   - ProjectorDisplayPage strictly hides correctOptionIndex, scores, and
+     medical remarks from the classroom screen.
+   - GAP: Live test grading (handleCompleteLiveTest) always grades against
+     DAY1_SAMPLE_QUESTIONS even for Day 2/Day 3, divides by answeredCount
+     instead of totalQuestions, and never updates trainees[i].day1/day2/day3.
+
+--------------------------------------------------------------------------------
+PAGE 4: REGIONAL UNITS / REGIONAL HIERARCHY (/lms/regional-hierarchy/*)
+--------------------------------------------------------------------------------
+Files       : src/pages/lms/RegionalHierarchy/RegionalHierarchyPage.tsx
+              src/pages/lms/RegionalHierarchy/HierarchyContext.tsx
+              src/pages/lms/RegionalHierarchy/types.ts
+              src/pages/lms/RegionalHierarchy/mockData.ts
+              src/pages/lms/RegionalHierarchy/components/HierarchyLevelView.tsx
+              src/pages/lms/RegionalHierarchy/components/HierarchyFormModal.tsx
+              src/pages/lms/RegionalHierarchy/components/NodeDetailsDrawer.tsx
+              src/pages/lms/RegionalHierarchy/components/DeleteConfirmModal.tsx
+              src/pages/lms/RegionalHierarchy/components/HierarchyTree.tsx (UNUSED)
+Data Source : HierarchyContext (useState initialized with INITIAL_HIERARCHY_DATA:
+              3 Regional Units, 4 Plants, 5 Departments, 5 Sub-departments,
+              4 Customers, 7 Lines, 8 Processes).
+API Calls   : NONE (In-Memory React Context Only — resets on refresh).
+Role Access : Any logged-in user (no RBAC check).
+
+A. Purpose & Information Displayed:
+   Provides a 7-level drill-down explorer for Yazaki's manufacturing hierarchy:
+   Regional Unit -> Plant -> Department -> Sub-department -> Customer ->
+   Production Line -> Process. Supports creating, editing, viewing details, and
+   child-safe deleting of nodes at every level.
+
+B. KPI Cards (4 non-clickable cards per drill-down level):
+   Dynamically computed from HierarchyContext dataset scoped to the current URL
+   level (e.g., Total Regional Units / Total Units / Total Departments / Active
+   Lines at Level 1, down to Total Processes / Active Processes / Line Code /
+   Plant Code at Level 7).
+
+C. Delete Protection Rule:
+   DeleteConfirmModal checks countChildren(level, entityId). If childCount > 0,
+   deletion is blocked with a warning modal ("Cannot Delete Record") and only
+   an "Understood" button is shown.
+
+--------------------------------------------------------------------------------
+PAGE 5: USER MANAGEMENT (/lms/users)
+--------------------------------------------------------------------------------
+Files       : src/pages/lms/UserManagement/UserManagementPage.tsx
+              src/pages/lms/UserManagement/types.ts
+              src/pages/lms/UserManagement/mockData.ts
+              src/pages/lms/UserManagement/components/UserFormModal.tsx
+              src/pages/lms/UserManagement/components/UserDetailsDrawer.tsx
+Data Source : Local React state seeded from INITIAL_USERS (10 users across 12
+              roles) + INITIAL_HIERARCHY_DATA for Regional Unit/Plant/Dept
+              name lookups and cascading dropdowns.
+API Calls   : NONE (Mock Data + Client CSV Export).
+Role Access : Any logged-in user (no RBAC check).
+
+A. Purpose & Information Displayed:
+   Manages enterprise system user accounts, role assignments (12 roles),
+   organizational access scope, account activation status (Active/Inactive/
+   Pending), and CSV export.
+
+B. KPI Cards (4 non-clickable cards — live state, NOT filter-reactive):
+   1. Total Users        : users.length (initial: 10)
+   2. Active Users       : status === 'Active' (initial: 7)
+   3. Inactive Users     : status === 'Inactive' (initial: 1)
+   4. Pending Activation : status === 'Pending' (initial: 2)
+
+--------------------------------------------------------------------------------
+PAGE 6: ROLES & PERMISSIONS (/lms/roles-permissions)
+--------------------------------------------------------------------------------
+Files       : src/pages/lms/RolesPermissions/RolesPermissionsPage.tsx
+              src/pages/lms/RolesPermissions/types.ts
+              src/pages/lms/RolesPermissions/mockData.ts
+              src/pages/lms/RolesPermissions/components/AddRoleModal.tsx
+Data Source : Local state initialized from INITIAL_ROLES (5 roles: ADMIN,
+              MANAGER, INSTRUCTOR, OPERATOR, QUALITY LEAD) and
+              PORTAL_PERMISSIONS (3 portals: LMS Portal, Manpower Portal,
+              Defect Portal covering 18 pages and 50 granular action permissions).
+API Calls   : NONE (Mock Data Only; Save Permissions shows toast and clears
+              the unsaved-changes dot).
+Role Access : Any logged-in user (no RBAC check).
+
+A. Purpose & Information Displayed:
+   Visual RBAC matrix where admins can select a Staff or Operator role from a
+   horizontal card directory, add custom roles, toggle entire portal panel
+   visibility ("Visible to Role" / "Hidden from Role"), bulk select/clear
+   permissions, and toggle granular page actions (View, Create, Update,
+   Approve, Delete, Export).
+
+B. KPI Cards:
+   No top KPI strip; instead each Role Card displays live "{active}/{total}
+   active" count and a percentage progress bar, and each Page Card displays
+   "{active}/{total} Active".
+
+--------------------------------------------------------------------------------
+PAGE 7: EMPLOYEE MANAGEMENT (/lms/employees)
+--------------------------------------------------------------------------------
+Files       : src/pages/lms/EmployeeManagement/EmployeeManagementPage.tsx
+              src/pages/lms/EmployeeManagement/types.ts
+              src/pages/lms/EmployeeManagement/mockData.ts
+              src/pages/lms/EmployeeManagement/components/EmployeeProfileDrawer.tsx
+              src/pages/lms/EmployeeManagement/components/EmployeeEditModal.tsx
+Data Source : Local state initialized from INITIAL_EMPLOYEES (12 converted
+              employees) + INITIAL_HIERARCHY_DATA for 6-level org lookups.
+API Calls   : NONE (Mock Data + Client CSV Export).
+Role Access : Any logged-in user (no RBAC check).
+
+A. Purpose & Information Displayed:
+   Manages employees converted from DOJO trainees, permanently maintaining the
+   link between Employee ID and original Trainee ID. Tracks joining date,
+   6-level work assignment (Region -> Plant -> Dept -> Sub-dept -> Line ->
+   Process), shift, skill level (L0–L3), separate Operator License status
+   (Not Issued / Pending Evaluation / Certified), employee status (Active /
+   Under OJT / On Hold / Inactive), and historical DOJO training/OJT records.
+
+B. KPI Cards (4 non-clickable cards — live state, NOT filter-reactive):
+   1. Total Employees        : employees.length (initial: 12)
+   2. Active Employees       : status === 'Active' (initial: 6)
+   3. Employees Under OJT    : status === 'Under OJT' (initial: 4)
+   4. On Hold / Inactive     : status === 'On Hold' || 'Inactive' (initial: 2)
+
+--------------------------------------------------------------------------------
+PAGE 8: SKILL MANAGEMENT (/lms/skill-management)
+--------------------------------------------------------------------------------
+Files       : src/pages/lms/SkillManagement/SkillManagementPage.tsx
+              src/pages/lms/SkillManagement/types.ts
+              src/pages/lms/SkillManagement/mockData.ts
+              src/pages/lms/SkillManagement/components/EmployeeSkillProfileDrawer.tsx
+              src/pages/lms/SkillManagement/components/AssignEvaluationModal.tsx
+Data Source : Local state initialized from INITIAL_SKILL_RECORDS (10 process-
+              specific records across 7 unique employees, proving multi-process
+              skill tracking per employee), INITIAL_SKILL_HISTORY (7 logs),
+              EMPLOYEE_PROFILE_META, and INITIAL_HIERARCHY_DATA.
+API Calls   : NONE (Mock Data + Client CSV Export).
+Role Access : Any logged-in user (no RBAC check; Approve Upgrade button is
+              clickable by any logged-in user in demo mode).
+
+A. Purpose & Information Displayed:
+   Centralized process-wise competency matrix (L0–L3), configurable L0->L1->L2
+   ->L3 progression workflow (15-day OJT, 6-day appraisal, operator licence),
+   evaluation scheduling modal (which never auto-upgrades levels), employee
+   multi-process skill profile drawer, and chronological Skill History log.
+
+B. KPI Cards (4 non-clickable cards — live state, unique employees):
+   1. Total Employees          : Unique employeeIds in records (initial: 7)
+   2. Skilled Employees        : Unique employees with L2 or L3 (initial: 4)
+   3. Employees Under Training : Unique employees with status 'In Training' (3)
+   4. Requiring Skill Upgrade  : Unique employees with 'Upgrade Required' or
+                                 'Pending Approval' (initial: 4)
+
+================================================================================
+SECTION 4: ALL BUTTONS AND THEIR FUNCTIONALITIES
+================================================================================
+Note: Every button below was verified directly in source code. Unless stated
+otherwise, API status is "NO API (Local React State / Mock Data)".
+
+--------------------------------------------------------------------------------
+4.1 PAGE 1: LMS OVERVIEW (OverviewPage.tsx)
+--------------------------------------------------------------------------------
+1. BUTTON: Refresh
+   Location : PageHeader top right
+   Handler  : handleRefresh
+   Steps    :
+     1. Admin clicks Refresh.
+     2. Icon spins for 450ms (setIsRefreshing(true) -> setTimeout).
+     3. Toast notification displays "LMS Overview data refreshed."
+     4. No backend API request is made; data remains local mock data.
+   Status   : UI ONLY / MOCK DATA.
+
+2. BUTTON: Open Register
+   Location : Attendance Summary card header
+   Handler  : () => navigate('/lms/attendance')
+   Steps    :
+     1. Admin clicks Open Register.
+     2. React Router navigates to /lms/attendance.
+   Status   : FULLY WORKING (Client Navigation).
+
+3. BUTTON: Manage All Batches
+   Location : Recent Training Batches card header
+   Handler  : () => navigate('/lms/attendance')
+   Steps    :
+     1. Admin clicks Manage All Batches.
+     2. React Router navigates to /lms/attendance.
+   Status   : FULLY WORKING (Client Navigation).
+
+4. BUTTON: View Batch (Table Row Action)
+   Location : Recent Training Batches table -> Action column
+   Handler  : () => setSelectedBatch({ batch, mode: 'batch' })
+   Steps    :
+     1. Admin clicks View Batch on a batch row.
+     2. Quick-view Dialog opens displaying Total/Present/Absent counts, current
+        training stage, and assigned instructor.
+   Status   : MOCK DATA (Working UI).
+
+5. BUTTON: Trainees (Table Row Action)
+   Location : Recent Training Batches table -> Action column
+   Handler  : () => setSelectedBatch({ batch, mode: 'trainees' })
+   Steps    :
+     1. Admin clicks Trainees on a batch row.
+     2. Quick-view Dialog opens listing sample trainees in that batch with
+        Trainee ID, Name, Trade, Stage, and Attendance status.
+   Status   : MOCK DATA (Working UI).
+
+6. BUTTONS inside Batch Quick-View Modal: Close (X / Close) & Open in Attendance & Barcode
+   Location : Batch Quick-View Dialog header & footer
+   Handler  : setSelectedBatch(null) / navigate('/lms/attendance')
+   Status   : FULLY WORKING (Client Navigation / Modal Close).
+
+--------------------------------------------------------------------------------
+4.2 PAGE 2: ATTENDANCE & BARCODE (AttendancePage.tsx + Components)
+--------------------------------------------------------------------------------
+1. BUTTON: Sync ACsent / CLMS
+   Location : PageHeader top right
+   Handler  : handleSyncExternalAttendance
+   Steps    :
+     1. Admin clicks Sync ACsent / CLMS.
+     2. Icon spins for 600ms (simulated external sync).
+     3. Finds up to 6 trainees without an attendance record for today and adds
+        them as Present with source = "ACsent / CLMS Sync".
+     4. Updates "ACsent / CLMS Sync" KPI card timestamp and shows success toast.
+     5. No real ACsent/CLMS API is called.
+   Status   : MOCK DATA / PARTIALLY WORKING (Simulated Sync).
+
+2. BUTTON: Add / Upload Batch
+   Location : PageHeader top right (primary crimson button)
+   Handler  : () => setUploadModalOpen(true)
+   Steps    :
+     1. Admin clicks Add / Upload Batch.
+     2. Opens AddUploadBatchModal with two tabs: "Upload Excel" and
+        "Add Individual Trainee".
+   Status   : FULLY WORKING (Frontend UI).
+
+3. BUTTONS inside AddUploadBatchModal.tsx:
+   - Tab: "Upload Excel" / "Add Individual Trainee" -> switches modal mode.
+   - "Download Excel Template" -> calls downloadExcelTemplateCsv(), downloads
+     DOJO-2.0-Batch-Upload-Template.csv with 9 columns. [FULLY WORKING - Client]
+   - "Choose File" -> opens hidden <input type="file" accept=".csv,.xlsx,.xls">.
+     Parses CSV text; for binary .xlsx falls back to generating 45 demo rows.
+     [PARTIALLY WORKING - Real CSV parsing, simulated .xlsx parsing]
+   - "Load Sample Batch (45 Trainees)" -> loads 45 generated trainees including
+     2 intentional validation errors (1 duplicate ID, 1 missing mobile) to
+     demonstrate live validation. [MOCK DATA]
+   - "Confirm Batch Creation (N Valid)" -> handleConfirmBatchUpload() creates
+     BatchMetaRecord, generates unique barcodes (Batch+DOJ+TraineeID) for all
+     valid rows, adds them to state, and displays Success State. [MOCK DATA]
+   - "View & Download Batch Barcodes" (in Success State) -> closes upload modal
+     and opens BatchBarcodeModal for the newly created batch. [WORKING UI]
+   - "Add Trainee & Generate Barcode" (Individual tab submit) -> validates
+     required fields & duplicate Trainee ID, adds trainee to selected batch with
+     unique barcode, shows toast. [MOCK DATA]
+   - "Cancel" / "Close" / "X" -> resets form state and closes modal.
+
+4. TAB BUTTONS (AttendancePage.tsx):
+   - "Batch Listing & Barcodes", "Barcode Assignment", "Attendance Scan",
+     "Attendance Register" -> setActiveTab(tab.id). [WORKING UI]
+
+5. BUTTONS in Batch Listing Table (AttendancePage.tsx):
+   - "Manage Barcodes" -> setBarcodeModalBatchCode(row.batchCode), opens
+     BatchBarcodeModal. [WORKING UI]
+   - "Scan" -> switches activeTab to 'attendance-scan'. [WORKING UI]
+
+6. BUTTONS inside BatchBarcodeModal.tsx:
+   - Select All / Row Checkboxes -> toggles multi-select Set of traineeIds.
+   - "Download Selected (N)" -> handlePrintSelected() opens print-friendly HTML
+     window formatted to chosen labelsPerPage (4/6/8/12) and marks printed.
+   - "Download All (N)" -> handlePrintAll() opens print sheet for all batch
+     trainees with barcodes and marks printed.
+   - Eye icon ("Preview barcode") -> updates right-hand BarcodeGraphic preview.
+   - Download icon / "Download SVG" -> downloadBarcodeSvg(trainee) downloads
+     individual .svg file. [FULLY WORKING - Client File Download]
+   - Close ("X") -> closes modal.
+
+7. BUTTONS in BarcodeAssignmentTab.tsx & BarcodePreviewModal.tsx:
+   - "Generate All" -> handleGenerateAll() generates barcodes for all pending
+     visible trainees.
+   - "Print Selected" / "Print All" -> opens printable sheet & marks Printed.
+   - "Download PDF" -> opens print dialog for Save as PDF (does not mark Printed).
+   - Row "Generate Barcode" -> generates single permanent barcode.
+   - Row "View Barcode" -> opens BarcodePreviewModal ("Download" SVG, "Print
+     Barcode", Close "X").
+   - Row Print icon -> prints single trainee barcode.
+
+8. BUTTONS in AttendanceScanTab.tsx:
+   - "Disconnect Scanner" / "Start Scanner" -> toggles scannerConnected boolean.
+   - "Scan Barcode" (submit) -> triggers handleProcessScan validation & check-in.
+   - "Clear Input" -> clears barcode input and refocuses field.
+   - Quick Demo Buttons (up to 3 batch barcodes, 1 Wrong Batch, 1 INVALID-999)
+     -> fills input and triggers handleProcessScan for demo testing.
+
+9. BUTTONS in AttendanceRegisterTab.tsx & AttendanceHistoryModal.tsx:
+   - "Export Excel" -> exportAttendanceCsv(filteredRecords) downloads CSV.
+   - "Export PDF" -> openPrintableAttendanceRegister(filteredRecords) opens print.
+   - Row "History" & Row Details icon -> BOTH open AttendanceHistoryModal
+     (note: only the modal title text differs; modal body is identical).
+   - Close ("X") -> closes AttendanceHistoryModal.
+
+--------------------------------------------------------------------------------
+4.3 PAGE 3: INITIAL DOJO TRAINING (InitialTrainingPage.tsx + Sub-Components)
+--------------------------------------------------------------------------------
+1. MAIN TAB BUTTONS (InitialTrainingPage.tsx):
+   - "Training Overview", "Day-wise Training", "Test Management",
+     "Results & Approval" -> setActiveTab(...). [WORKING UI]
+
+2. BUTTONS in TrainingOverviewTab.tsx:
+   - "Clear Batch Filter (X)" (conditional) -> clears local batch filter.
+   - Batch Row "View Batch" -> filters trainee table to batch + toast.info.
+   - Batch Row "View Trainees" -> filters trainee table to batch (duplicate
+     behavior with View Batch except no toast).
+   - Batch Row "Start Training" (if Not Started) -> sets batch status to
+     'In Progress' and jumps to Day-wise Training tab.
+   - Batch Row "View Progress" (if started) -> jumps to Day-wise Training tab.
+   - Trainee Row click / "Profile" button -> opens TraineeProfileModal.
+   - Inside TraineeProfileModal: "Authorised View" / "Hide" toggles medical
+     doctorName and medicalRemarks (NO role check); Close "X".
+
+3. BUTTONS in DayWiseTrainingTab.tsx:
+   - Day Sub-Tabs: "Day 1 — Medical & Aptitude Assessment", "Day 2 — Training &
+     Assessment", "Day 3 — Training & Assessment" -> setActiveDay(1|2|3).
+   - Day 1:
+     * "Scan & Record" (submit) -> handleDay1BarcodeScan records attendance.
+     * "Unlock Authorised View" / "Lock Remarks" -> toggles medical remarks
+       textarea (NO role check).
+     * "Open Live Test Console" -> jumps to Test Management tab for Day 1.
+     * "Record Demo Result (88%)" -> sets demo Day 1 aptitude pass (22/25).
+     * "Proceed Eligible Trainee to Day 2" -> disabled until all 6 Day 1 checks
+       pass; advances trainee to Day 2 and switches sub-tab.
+   - Day 2:
+     * "Mark Training Completed" -> sets day2.trainingCompleted & testAssigned.
+     * "Start Day 2 Test" -> jumps to Test Management tab for Day 2.
+     * "View Test Result" -> jumps to Results & Approval tab.
+     * "Submit for Verification" -> sets currentDay >= 3 and instructorVerified
+       (GAP: does NOT check if Day 2 test was conducted or passed).
+   - Day 3:
+     * "Mark Training Completed" -> sets day3.trainingCompleted & testAssigned.
+     * "Start Day 3 Test" -> jumps to Test Management tab for Day 3.
+     * "View Result" -> jumps to Results & Approval tab.
+     * "Submit for Approval" -> sets overallStatus='Completed' &
+       submittedForApproval=true (GAP: does not verify Day 3 test pass or add
+       a row to Results & Approval).
+
+4. BUTTONS in TestManagementTab.tsx:
+   - Sub-tabs: "A. Test Configuration", "B. Remote Pairing", "C. Live Test
+     Console & Projector".
+   - "Open Projector Display" -> window.open('/lms/initial-training/projector').
+   - Config Table: "Preview" (opens Question Bank Preview Modal — always shows
+     first 5 Day 1 questions), "Activate" / "Deactivate" (toggles Active/Draft).
+   - Remote Pairing: "Simulate Scan" (fills YZ-1815 + REM-205), "Confirm Pairing"
+     (pairs remote to trainee; no duplicate Remote ID check), Row "Replace
+     Remote" (assigns random REM-300..899), Row "Unpair" (clears remoteId).
+   - Live Console: "Start Test" (sets testRunning=true, syncs localStorage),
+     "End Test" (calls handleCompleteLiveTest — grading bugs noted in Section 12),
+     "Previous Question", "Next Question", per-trainee "A" / "B" / "C" / "D"
+     remote simulation buttons.
+
+5. BUTTONS in ResultsApprovalTab.tsx:
+   - "Approve" (when Pending) -> sets approvalStatus='Approved'.
+   - "Reject" (when Pending) -> sets approvalStatus='Rejected'.
+   - "Move to L0" (when Day 3 + Passed + Approved + not yet promoted) -> sets
+     trainee.promotedToL0=true, overallStatus='Completed', approvalStatus=
+     'Promoted to L0'.
+
+--------------------------------------------------------------------------------
+4.4 PAGE 4: REGIONAL UNITS (RegionalHierarchyPage.tsx + Components)
+--------------------------------------------------------------------------------
+1. Breadcrumb Links & "Back" button (HierarchyLevelView.tsx) -> navigate up
+   hierarchy levels.
+2. "+ Add Regional Unit / Unit / Department / Sub-department / Customer / Line /
+   Process" -> opens HierarchyFormModal in Create mode with preset parent IDs.
+3. Row Click -> opens NodeDetailsDrawer.
+4. Row Drill-Down Pill ("Units ->", "Departments ->", "Sub-departments ->",
+   "Customers ->", "Lines ->", "Processes ->") -> navigates to child route.
+5. Row Edit Icon (Pencil) -> opens HierarchyFormModal in Edit mode.
+6. Row Delete Icon (Trash2) -> opens DeleteConfirmModal.
+7. Pagination "Prev" / "Next" -> client-side page switching.
+8. HierarchyFormModal: Customer multi-select pills (Line level), "Cancel",
+   "Create Record" / "Save Changes", Close "X".
+9. NodeDetailsDrawer: "Delete", "Add Plant / Dept / Sub-dept / Line / Process",
+   "Edit", Close "X".
+10. DeleteConfirmModal: "Understood" (when blocked by children) or "Cancel" +
+    "Delete Record" (when leaf / 0 children), Close "X".
+11. UNUSED Component (HierarchyTree.tsx): Expand/Collapse, 3-dot menu, View
+    Details, Add Child, Edit, Delete — dead code not rendered anywhere.
+
+--------------------------------------------------------------------------------
+4.5 PAGE 5: USER MANAGEMENT (UserManagementPage.tsx + Components)
+--------------------------------------------------------------------------------
+1. "Export Users" -> handleExportUsers() downloads filtered users as CSV.
+2. "Add User" -> opens UserFormModal in Create mode.
+3. Reset Filters icon (RotateCcw) -> handleResetFilters() resets search & 5
+   dropdown filters.
+4. Sortable Headers: "User", "Role", "Last Login" -> handleSort().
+5. Table Row Click / Row Eye icon ("View Details") -> opens UserDetailsDrawer.
+6. Row Pencil icon ("Edit User") -> opens UserFormModal in Edit mode.
+7. Row Power icon ("Activate" / "Deactivate") -> handleToggleUserStatus().
+8. Pagination "Prev" / "Next".
+9. UserFormModal: Password visibility toggles (2), "Cancel", "Create User" /
+   "Save Changes", Close "X".
+10. UserDetailsDrawer: "Activate" / "Deactivate", "Edit User", Close "X".
+
+--------------------------------------------------------------------------------
+4.6 PAGE 6: ROLES & PERMISSIONS (RolesPermissionsPage.tsx + AddRoleModal.tsx)
+--------------------------------------------------------------------------------
+1. "Save Permissions" (PageHeader) -> handleSavePermissions(), clears
+   hasUnsavedChanges dot and shows toast (no backend persistence).
+2. Role Filter Segmented Buttons: "All Roles", "Staffs", "Operators" ->
+   setRoleFilter().
+3. "+ Add Role" -> opens AddRoleModal.
+4. Role Cards (horizontal strip) -> clicking any card selects that role
+   (setSelectedRoleId) and updates all permission panels below.
+5. Portal Filter Tabs: "All Portals", "LMS Portal", "Manpower Portal",
+   "Defect Portal" -> setPortalFilter().
+6. Bulk Action Pills: "Select All" / "Clear All" -> enables/clears all
+   permissions in currently filtered portal(s) for the selected role.
+7. Per-Portal "Deselect All Actions" / "Select All Actions" -> toggles all
+   actions inside that portal.
+8. Per-Portal "CATEGORY PANEL: Visible to Role / Hidden from Role" toggle ->
+   handleTogglePortalVisibility().
+9. Per-Page "Disable" / "Enable" pill -> toggles all actions on that page.
+10. Granular Permission Cards (50 cards across 18 pages) -> clicking any card
+    toggles that specific permission for the selected role.
+11. AddRoleModal: "STAFF ROLE" / "OPERATOR ROLE" selector buttons, "Cancel",
+    "Create Role", Close "X".
+
+--------------------------------------------------------------------------------
+4.7 PAGE 7: EMPLOYEE MANAGEMENT (EmployeeManagementPage.tsx + Components)
+--------------------------------------------------------------------------------
+1. "Export Employees" -> handleExportCsv() downloads filtered 14-column CSV.
+2. Reset Filters icon (RotateCcw, shown when filters active) -> resets all 7
+   filters and search.
+3. Sortable Headers: "Employee ID", "Employee Name", "Joining Date",
+   "Skill Level" -> handleSort().
+4. Employee Name click / Row "View" button -> opens EmployeeProfileDrawer.
+5. Row "Edit" button -> opens EmployeeEditModal.
+6. Row More Options ("..." Radix DropdownMenu):
+   - "View Training Record" -> opens EmployeeProfileDrawer.
+   - "Set Active", "Set Under OJT", "Place On Hold", "Mark Inactive" ->
+     handleQuickStatusChange() updates status immediately in local state.
+7. Pagination Previous / Next icon buttons.
+8. EmployeeProfileDrawer: "Close", "Edit Employee", Close "X".
+9. EmployeeEditModal: "Cancel", "Save Changes", Close "X".
+
+--------------------------------------------------------------------------------
+4.8 PAGE 8: SKILL MANAGEMENT (SkillManagementPage.tsx + Components)
+--------------------------------------------------------------------------------
+1. "Export Report" -> handleExportReport() downloads filtered 13-column CSV.
+2. "+ Assign Skill Evaluation" -> opens AssignEvaluationModal (blank/default).
+3. Reset Filters button ("Reset", conditional) -> resets all 10 filters.
+4. Section Tabs: "Employee Skill Matrix", "Skill Progression Workflow",
+   "Skill History" -> setActiveTab().
+5. Matrix Sortable Headers: "Employee ID", "Employee Name", "Current Level",
+   "Next Evaluation" -> handleSort().
+6. Matrix Row: Employee Name click / "View" -> opens EmployeeSkillProfileDrawer.
+7. Matrix Row: "Evaluate" -> opens AssignEvaluationModal pre-filled for that
+   employee & process.
+8. Matrix Pagination Previous / Next icon buttons.
+9. Progression Tab Row: "Approve Upgrade" (when Pending Approval) ->
+   handleApproveUpgrade() upgrades currentLevel to targetLevel, issues L3
+   cert/licence if L3, and logs approval in Skill History. Otherwise "Inspect"
+   opens EmployeeSkillProfileDrawer.
+10. EmployeeSkillProfileDrawer: Multi-Process Switcher pills, "Approve Level
+    Upgrade" (if Pending Approval), "Close", "Assign Skill Evaluation", Close X.
+11. AssignEvaluationModal: "Cancel", "Assign Evaluation" (adds Scheduled log to
+    Skill History without auto-upgrading level), Close "X".
+
+================================================================================
+SECTION 5: FORMS, MODALS AND DRAWERS
+================================================================================
+
+Below is every form, modal, and drawer verified across all 8 LMS pages:
+
+1. Batch / Trainees Quick View Modal (OverviewPage.tsx)
+   - Opens via: "View Batch" or "Trainees" button in Recent Training Batches.
+   - Type: Read-only Radix Dialog. No inputs or submission.
+   - Shows batch KPIs/stage/instructor or sample trainee attendance table.
+
+2. Add / Upload Batch Modal (Attendance/components/AddUploadBatchModal.tsx)
+   - Opens via: "+ Add / Upload Batch" button on AttendancePage.
+   - Mode A (Upload Excel):
+     * Inputs: Batch Name (text), File Picker (.csv/.xlsx/.xls), Template CSV
+       download, "Load Sample Batch (45 Trainees)".
+     * Validation: Required fields (Trainee Name, Trainee ID, Mobile Number,
+       DOJ, Batch Code) + Duplicate Trainee ID check (in-file & existing).
+     * Submit: Creates BatchMetaRecord + TraineeRecord[] with unique barcodes
+       (Batch+DOJ+TraineeID), shows Success State.
+   - Mode B (Add Individual Trainee):
+     * Mandatory fields: Trainee Name, Trainee ID, Mobile Number, DOJ.
+     * Optional/Defaulted: Gender (Male), Batch (first existing batch),
+       Unit/Plant, Department, Trade (Wire Harness).
+     * Validation: Non-empty required fields + duplicate Trainee ID block.
+     * Submit: Prepends trainee to state with unique barcode, closes modal.
+
+3. Batch Barcode Management Modal (Attendance/components/BatchBarcodeModal.tsx)
+   - Opens via: "Manage Barcodes" in Batch Listing or Success State CTA.
+   - Controls: Search input, Labels/Page select (4, 6, 8, 12), multi-select
+     checkboxes, inline BarcodeGraphic preview, SVG download, print sheets.
+
+4. Barcode Preview Modal (Attendance/components/BarcodePreviewModal.tsx)
+   - Opens via: "View Barcode" in BarcodeAssignmentTab.
+   - Read-only preview + Download SVG + Print Barcode.
+
+5. Attendance History Modal (Attendance/components/AttendanceHistoryModal.tsx)
+   - Opens via: "History" or "View Trainee Details" in AttendanceRegisterTab.
+   - Read-only modal showing 3 KPIs + date-wise attendance table.
+
+6. Day 1 Barcode Attendance Form & Medical/Vision Forms (DayWiseTrainingTab.tsx)
+   - Barcode Form: Single text input -> matches barcode/traineeId -> marks Day 1
+     Present.
+   - Medical/Vision Controls: Controlled selects/inputs mutating state directly
+     onChange (Medical Status, Exam Date, Doctor Name, Medical Remarks textarea
+     behind client-side toggle, Colour Vision Result, Day 3 E-Code).
+
+7. Trainee Profile Modal (InitialTraining/components/TraineeProfileModal.tsx)
+   - Opens via: Clicking trainee row or "Profile" in TrainingOverviewTab.
+   - Read-only breakdown of Day 1, Day 2, Day 3 records + client-side toggle
+     for restricted medical remarks.
+
+8. Question Bank Preview Modal (InitialTraining/components/TestManagementTab.tsx)
+   - Opens via: "Preview" in Test Configuration table.
+   - Read-only list of first 5 items from DAY1_SAMPLE_QUESTIONS.
+
+9. Hierarchy Form Modal (RegionalHierarchy/components/HierarchyFormModal.tsx)
+   - Opens via: "+ Add ..." button, Row Edit icon, or Drawer Edit / Add Child.
+   - Supports Create & Edit across all 7 levels.
+   - Mandatory fields: Name + parent chain IDs for that level.
+   - Unvalidated/Optional: Code, Location, Description, Customer multi-select
+     (allows 0 customers on a Line!), duplicate name/code checks.
+
+10. Node Details Drawer (RegionalHierarchy/components/NodeDetailsDrawer.tsx)
+    - Opens via: Clicking any row in HierarchyLevelView.
+    - Read-only summary + parent breadcrumb + mapped customers + Delete/Add
+      Child/Edit buttons. (Immediate Child Records block is dead because
+      children: [] is always passed.)
+
+11. Delete Confirm Modal (RegionalHierarchy/components/DeleteConfirmModal.tsx)
+    - Opens via: Row Delete icon or Drawer Delete button.
+    - Blocks deletion if countChildren() > 0; otherwise deletes from Context.
+
+12. User Form Modal (UserManagement/components/UserFormModal.tsx)
+    - Opens via: "Add User", Row Edit icon, or Drawer "Edit User".
+    - Supports Create & Edit.
+    - Mandatory: Full Name, Email (contains '@'), Username, Regional Unit,
+      Plant; in Create mode also Temporary Password (>= 6 chars) + Confirm
+      Password match. (Password is validated only; never persisted in state.)
+    - Cascading dropdowns: Regional Unit -> Plant -> Department -> Sub-dept.
+
+13. User Details Drawer (UserManagement/components/UserDetailsDrawer.tsx)
+    - Opens via: Table row click or Eye icon.
+    - Read-only profile, org scope, role permissions list + Activate/Deactivate
+      and Edit User buttons.
+
+14. Add Role Modal (RolesPermissions/components/AddRoleModal.tsx)
+    - Opens via: "+ Add Role" on RolesPermissionsPage.
+    - Fields: Role Type (STAFF ROLE / OPERATOR ROLE), Role Name (required,
+      unique check, auto-uppercased), Description, Copy Permissions From
+      (optional template clone).
+    - Submit: Appends RoleConfig to state and selects it.
+
+15. Employee Profile Drawer (EmployeeManagement/components/EmployeeProfileDrawer.tsx)
+    - Opens via: Employee Name click, Row "View", or More Options -> "View
+      Training Record".
+    - Displays permanently linked Employee ID & Original Trainee ID, personal
+      info, 6-level org assignment, Skill Level & separate Operator License
+      status (with warning if not Certified), and DOJO training/OJT progress.
+
+16. Employee Edit Modal (EmployeeManagement/components/EmployeeEditModal.tsx)
+    - Opens via: Row "Edit" or Drawer "Edit Employee".
+    - Employee ID and Original Trainee ID are displayed read-only (locked).
+    - Editable: Name (required), Email (required), Mobile, Supervisor, 6-level
+      cascading Work Assignment (Region -> Plant -> Dept -> Sub-dept -> Line ->
+      Process), Shift, Skill Level, Employee Status, Operator License Status
+      (and License Number when Certified).
+
+17. Employee Skill Profile Drawer (SkillManagement/components/EmployeeSkillProfileDrawer.tsx)
+    - Opens via: Employee Name click, Row "View", or Progression "Inspect".
+    - Includes Multi-Process Switcher pills so admins can inspect different
+      processes held by the same employee.
+    - Shows employee info, assignment, L0->L1->L2->L3 timeline, OJT & 6-day
+      appraisal bars, Operator Licence, evaluations, training history, and
+      "Approve Level Upgrade" / "Assign Skill Evaluation" buttons.
+
+18. Assign Skill Evaluation Modal (SkillManagement/components/AssignEvaluationModal.tsx)
+    - Opens via: "+ Assign Skill Evaluation", Row "Evaluate", or Drawer CTA.
+    - Fields: Select Employee, Department, Line, Process (cascading), Current
+      Skill Level (read-only auto-derived), Target Skill Level, Evaluation Type
+      (Theory/Practical/Both), Evaluation Date (required), Assigned Instructor,
+      Remarks.
+    - Submit: Prepends Scheduled entry to Skill History and updates Next
+      Evaluation Date without upgrading Current Skill Level.
+
+================================================================================
+SECTION 6: TABLES, FILTERS AND TABS SUMMARY
+================================================================================
+
+Note on ALL pages:
+- ZERO filters trigger backend API requests; all filtering is client-side via
+  React useMemo.
+- ZERO filter states are persisted across page navigation (all reset when
+  leaving the page).
+- ZERO tables have API loading states or API error states (since data is static
+  in-memory mock data).
+
+Table-by-Table Matrix:
+1. Overview -> Recent Training Batches (9 cols)
+   - Filters: Global Date Range, Plant, cascading Department (all work together)
+   - Sort/Pagination/Bulk: None. Empty state: Yes.
+2. Attendance -> Batch Listing (10 cols)
+   - Search: Batch code, name, plant, dept. Sort/Pagination/Bulk: None.
+3. Attendance -> Barcode Assignment Tab (8 cols)
+   - Filters: Plant, Dept, Batch, Status, Search (all work together).
+   - Bulk Selection: YES (checkboxes). Sort/Pagination: None.
+4. Attendance -> Attendance Scan -> Recent Scans (5 cols)
+   - Session Filters: Plant, Dept, Batch, Date (Note: Plant/Dept do not filter
+     Batch list). Sort/Pagination/Bulk: None.
+5. Attendance -> Attendance Register Tab (8 cols)
+   - Filters: Plant, Dept, Batch, Status, From Date, To Date, Search (no
+     validation preventing From Date > To Date). Default sorted descending by
+     date. Pagination/Bulk: None.
+6. Initial Training -> Active Batches (10 cols) & Trainee Progress (9 cols)
+   - Top Filters: Plant, Dept, Batch, Date, Status, Search.
+   - GAP: Filters are inconsistently applied (see Section 12).
+   - Sort/Pagination/Bulk: None.
+7. Initial Training -> Test Config (9 cols), Remote Pairing (7 cols), Results
+   & Approval (11 cols)
+   - Results table only receives batchFilter + searchQuery. Sort/Pagination/
+     Bulk: None.
+8. Regional Hierarchy -> HierarchyLevelView (4 cols: ID, Name, Children, Actions)
+   - Search: Name, #index, code, subText. Filters/Sort/Bulk: None.
+   - Pagination: YES (10/25/50 per page, Prev/Next).
+9. User Management -> Users Table (10 cols)
+   - Filters: Search + Role + cascading Region/Plant/Dept + Status (all work).
+   - Sorting: YES (User, Role, Last Login). Pagination: YES (10/25/50).
+   - Bulk: None.
+10. Employee Management -> Converted Employees Table (14 cols)
+    - Filters: Search + cascading Region/Plant/Dept + Skill + Shift + Status.
+    - Sorting: YES (Employee ID, Name, Joining Date, Skill Level).
+    - Pagination: YES (8/12/20). Bulk: None.
+11. Skill Management -> Employee Skill Matrix (13 cols)
+    - Filters: 10 dynamic filters (Search + cascading Region/Plant/Dept/
+      Sub-dept/Customer/Line/Process + Shift + Skill Level).
+    - Sorting: YES (Emp ID, Name, Current Level, Next Evaluation).
+    - Pagination: YES (8/12/20). Bulk: None.
+12. Skill Management -> Progression Queue (6 cols) & Skill History (8 cols)
+    - Progression uses all 10 filters; History uses Search, Process, Skill.
+    - Sort/Pagination/Bulk: None.
+
+================================================================================
+SECTION 7: COMPLETE LMS BUSINESS WORKFLOWS (ACTUAL CODE VS INTENDED)
+================================================================================
+
+WORKFLOW 1: Regional Hierarchy -> User Management -> Roles & Permissions
+  1. Starting Page: Regional Units (/lms/regional-hierarchy)
+  2. Action: Admin creates a new Plant or Department in HierarchyContext.
+  3. Next Page: User Management (/lms/users) -> Add User.
+  4. ACTUAL CODE RESULT (BROKEN CONNECTION):
+     - RegionalHierarchyPage stores edits in local HierarchyContext inside
+       RegionalHierarchyPage ONLY (mounted inside that route).
+     - UserManagementPage imports the static INITIAL_HIERARCHY_DATA constant
+       directly from RegionalHierarchy/mockData.ts.
+     - Therefore, a newly created Plant/Department/Line in Regional Units does
+       NOT appear in User Management, Employee Management, or Skill Management!
+  5. Next Page: Roles & Permissions (/lms/roles-permissions)
+     - RolesPermissionsPage has 5 roles (ADMIN, MANAGER, INSTRUCTOR, OPERATOR,
+       QUALITY LEAD), whereas UserManagementPage has 12 different role names
+       (Super Admin, Plant Admin, HR / Manpower, Dojo Head, Instructor Grade 1,
+       etc.).
+     - Creating a role or changing permissions in Roles & Permissions does NOT
+       update User Management role dropdowns and does NOT restrict access.
+
+WORKFLOW 2: Batch Upload -> Barcode Generation -> Attendance -> Initial Training
+  1. Starting Page: Attendance & Barcode (/lms/attendance)
+  2. Action: Admin clicks "+ Add / Upload Batch", uploads 45 trainees, confirms.
+  3. Data Created: New BatchMetaRecord + 45 TraineeRecords with unique barcodes
+     in AttendancePage local state.
+  4. Next Operation: Admin opens "Manage Barcodes", prints labels, switches to
+     "Attendance Scan" tab and scans a barcode -> works within AttendancePage!
+  5. Next Page: Initial Dojo Training (/lms/initial-training)
+  6. ACTUAL CODE RESULT (BROKEN CONNECTION):
+     - InitialTrainingPage uses its own isolated INITIAL_BATCHES and
+       INITIAL_TRAINEES arrays from InitialTraining/mockData.ts.
+     - Batches uploaded and attendance scanned in Attendance & Barcode do NOT
+       appear in Initial Dojo Training or LMS Overview!
+
+WORKFLOW 3: Initial Training (L0 Promotion) -> Employee Management -> Skill Management
+  1. Starting Page: Initial Dojo Training (/lms/initial-training) -> Results &
+     Approval tab.
+  2. Action: Instructor approves Day 3 Passed test and clicks "Move to L0".
+  3. Data Updated: Local trainee.promotedToL0 = true, overallStatus = Completed.
+  4. Next Page: Employee Management (/lms/employees)
+  5. ACTUAL CODE RESULT (BROKEN CONNECTION):
+     - There is NO Trainee-to-Employee conversion flow or shared state.
+     - Promoting a trainee to L0 in Initial Training does NOT create an
+       employee record in Employee Management.
+     - Editing an employee's Skill Level or Process in Employee Management does
+       NOT update Skill Management (which uses its own INITIAL_SKILL_RECORDS
+       with EMP001–EMP007, whereas Employee Management uses YZ-EMP-2401..2420).
+
+WORKFLOW 4: Skill Management -> Evaluation Assignment -> Authorized Upgrade
+  1. Starting Page: Skill Management (/lms/skill-management)
+  2. Action: Admin clicks "+ Assign Skill Evaluation", picks EMP003 + Process,
+     submits -> adds Scheduled row in Skill History WITHOUT changing level.
+  3. Next Operation: Admin opens Skill Progression Workflow tab (or Employee
+     Skill Profile Drawer) and clicks "Approve Upgrade" on a Pending Approval
+     record -> upgrades currentLevel to targetLevel, generates L3 cert/licence
+     if L3, and logs an Approved record in Skill History.
+  4. STATUS: Works end-to-end inside SkillManagementPage local state, but
+     resets on page reload and has no backend API or real role guard.
+
+================================================================================
+SECTION 8: FRONTEND-TO-BACKEND API MAPPING
+================================================================================
+
+CURRENT STATE:
+  - Total Frontend API Service Files Found : 0
+  - Total Connected Backend API Endpoints  : 0
+  - Total Backend Controllers / Routes     : 0 (Frontend-only repository)
+  - Total Prisma Schemas / DB Tables       : 0 (Frontend-only repository)
+
+REQUIRED FUTURE API MAPPING (Based on Audited Frontend Pages):
+  1. Auth (/login):
+     POST /api/auth/login, POST /api/auth/logout, GET /api/auth/me
+  2. LMS Overview (/lms/overview):
+     GET /api/lms/overview?range=&plantId=&departmentId=
+     GET /api/lms/activities?limit=10
+  3. Attendance & Barcode (/lms/attendance):
+     GET  /api/lms/batches
+     POST /api/lms/batches/upload-excel (multipart/form-data)
+     POST /api/lms/trainees
+     POST /api/lms/barcodes/generate
+     PATCH /api/lms/barcodes/mark-printed
+     POST /api/lms/attendance/scan
+     GET  /api/lms/attendance/register
+     POST /api/lms/attendance/sync-external (ACsent/CLMS integration)
+  4. Initial Dojo Training (/lms/initial-training):
+     GET/PATCH /api/lms/initial-training/batches/:id/start
+     GET/PATCH /api/lms/initial-training/trainees/:id/day1|day2|day3
+     GET/PATCH /api/lms/tests/configs
+     GET/POST/DELETE /api/lms/tests/remote-pairings
+     POST /api/lms/tests/live-sessions/:id/complete
+     PATCH /api/lms/tests/results/:id/approve|reject|promote-l0
+     WebSocket / SSE channel for Projector Display (replacing localStorage)
+  5. Regional Hierarchy (/lms/regional-hierarchy/*):
+     CRUD /api/org/regional-units, /plants, /departments, /sub-departments,
+     /customers, /lines, /processes
+  6. User Management (/lms/users):
+     GET/POST/PATCH /api/admin/users, PATCH /api/admin/users/:id/status
+  7. Roles & Permissions (/lms/roles-permissions):
+     GET/POST /api/admin/roles, PUT /api/admin/roles/:id/permissions
+  8. Employee Management (/lms/employees):
+     GET/PATCH /api/lms/employees, POST /api/lms/trainees/:id/convert
+  9. Skill Management (/lms/skill-management):
+     GET /api/lms/skills/matrix, POST /api/lms/skills/evaluations,
+     PATCH /api/lms/skills/:id/approve-upgrade, GET /api/lms/skills/history
+
+================================================================================
+SECTION 9: DATABASE MODEL RELATIONSHIPS (TRACED FROM FRONTEND TYPES)
+================================================================================
+
+Even though no Prisma schema exists in this frontend repo, the audited
+TypeScript interfaces define the following core relational model:
+
+  RegionalUnit (1) ----< (N) Plant
+  Plant        (1) ----< (N) Department
+  Department   (1) ----< (N) SubDepartment
+  SubDepartment(1) ----< (N) Line >----< (N) Customer  (Many-to-Many via LineCustomer)
+  Line         (1) ----< (N) Process
+
+  Role         (1) ----< (N) RolePermission (portalVisibility + actionKey)
+  Role         (1) ----< (N) SystemUser (scoped to RegionalUnit/Plant/Dept/SubDept)
+
+  TrainingBatch(1) ----< (N) Trainee (unique traineeId, permanent unique barcode)
+  Trainee      (1) ----< (N) AttendanceRecord (unique per traineeId + date)
+  Trainee      (1) ----  (1) InitialTrainingProgress (Day1/Day2/Day3 + Medical)
+  Trainee      (1) ----< (N) TestResult (day 1/2/3, approvalStatus, promotedToL0)
+  Trainee      (0..1) -- (1) Employee (permanent FK traineeId -> employeeId)
+
+  Employee     (1) ----< (N) EmployeeProcessSkill (unique per employeeId + processId)
+  EmployeeProcessSkill (1) ----< (N) SkillEvaluationHistory
+  EmployeeProcessSkill (0..1) -- (1) OperatorLicense (issued only upon L3 approval)
+
+================================================================================
+SECTION 10: ROLES AND PERMISSIONS (RBAC AUDIT)
+================================================================================
+
+1. Roles Defined in RolesPermissionsPage (src/pages/lms/RolesPermissions/mockData.ts):
+   - ADMIN (Staff Role)        : 50/50 permissions active across all 3 portals
+   - MANAGER (Staff Role)      : 32/50 permissions active across all 3 portals
+   - INSTRUCTOR (Staff Role)   : 10/50 permissions active (LMS Portal only)
+   - OPERATOR (Operator Role)  : 3/50 permissions active (LMS + Manpower)
+   - QUALITY LEAD (Staff Role) : 14/50 permissions active (Defect Portal only)
+
+2. Roles Defined in UserManagement (src/pages/lms/UserManagement/mockData.ts):
+   - 12 DIFFERENT role names: Super Admin, Plant Admin, HR / Manpower,
+     Dojo Head, Instructor Grade 1, Instructor Grade 2, Doctor, Quality,
+     Production, Plant Head, Regional Head, Operator.
+   - MISMATCH: Role names in UserManagement do not match RolesPermissionsPage!
+
+3. Permission Enforcement Audit:
+   - Sidebar visibility (src/components/layout/Sidebar.tsx): NO RBAC check.
+   - Route protection (src/routes/ProtectedRoute.tsx): Checks ONLY
+     isAuthenticated (demo session). NO role or permission check.
+   - Page buttons / actions:
+     * "Approve Level Upgrade" in SkillManagementPage -> NO role check.
+     * "Approve / Reject / Move to L0" in InitialTraining -> NO role check.
+     * "Unlock Authorised View" (Medical Remarks) in InitialTraining ->
+       client-side boolean toggle only; NO Doctor/Admin role check.
+     * "Delete Record" in RegionalHierarchy -> NO role check.
+   - Backend enforcement: NONE (no backend exists yet).
+
+================================================================================
+SECTION 11: FUNCTIONALITY STATUS REPORT
+================================================================================
+
+Classification Legend:
+  FULLY WORKING     = Frontend + expected operation complete (client-only
+                      features like navigation, CSV/SVG export, print sheets)
+  PARTIALLY WORKING = Core UI works, but missing backend persistence, validation,
+                      or cross-page sync
+  UI ONLY           = Visual interface exists with simulated/no real operation
+  MOCK DATA         = Driven by static hardcoded mockData.ts arrays
+  BROKEN            = Confirmed code bug or broken UX logic
+  NOT IMPLEMENTED   = Required enterprise feature does not exist in codebase
+
+Feature Classification Table:
+--------------------------------------------------------------------------------
+1.  Demo Login & Session Storage (useAuth.tsx)           : MOCK DATA / PARTIALLY WORKING
+2.  LMS Sidebar Navigation & Routing (8 pages + 7 nested): FULLY WORKING (Client)
+3.  LMS Overview KPIs, Progress, Attendance, Batches     : MOCK DATA / PARTIALLY WORKING
+4.  LMS Overview "Refresh" Button                        : UI ONLY
+5.  Attendance: Excel Template Download & CSV Upload     : PARTIALLY WORKING (CSV real; .xlsx falls back to 45 demo rows)
+6.  Attendance: Individual Trainee Add + Barcode Gen     : MOCK DATA / PARTIALLY WORKING
+7.  Attendance: Batch Barcode Print Sheets (4/6/8/12)    : FULLY WORKING (Client Print/SVG)
+8.  Attendance: Live Barcode Scan Validation             : MOCK DATA / PARTIALLY WORKING
+9.  Attendance: ACsent / CLMS External Sync              : UI ONLY / MOCK DATA
+10. Attendance: CSV Export & Printable Register          : FULLY WORKING (Client)
+11. Initial Training: Day 1 Medical Unfit Termination    : MOCK DATA / PARTIALLY WORKING
+12. Initial Training: Projector Display localStorage Sync: PARTIALLY WORKING (Same-browser only)
+13. Initial Training: Live Test Grading & Score Sync     : BROKEN (Always grades against Day 1 Qs; never updates trainee day scores)
+14. Initial Training: Day 2/3 Verification & Approval    : PARTIALLY WORKING (Missing test-pass validation)
+15. Regional Hierarchy: 7-Level Drill-Down & Leaf Delete : MOCK DATA / PARTIALLY WORKING
+16. Regional Hierarchy: "+ Add Customer" on Level 5      : BROKEN (New customer invisible in Level 5 table)
+17. Regional Hierarchy: Edit Parent Reassignment         : BROKEN (Orphans denormalized descendant IDs)
+18. Regional Hierarchy: NodeDetailsDrawer Child List     : BROKEN (Dead block; children: [] hardcoded)
+19. Regional Hierarchy: HierarchyTree.tsx                : NOT IMPLEMENTED / ORPHANED DEAD CODE
+20. User Management: CRUD, Search, Cascading Filters, CSV: MOCK DATA / PARTIALLY WORKING
+21. Roles & Permissions: Visual Matrix & Add Role        : MOCK DATA / UI ONLY (Does not enforce permissions)
+22. Employee Management: 14-Col Table, Profile, Edit, CSV: MOCK DATA / PARTIALLY WORKING
+23. Skill Management: Process Matrix, Workflow, History  : MOCK DATA / PARTIALLY WORKING
+24. 7 Legacy Unrouted LMS Pages (ModulePlaceholder)      : NOT IMPLEMENTED / UI ONLY
+25. Backend REST APIs, Database & Real RBAC Guards       : NOT IMPLEMENTED
+
+================================================================================
+SECTION 12: BROKEN OR INCOMPLETE FUNCTIONALITIES
+================================================================================
+
+A. CONFIRMED CODE-LEVEL BUGS (Verified Directly in Source Code):
+1. InitialTrainingPage.tsx -> handleCompleteLiveTest():
+   - Always grades responses against DAY1_SAMPLE_QUESTIONS even for Day 2 & Day 3.
+   - Divides correctCount by answeredCount instead of totalQuestions (answering
+     1 question correctly out of 25 yields 100% Pass!).
+   - Never updates trainees[i].day1 / day2 / day3 test scores.
+   - TestManagementTab.tsx never clears savedResponses when ending a test and
+     fires a success toast even if 0 trainees answered.
+2. InitialTrainingPage.tsx -> Top-Level Filters:
+   - KPI cards ignore all filters.
+   - Top filters do not apply to DayWiseTrainingTab or TestManagementTab.
+   - filteredResults ignores plantFilter, departmentFilter, dateFilter, statusFilter.
+3. DayWiseTrainingTab.tsx:
+   - Day 2 "Submit for Verification" and Day 3 "Submit for Approval" do not
+     require Day 2/Day 3 tests to be conducted or passed.
+   - Colour Vision "Fail" does not auto-terminate training like Medical "Unfit".
+   - Restricted Medical Remarks unlock has zero role/auth check.
+4. RegionalHierarchyPage.tsx & HierarchyContext.tsx:
+   - Creating a new Customer on Level 5 (/customers) appends to dataset.customers,
+     but the table only shows customers already linked to a Line in that
+     sub-department — so the newly created customer is immediately invisible.
+   - Deselecting all Customers when editing a Line orphans the Line from Level 6.
+   - Editing a Department/Sub-department/Line parent does not cascade-update
+     denormalized parent IDs on descendants.
+   - All 7 <Route> elements share <HierarchyDrilldownContent> without a React
+     key, causing search/pagination/modal state to leak across drill-down levels.
+   - NodeDetailsDrawer hardcodes children: [], so "Immediate Child Records"
+     never renders.
+   - Sub-department child count mismatch: table counts Customers while
+     DeleteConfirmModal counts Lines.
+   - No catch-all <Route path="*" /> under /lms/regional-hierarchy/*.
+5. Attendance & Barcode:
+   - AttendanceRegisterTab does not validate fromDate <= toDate.
+   - AttendanceScanTab Plant/Department dropdowns do not filter the Batch list.
+   - Uploading a binary .xlsx file cannot be parsed without a library (like
+     xlsx/SheetJS), so it falls back to 45 generated demo rows.
+6. UserManagement -> UserFormModal.tsx:
+   - Password fields are validated on submit but discarded (not saved).
+   - Edit mode password reset checks confirm match but omits the 6-char min.
+7. Cross-Module Data Isolation:
+   - Role names in UserManagement (12 roles) do not match RolesPermissionsPage
+     (5 roles).
+   - Employee IDs in EmployeeManagement (YZ-EMP-2401..) do not match Skill
+     Management (EMP001..EMP007).
+   - HierarchyContext is scoped only inside RegionalHierarchyPage, so other
+     pages never see hierarchy edits.
+
+B. POSSIBLE RISKS REQUIRING RUNTIME TESTING:
+- Browser pop-up blockers may block window.open() for Projector Display,
+  Printable Barcode Sheets, and Printable Attendance Registers.
+- Printing 120 barcode labels in one browser print dialog may need CSS print
+  margin tuning across Chrome/Edge/Firefox paper sizes (A4 vs Letter).
+- ProjectorDisplayPage localStorage sync only works across tabs in the SAME
+  browser profile on the SAME computer; a separate projector PC will require
+  WebSockets or Server-Sent Events (SSE).
+
+================================================================================
+SECTION 13: MISSING BUSINESS WORKFLOWS
+================================================================================
+
+1. Backend Persistence & Real Authentication (JWT/Session + Password Hashing).
+2. Real RBAC Middleware & Frontend Permission Guards (wiring RolesPermissions
+   to Sidebar, ProtectedRoute, and sensitive buttons like Medical Remarks,
+   Delete, and Skill Upgrade Approval).
+3. Trainee-to-Employee Conversion Flow (promoting an L0 trainee from Initial
+   Training into Employee Management while preserving Trainee ID -> Employee ID).
+4. Shared Enterprise Store / API Cache so edits in Regional Units immediately
+   reflect in User, Attendance, Employee, and Skill Management.
+5. Real Binary Excel (.xlsx) Parser (e.g., SheetJS / backend Excel import).
+6. Real ACsent / CLMS Attendance Connector (scheduled sync / webhook).
+7. Real-Time Projector Sync across devices (WebSocket / SSE).
+8. Server-Side Audit Trail Logging for RBAC, Medical, and Skill Approvals.
+9. Cleanup or Routing of the 7 orphaned legacy placeholder pages and unused
+   HierarchyTree.tsx component.
+
+================================================================================
+SECTION 14: RECOMMENDED DEVELOPMENT SEQUENCE
+================================================================================
+
+Phase 1 — Foundation & Core Master Data:
+  1. Stand up backend API + PostgreSQL/Prisma schema (Section 9 models).
+  2. Implement real Authentication + unified RBAC roles (reconcile the 5 vs 12
+     role mismatch) + route/button permission guards.
+  3. Connect Regional Hierarchy CRUD APIs and fix the Level 5 Customer mapping,
+     cascade parent updates, and route-key state reset bugs.
+  4. Connect User Management & Roles & Permissions APIs.
+
+Phase 2 — DOJO Training & Attendance Operations:
+  5. Connect Attendance & Barcode APIs (real .xlsx upload, permanent barcode
+     storage, live scan API, ACsent/CLMS sync job).
+  6. Connect Initial Dojo Training APIs, fix live test grading/day-score sync,
+     enforce Doctor role on Medical Remarks, and move Projector sync to WebSocket.
+
+Phase 3 — Workforce, Skills & Executive Dashboard:
+  7. Build Trainee-to-Employee Conversion endpoint linking Initial Training ->
+     Employee Management (preserving Employee ID + Trainee ID).
+  8. Connect Employee Management & Skill Management APIs (align Employee IDs,
+     enforce authorized instructor/DOJO Head approval on L0->L1->L2->L3).
+  9. Connect LMS Overview to real aggregated backend KPIs & Activity Audit Log.
+ 10. Remove unused legacy placeholder files & HierarchyTree.tsx dead code.
+
+================================================================================
+SECTION 15: OVERALL LMS COMPLETION ASSESSMENT & AUDIT METRICS
+================================================================================
+
+Overall Assessment:
+  - Frontend UI / UX Completeness : ~88% (All 8 core LMS sidebar pages have
+    polished, cohesive, responsive enterprise UIs with rich client interactions)
+  - End-to-End Production Readiness: ~25% (Zero backend APIs, zero database
+    persistence, zero RBAC enforcement, isolated mock datasets across pages,
+    and several confirmed client-side logic bugs in Initial Training & Regional
+    Hierarchy).
+
+FINAL AUDIT METRICS SUMMARY:
+--------------------------------------------------------------------------------
+- Total Routed LMS Sidebar Pages Inspected        : 8
+- Total Nested / Standalone LMS Views Inspected   : 8 (7 Hierarchy levels + 1 Projector Display)
+- Total Unrouted Legacy LMS Files Inspected       : 7 (ModulePlaceholder wrappers)
+- Total LMS Source Files Audited                  : 56 files
+- Total Distinct Buttons / Interactive Actions    : 108+ verified buttons & menu actions
+- Total Modals & Drawers Audited                  : 18
+- Total Backend API Endpoints Mapped / Connected  : 0 connected (30+ required endpoints mapped)
+- Fully Working Features (Client-Side Only)       : 6 (Routing/Nav, CSV/SVG Exports, Print Sheets, Template Download)
+- Partially Working / Mock Data Features          : 14 (All 8 LMS pages work in local state with mock data)
+- UI-Only Features                                : 3 (Overview Refresh, ACsent/CLMS Sync sim, RBAC Enforcement)
+- Confirmed Broken / Buggy Features               : 7 (Live Test Grading, Level 5 Add Customer, 0-Customer Line Orphan, Denormalized Parent Edit, NodeDetailsDrawer Child List, Sub-dept Count Mismatch, Filter Propagation Gaps)
+- Not Implemented Features                        : 9 (Backend APIs, DB Persistence, Real RBAC Guards, Trainee->Employee Conversion, Real .xlsx Parser, Real ACsent/CLMS Sync, Multi-device Projector WebSocket, Audit Logs, 7 Legacy Placeholders)
+================================================================================
+END OF AUDIT DOCUMENTATION
+================================================================================
