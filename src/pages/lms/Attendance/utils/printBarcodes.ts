@@ -56,26 +56,114 @@ export function buildBarcodeSvgMarkup(code: string, height = 56): string {
   </svg>`;
 }
 
-export function openPrintableBarcodeSheet(trainees: TraineeRecord[]): boolean {
+export function buildBatchLinkedBarcode(
+  batchCode: string,
+  doj: string,
+  traineeId: string
+): string {
+  const cleanBatch = batchCode
+    .replace(/[^A-Z0-9]/gi, '')
+    .slice(-5)
+    .toUpperCase();
+  const cleanDoj = doj.replace(/[^0-9]/g, '').slice(-4);
+  const cleanId = traineeId.replace(/[^A-Z0-9]/gi, '').toUpperCase();
+  return `YZK-${cleanBatch || 'DOJO'}-${cleanDoj || '2026'}-${cleanId}`;
+}
+
+export function downloadExcelTemplateCsv(): void {
+  const headers = [
+    'Trainee Name',
+    'Trainee ID',
+    'Mobile Number',
+    'Gender',
+    'Date of Joining',
+    'Batch Code',
+    'Department',
+    'Unit / Plant',
+    'Trade',
+  ];
+  const sampleRows = [
+    [
+      'Aarav Kulkarni',
+      'TRN-2615-001',
+      '+91 98231 55101',
+      'Male',
+      '2026-12-16',
+      'DOJO-B26-04',
+      'Wire Harness Assembly',
+      'Plant 01 — Pune Harness',
+      'Wire Harness',
+    ],
+    [
+      'Neha Deshmukh',
+      'TRN-2615-002',
+      '+91 98231 55102',
+      'Female',
+      '2026-12-16',
+      'DOJO-B26-04',
+      'Wire Harness Assembly',
+      'Plant 01 — Pune Harness',
+      'Crimping',
+    ],
+  ];
+
+  const csv = [headers, ...sampleRows]
+    .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','))
+    .join('\n');
+
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'DOJO-2.0-Batch-Upload-Template.csv';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+export function openPrintableBarcodeSheet(
+  trainees: TraineeRecord[],
+  labelsPerPage: 4 | 6 | 8 | 12 = 8
+): boolean {
   const valid = trainees.filter((t) => Boolean(t.barcode));
   if (valid.length === 0) return false;
 
-  const printWindow = window.open('', '_blank', 'width=900,height=700');
+  const printWindow = window.open('', '_blank', 'width=960,height=740');
   if (!printWindow) return false;
 
-  const cardsHtml = valid
+  const cols = labelsPerPage === 12 ? 3 : 2;
+  const pages: TraineeRecord[][] = [];
+  for (let i = 0; i < valid.length; i += labelsPerPage) {
+    pages.push(valid.slice(i, i + labelsPerPage));
+  }
+
+  const pagesHtml = pages
     .map(
-      (t) => `
-      <div class="card">
-        <div class="card-top">
-          <span class="brand">YAZAKI · DOJO 2.0</span>
-          <span class="batch">${t.batch}</span>
+      (pageTrainees, pageIdx) => `
+      <div class="sheet-page">
+        <div class="header">
+          <h1>YAZAKI DOJO 2.0 — Trainee Barcode Labels</h1>
+          <span>Page ${pageIdx + 1} of ${pages.length} · ${labelsPerPage} labels/page · Total: ${valid.length}</span>
         </div>
-        <div class="name">${t.name}</div>
-        <div class="meta">${t.traineeId} · ${t.department}</div>
-        <div class="meta-sub">${t.plant}</div>
-        <div class="barcode-wrap">
-          ${buildBarcodeSvgMarkup(t.barcode ?? '', 52)}
+        <div class="grid cols-${cols}">
+          ${pageTrainees
+            .map(
+              (t) => `
+            <div class="card">
+              <div class="card-top">
+                <span class="brand">YAZAKI · DOJO 2.0</span>
+                <span class="batch">${t.batch}</span>
+              </div>
+              <div class="name">${t.name}</div>
+              <div class="meta">${t.traineeId} · DOJ: ${t.doj}</div>
+              <div class="meta-sub">${t.department}${t.trade ? ` · ${t.trade}` : ''}</div>
+              <div class="barcode-wrap">
+                ${buildBarcodeSvgMarkup(t.barcode ?? '', labelsPerPage === 12 ? 42 : 52)}
+              </div>
+            </div>`
+            )
+            .join('')}
         </div>
       </div>`
     )
@@ -84,30 +172,30 @@ export function openPrintableBarcodeSheet(trainees: TraineeRecord[]): boolean {
   printWindow.document.write(`<!doctype html>
 <html>
 <head>
-  <title>DOJO 2.0 — Trainee Barcode Sheet</title>
+  <title>DOJO 2.0 — Trainee Barcode Sheet (${labelsPerPage} per page)</title>
   <style>
     * { box-sizing: border-box; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-    body { margin: 24px; color: #0e1a35; background: #fff; }
-    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0e1a35; padding-bottom: 10px; margin-bottom: 20px; }
-    .header h1 { font-size: 16px; margin: 0; }
-    .header span { font-size: 12px; color: #64748b; }
-    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
-    .card { border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px 16px; page-break-inside: avoid; }
-    .card-top { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #d1151a; margin-bottom: 6px; }
+    body { margin: 20px; color: #0e1a35; background: #fff; }
+    .sheet-page { page-break-after: always; margin-bottom: 28px; }
+    .sheet-page:last-child { page-break-after: auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0e1a35; padding-bottom: 8px; margin-bottom: 16px; }
+    .header h1 { font-size: 15px; margin: 0; }
+    .header span { font-size: 11px; color: #64748b; }
+    .grid { display: grid; gap: 14px; }
+    .grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 14px; page-break-inside: avoid; }
+    .card-top { display: flex; justify-content: space-between; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #d1151a; margin-bottom: 5px; }
     .batch { color: #334155; }
-    .name { font-size: 15px; font-weight: 700; margin-bottom: 2px; }
-    .meta { font-size: 12px; color: #334155; font-weight: 500; }
-    .meta-sub { font-size: 11px; color: #64748b; margin-bottom: 10px; }
-    .barcode-wrap { display: flex; justify-content: center; padding-top: 8px; border-top: 1px dashed #e2e8f0; }
-    @media print { body { margin: 12px; } }
+    .name { font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+    .meta { font-size: 11px; color: #334155; font-weight: 600; }
+    .meta-sub { font-size: 10px; color: #64748b; margin-bottom: 8px; }
+    .barcode-wrap { display: flex; justify-content: center; padding-top: 6px; border-top: 1px dashed #e2e8f0; }
+    @media print { body { margin: 10px; } }
   </style>
 </head>
 <body>
-  <div class="header">
-    <h1>YAZAKI DOJO 2.0 — Trainee Barcode Assignment Sheet</h1>
-    <span>Total Labels: ${valid.length} · Printed ${new Date().toLocaleString()}</span>
-  </div>
-  <div class="grid">${cardsHtml}</div>
+  ${pagesHtml}
   <script>window.onload = function() { window.print(); };</script>
 </body>
 </html>`);

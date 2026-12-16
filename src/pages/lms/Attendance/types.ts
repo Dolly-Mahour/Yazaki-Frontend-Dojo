@@ -2,7 +2,13 @@ export type BarcodeStatus = 'Generated' | 'Pending' | 'Printed';
 
 export type AttendanceStatus = 'Present' | 'Absent' | 'Pending';
 
-export type AttendanceTabId = 'barcode-assignment' | 'attendance-scan' | 'attendance-register';
+export type AttendanceTabId =
+  | 'batches'
+  | 'barcode-assignment'
+  | 'attendance-scan'
+  | 'attendance-register';
+
+export type LabelsPerPageOption = 4 | 6 | 8 | 12;
 
 export interface TraineeRecord {
   id: string;
@@ -10,6 +16,8 @@ export interface TraineeRecord {
   name: string;
   email: string;
   phone: string;
+  gender?: 'Male' | 'Female' | 'Other';
+  trade?: string;
   batch: string;
   plant: string;
   department: string;
@@ -19,6 +27,16 @@ export interface TraineeRecord {
   barcodeStatus: BarcodeStatus;
   generatedAt?: string;
   printedAt?: string;
+}
+
+export interface BatchMetaRecord {
+  batchCode: string;
+  batchName: string;
+  plant: string;
+  department: string;
+  doj: string;
+  source: 'Excel Upload' | 'Manual';
+  status: 'Active' | 'Completed';
 }
 
 export interface AttendanceRecord {
@@ -32,6 +50,7 @@ export interface AttendanceRecord {
   checkInTime: string; // e.g., '08:42:15 AM' or '—'
   status: AttendanceStatus;
   trainingDayLabel?: string; // e.g., 'Day 1', 'Day 2', 'Day 3', 'Day 8 Assessment'
+  source?: 'Barcode Scan' | 'ACsent / CLMS Sync';
 }
 
 export interface RecentScanRecord {
