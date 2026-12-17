@@ -16,6 +16,7 @@ import { EmployeeManagementPage } from '../pages/lms/EmployeeManagement/Employee
 import { InitialTrainingPage } from '../pages/lms/InitialTraining/InitialTrainingPage';
 import { ProjectorDisplayPage } from '../pages/lms/InitialTraining/ProjectorDisplayPage';
 import { InstructorAssignmentPage } from '../pages/lms/InstructorAssignment/InstructorAssignmentPage';
+import { OjtTrainingPage } from '../pages/lms/OjtTraining/OjtTrainingPage';
 import { OperatorAssignmentPage } from '../pages/lms/OperatorAssignment/OperatorAssignmentPage';
 import { OverviewPage } from '../pages/lms/Overview/OverviewPage';
 import { RegionalHierarchyPage } from '../pages/lms/RegionalHierarchy/RegionalHierarchyPage';
@@ -84,6 +85,7 @@ export function AppRoutes() {
             path="safety-quality-training"
             element={<SafetyQualityTrainingPage />}
           />
+          <Route path="ojt-training" element={<OjtTrainingPage />} />
           <Route
             path="regional-hierarchy/*"
             element={<RegionalHierarchyPage />}

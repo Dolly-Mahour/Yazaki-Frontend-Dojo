@@ -74,6 +74,14 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
           'Manage the 8-day safety & quality learning stage, daily assessments and L1 eligibility.',
       },
       {
+        id: 'lms-ojt-training',
+        label: '15 Days OJT Training',
+        path: '/lms/ojt-training',
+        icon: CalendarClock,
+        description:
+          'Track 15-day theoretical and practical on-the-job training, daily station evaluations, and L2 progression.',
+      },
+      {
         id: 'lms-regional-hierarchy',
         label: 'Regional Units',
         path: '/lms/regional-hierarchy',
