@@ -24,12 +24,10 @@ import { RolesPermissionsPage } from '../pages/lms/RolesPermissions/RolesPermiss
 import { SafetyQualityTrainingPage } from '../pages/lms/SafetyQualityTraining/SafetyQualityTrainingPage';
 import { SkillManagementPage } from '../pages/lms/SkillManagement/SkillManagementPage';
 import { UserManagementPage } from '../pages/lms/UserManagement/UserManagementPage';
-import { EmployeeAllocationPage } from '../pages/manpower/EmployeeAllocationPage';
-import { ManpowerDashboardPage } from '../pages/manpower/ManpowerDashboardPage';
-import { ManpowerReportsPage } from '../pages/manpower/ManpowerReportsPage';
+import { CtqMonitoringPage } from '../pages/manpower/CtqMonitoringPage';
+import { DojoRequirementsPage } from '../pages/manpower/DojoRequirementsPage';
+import { ManpowerOverviewPage } from '../pages/manpower/ManpowerOverviewPage';
 import { ManpowerRequirementsPage } from '../pages/manpower/ManpowerRequirementsPage';
-import { ShiftDeploymentPage } from '../pages/manpower/ShiftDeploymentPage';
-import { WorkforceAvailabilityPage } from '../pages/manpower/WorkforceAvailabilityPage';
 import { NotFoundPage } from '../pages/NotFound';
 import { PortalSelectionPage } from '../pages/portals/PortalSelectionPage';
 import { ProtectedRoute } from './ProtectedRoute';
@@ -40,18 +38,18 @@ export function AppRoutes() {
       {/* Default Redirect */}
       <Route path="/" element={<Navigate to="/login" replace />} />
 
-      {/* Public Route */}
+      {/* Public Routes */}
       <Route path="/login" element={<LoginPage />} />
+
+      {/* Standalone Projector Display Route (No Sidebar/Navbar, Public Classroom Display) */}
+      <Route
+        path="/lms/initial-training/projector"
+        element={<ProjectorDisplayPage />}
+      />
 
       {/* Protected Application Routes */}
       <Route element={<ProtectedRoute />}>
         <Route path="/portals" element={<PortalSelectionPage />} />
-
-        {/* Standalone Projector Display Route (No Sidebar/Navbar) */}
-        <Route
-          path="/lms/initial-training/projector"
-          element={<ProjectorDisplayPage />}
-        />
 
         {/* LMS Portal */}
         <Route path="/lms" element={<LMSLayout />}>
@@ -109,13 +107,15 @@ export function AppRoutes() {
 
         {/* Manpower Management Portal */}
         <Route path="/manpower" element={<ManpowerLayout />}>
-          <Route index element={<Navigate to="/manpower/dashboard" replace />} />
-          <Route path="dashboard" element={<ManpowerDashboardPage />} />
+          <Route index element={<Navigate to="/manpower/overview" replace />} />
+          <Route path="overview" element={<ManpowerOverviewPage />} />
+          <Route
+            path="dashboard"
+            element={<Navigate to="/manpower/overview" replace />}
+          />
           <Route path="requirements" element={<ManpowerRequirementsPage />} />
-          <Route path="allocation" element={<EmployeeAllocationPage />} />
-          <Route path="shift-deployment" element={<ShiftDeploymentPage />} />
-          <Route path="workforce" element={<WorkforceAvailabilityPage />} />
-          <Route path="reports" element={<ManpowerReportsPage />} />
+          <Route path="dojo-requirements" element={<DojoRequirementsPage />} />
+          <Route path="ctq-monitoring" element={<CtqMonitoringPage />} />
         </Route>
 
         {/* Defect Management Portal */}

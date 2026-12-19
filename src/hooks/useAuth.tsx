@@ -31,26 +31,21 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-function readStoredSession(): AuthSession | null {
+function clearStoredSession(): void {
   try {
-    const raw =
-      window.localStorage.getItem(STORAGE_KEY) ??
-      window.sessionStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as AuthSession;
-    if (parsed && parsed.user && parsed.user.id) {
-      return parsed;
-    }
-    return null;
+    window.localStorage.removeItem(STORAGE_KEY);
+    window.sessionStorage.removeItem(STORAGE_KEY);
   } catch {
-    return null;
+    // Ignore storage access errors
   }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<AuthSession | null>(() =>
-    readStoredSession()
-  );
+  // Intentionally kept in memory only so opening/reloading the app always requires login.
+  const [session, setSession] = useState<AuthSession | null>(() => {
+    clearStoredSession();
+    return null;
+  });
 
   const login = useCallback((identifier: string, rememberMe: boolean) => {
     const trimmed = identifier.trim();
@@ -67,21 +62,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loggedInAt: new Date().toISOString(),
     };
 
-    window.localStorage.removeItem(STORAGE_KEY);
-    window.sessionStorage.removeItem(STORAGE_KEY);
-
-    if (rememberMe) {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSession));
-    } else {
-      window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(nextSession));
-    }
-
+    clearStoredSession();
     setSession(nextSession);
   }, []);
 
   const logout = useCallback(() => {
-    window.localStorage.removeItem(STORAGE_KEY);
-    window.sessionStorage.removeItem(STORAGE_KEY);
+    clearStoredSession();
     setSession(null);
   }, []);
 

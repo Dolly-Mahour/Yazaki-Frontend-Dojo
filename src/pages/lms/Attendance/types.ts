@@ -53,6 +53,25 @@ export interface AttendanceRecord {
   source?: 'Barcode Scan' | 'ACsent / CLMS Sync';
 }
 
+export type EmployeeAttendanceStatus = 'Present' | 'Absent' | 'Late' | 'On Leave';
+
+export interface EmployeeAttendanceRecord {
+  id: string;
+  employeeId: string;
+  traineeId: string;
+  employeeName: string;
+  plant: string;
+  department: string;
+  line: string;
+  shift: string;
+  skillLevel: string;
+  date: string; // YYYY-MM-DD
+  checkInTime: string;
+  checkOutTime: string;
+  status: EmployeeAttendanceStatus;
+  source: 'Biometric / ACsent Sync' | 'CLMS Sync';
+}
+
 export interface RecentScanRecord {
   id: string;
   traineeId: string;

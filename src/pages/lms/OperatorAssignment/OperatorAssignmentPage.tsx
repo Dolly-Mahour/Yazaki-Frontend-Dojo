@@ -16,6 +16,8 @@ import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { Button } from '../../../components/ui/Button';
+import { DashboardKpiTile } from '../../../components/ui/DashboardKpiTile';
+import { FilterPanelCard } from '../../../components/ui/FilterPanelCard';
 import { cn } from '../../../utils/cn';
 import { INITIAL_HIERARCHY_DATA } from '../RegionalHierarchy/mockData';
 import { useLmsDemo } from '../shared/LmsDemoContext';
@@ -124,26 +126,6 @@ export function OperatorAssignmentPage() {
     return processes.filter((p) => allowed.has(p.lineId));
   }, [processes, lineFilter, lineOptions]);
 
-  // 5 Focused KPI Cards
-  const kpis = useMemo(() => {
-    const activeOperators = operators.filter(
-      (o) => o.employmentStatus !== 'Inactive'
-    ).length;
-    const assigned = operators.filter(
-      (o) => o.assignmentStatus === 'Assigned'
-    ).length;
-    const unassigned = operators.filter(
-      (o) => o.assignmentStatus === 'Unassigned'
-    ).length;
-    const pending = operators.filter(
-      (o) => o.assignmentStatus === 'Pending Deployment'
-    ).length;
-    const training = operators.filter(
-      (o) => o.assignmentStatus === 'Under Training'
-    ).length;
-    return { activeOperators, assigned, unassigned, pending, training };
-  }, [operators]);
-
   const filteredOperators = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return operators.filter((op) => {
@@ -188,6 +170,26 @@ export function OperatorAssignmentPage() {
     statusFilter,
     skillFilter,
   ]);
+
+  // 5 Focused KPI Cards (dynamically computed from filteredOperators)
+  const kpis = useMemo(() => {
+    const activeOperators = filteredOperators.filter(
+      (o) => o.employmentStatus !== 'Inactive'
+    ).length;
+    const assigned = filteredOperators.filter(
+      (o) => o.assignmentStatus === 'Assigned'
+    ).length;
+    const unassigned = filteredOperators.filter(
+      (o) => o.assignmentStatus === 'Unassigned'
+    ).length;
+    const pending = filteredOperators.filter(
+      (o) => o.assignmentStatus === 'Pending Deployment'
+    ).length;
+    const training = filteredOperators.filter(
+      (o) => o.assignmentStatus === 'Under Training'
+    ).length;
+    return { activeOperators, assigned, unassigned, pending, training };
+  }, [filteredOperators]);
 
   const hasFilters =
     searchQuery !== '' ||
@@ -303,61 +305,16 @@ export function OperatorAssignmentPage() {
         }
       />
 
-      {/* 5 Focused KPI Cards */}
-      <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-5">
-        <div className="dojo-card rounded-2xl border-l-[3px] border-l-navy-900 px-4 py-3.5">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-            Total Active Operators
-          </p>
-          <p className="mt-1 text-2xl font-extrabold text-navy-900">
-            {kpis.activeOperators}
-          </p>
-        </div>
-        <div className="dojo-card rounded-2xl border-l-[3px] border-l-emerald-500 px-4 py-3.5">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-            Assigned Operators
-          </p>
-          <p className="mt-1 text-2xl font-extrabold text-emerald-700">
-            {kpis.assigned}
-          </p>
-        </div>
-        <div className="dojo-card rounded-2xl border-l-[3px] border-l-slate-400 px-4 py-3.5">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-            Unassigned Operators
-          </p>
-          <p className="mt-1 text-2xl font-extrabold text-navy-900">
-            {kpis.unassigned}
-          </p>
-        </div>
-        <div className="dojo-card rounded-2xl border-l-[3px] border-l-amber-500 px-4 py-3.5">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-            Pending Deployment
-          </p>
-          <p className="mt-1 text-2xl font-extrabold text-amber-700">
-            {kpis.pending}
-          </p>
-        </div>
-        <div className="dojo-card rounded-2xl border-l-[3px] border-l-blue-500 px-4 py-3.5">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-            Operators Under Training
-          </p>
-          <p className="mt-1 text-2xl font-extrabold text-blue-700">
-            {kpis.training}
-          </p>
-        </div>
-      </div>
-
-      {/* Compact Cascading Filters */}
-      <div className="dojo-card rounded-2xl p-4">
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-6">
-          <div className="relative sm:col-span-2">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+      {/* Unified Filter Panel Card (Above KPIs so KPIs update dynamically) */}
+      <FilterPanelCard title="Operator Assignment">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search Employee, EmpID, Trainee ID, Workstation..."
-              className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/80 pl-8.5 pr-3 text-xs text-navy-900 placeholder:text-slate-400 focus:border-navy-700 focus:bg-white focus:outline-none"
+              placeholder="Search Employee, EmpID, Station..."
+              className="h-7.5 w-48 rounded-full border border-slate-200 bg-slate-50/80 pl-7 pr-2.5 text-[11px] text-navy-900 placeholder:text-slate-400 focus:border-navy-700 focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -372,7 +329,7 @@ export function OperatorAssignmentPage() {
               setLineFilter('ALL');
               setProcessFilter('ALL');
             }}
-            className="h-9 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
           >
             <option value="ALL">All Regions</option>
             {regionalUnits.map((r) => (
@@ -392,7 +349,7 @@ export function OperatorAssignmentPage() {
               setLineFilter('ALL');
               setProcessFilter('ALL');
             }}
-            className="h-9 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
           >
             <option value="ALL">All Plants</option>
             {plantOptions.map((p) => (
@@ -411,7 +368,7 @@ export function OperatorAssignmentPage() {
               setLineFilter('ALL');
               setProcessFilter('ALL');
             }}
-            className="h-9 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
           >
             <option value="ALL">All Departments</option>
             {deptOptions.map((d) => (
@@ -429,7 +386,7 @@ export function OperatorAssignmentPage() {
               setLineFilter('ALL');
               setProcessFilter('ALL');
             }}
-            className="h-9 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
           >
             <option value="ALL">All Sub-depts</option>
             {subDeptOptions.map((s) => (
@@ -447,7 +404,7 @@ export function OperatorAssignmentPage() {
               setLineFilter('ALL');
               setProcessFilter('ALL');
             }}
-            className="h-9 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
           >
             <option value="ALL">All Customers</option>
             {customers.map((c) => (
@@ -464,7 +421,7 @@ export function OperatorAssignmentPage() {
               setLineFilter(e.target.value);
               setProcessFilter('ALL');
             }}
-            className="h-9 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
           >
             <option value="ALL">All Lines</option>
             {lineOptions.map((l) => (
@@ -478,7 +435,7 @@ export function OperatorAssignmentPage() {
             aria-label="Process"
             value={processFilter}
             onChange={(e) => setProcessFilter(e.target.value)}
-            className="h-9 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
           >
             <option value="ALL">All Processes</option>
             {processOptions.map((p) => (
@@ -492,7 +449,7 @@ export function OperatorAssignmentPage() {
             aria-label="Shift"
             value={shiftFilter}
             onChange={(e) => setShiftFilter(e.target.value)}
-            className="h-9 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
           >
             <option value="ALL">All Shifts</option>
             <option value="A">Shift A</option>
@@ -504,7 +461,7 @@ export function OperatorAssignmentPage() {
             aria-label="Assignment Status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-9 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
           >
             <option value="ALL">All Statuses</option>
             <option value="Assigned">Assigned</option>
@@ -514,32 +471,59 @@ export function OperatorAssignmentPage() {
             <option value="Inactive">Inactive</option>
           </select>
 
-          <div className="flex items-center gap-2">
-            <select
-              aria-label="Skill Level"
-              value={skillFilter}
-              onChange={(e) => setSkillFilter(e.target.value)}
-              className="h-9 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
-            >
-              <option value="ALL">All Skills</option>
-              <option value="L0">L0</option>
-              <option value="L1">L1</option>
-              <option value="L2">L2</option>
-              <option value="L3">L3</option>
-            </select>
+          <select
+            aria-label="Skill Level"
+            value={skillFilter}
+            onChange={(e) => setSkillFilter(e.target.value)}
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+          >
+            <option value="ALL">All Skills</option>
+            <option value="L0">L0</option>
+            <option value="L1">L1</option>
+            <option value="L2">L2</option>
+            <option value="L3">L3</option>
+          </select>
 
-            {hasFilters && (
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                title="Reset filters"
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-navy-900"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-        </div>
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              title="Reset filters"
+              className="inline-flex h-7.5 cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 hover:text-navy-900"
+            >
+              <RotateCcw className="h-3 w-3" />
+              Clear
+            </button>
+          )}
+      </FilterPanelCard>
+
+      {/* 5 Compact KPI Tiles */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+        <DashboardKpiTile
+          label="Total Active Operators"
+          value={kpis.activeOperators}
+          tone="slate"
+        />
+        <DashboardKpiTile
+          label="Assigned Operators"
+          value={kpis.assigned}
+          tone="indigo"
+        />
+        <DashboardKpiTile
+          label="Unassigned Operators"
+          value={kpis.unassigned}
+          tone="navy"
+        />
+        <DashboardKpiTile
+          label="Pending Deployment"
+          value={kpis.pending}
+          tone="crimson"
+        />
+        <DashboardKpiTile
+          label="Operators Under Training"
+          value={kpis.training}
+          tone="blue"
+        />
       </div>
 
       {/* Main 13-Column Operator Deployment Table */}

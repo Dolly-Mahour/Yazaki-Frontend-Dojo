@@ -1,12 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import {
   CheckCircle2,
-  CheckSquare,
-  Clock,
   Eye,
-  Smartphone,
-  Star,
-  UserCheck,
   Users,
   X,
 } from 'lucide-react';
@@ -14,6 +9,10 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { Button } from '../../../components/ui/Button';
+import {
+  DashboardKpiTile,
+  type KpiTone,
+} from '../../../components/ui/DashboardKpiTile';
 import { cn } from '../../../utils/cn';
 import { INITIAL_HIERARCHY_DATA } from '../RegionalHierarchy/mockData';
 
@@ -157,60 +156,54 @@ const BATCH_STATUS_BADGE: Record<RecentBatchItem['status'], string> = {
   Completed: 'border-slate-200 bg-slate-100 text-slate-600',
 };
 
-const OVERVIEW_KPI_CARDS = [
+const OVERVIEW_KPI_CARDS: Array<{
+  label: string;
+  value: number;
+  sub: string;
+  tone: KpiTone;
+  path: string;
+}> = [
   {
-    label: 'TOTAL USERS',
+    label: 'Total Users',
     value: 6,
     sub: '6 registered in User Management',
-    subColor: 'text-slate-600',
-    accent: 'border-t-brand-600',
-    icon: Users,
-    iconClass: 'bg-red-50 text-brand-600',
+    tone: 'slate',
+    path: '/lms/users',
   },
   {
-    label: 'TOTAL EMPLOYEES',
+    label: 'Total Employees',
     value: 16,
     sub: '16 active workforce',
-    subColor: 'text-emerald-600',
-    accent: 'border-t-emerald-500',
-    icon: UserCheck,
-    iconClass: 'bg-emerald-50 text-emerald-600',
+    tone: 'indigo',
+    path: '/lms/employees',
   },
   {
-    label: 'TOTAL DOJO TRAINEES',
+    label: 'Total DOJO Trainees',
     value: 7,
     sub: '4 certified · 3 in training',
-    subColor: 'text-brand-600',
-    accent: 'border-t-brand-500',
-    icon: Star,
-    iconClass: 'bg-red-50 text-brand-500',
+    tone: 'blue',
+    path: '/lms/attendance',
   },
   {
-    label: 'ACTIVE COURSES',
+    label: 'Active Courses',
     value: 5,
     sub: 'Created & stored in database',
-    subColor: 'text-purple-600',
-    accent: 'border-t-purple-500',
-    icon: Smartphone,
-    iconClass: 'bg-purple-50 text-purple-600',
+    tone: 'navy',
+    path: '/lms/foundation-training',
   },
   {
-    label: 'TRAINEES IN TRAINING',
+    label: 'Trainees In Training',
     value: 3,
     sub: '3 not certified / under training',
-    subColor: 'text-slate-600',
-    accent: 'border-t-brand-600',
-    icon: Clock,
-    iconClass: 'bg-red-50 text-brand-600',
+    tone: 'crimson',
+    path: '/lms/foundation-training',
   },
   {
-    label: 'QUESTION PAPERS',
+    label: 'Question Papers',
     value: 3,
     sub: '4 certified · 5 total courses',
-    subColor: 'text-emerald-600',
-    accent: 'border-t-emerald-500',
-    icon: CheckSquare,
-    iconClass: 'bg-emerald-50 text-emerald-600',
+    tone: 'emerald',
+    path: '/lms/foundation-training/day-wise',
   },
 ];
 
@@ -269,45 +262,18 @@ export function OverviewPage() {
         description="Monitor training activities, trainee progress and attendance."
       />
 
-      {/* 6 KPI Cards (Matched to Reference Screenshot) */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {OVERVIEW_KPI_CARDS.map((card) => {
-          const Icon = card.icon;
-          return (
-            <div
-              key={card.label}
-              className={cn(
-                'dojo-card flex items-start justify-between rounded-2xl border-t-[3px] px-5 py-4.5',
-                card.accent
-              )}
-            >
-              <div className="min-w-0">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  {card.label}
-                </p>
-                <p className="mt-1.5 text-3xl font-extrabold text-navy-900">
-                  {card.value}
-                </p>
-                <p
-                  className={cn(
-                    'mt-2 truncate text-xs font-medium',
-                    card.subColor
-                  )}
-                >
-                  {card.sub}
-                </p>
-              </div>
-              <div
-                className={cn(
-                  'flex h-11 w-11 shrink-0 items-center justify-center rounded-full',
-                  card.iconClass
-                )}
-              >
-                <Icon className="h-5 w-5" />
-              </div>
-            </div>
-          );
-        })}
+      {/* 6 Compact Clickable KPI Tiles */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+        {OVERVIEW_KPI_CARDS.map((card) => (
+          <DashboardKpiTile
+            key={card.label}
+            label={card.label}
+            value={card.value}
+            subtitle={card.sub}
+            tone={card.tone}
+            onClick={() => navigate(card.path)}
+          />
+        ))}
       </div>
 
       {/* Attendance Summary (Full Width — Training Progress Overview Removed) */}
@@ -702,7 +668,7 @@ export function OverviewPage() {
                       navigate('/lms/barcode');
                     }}
                   >
-                    Open in Barcode Management
+                    Open in Batch and Barcode
                   </Button>
                 </div>
               </>

@@ -1,21 +1,24 @@
 import {
-  CheckCircle2,
-  Layers,
+  Briefcase,
+  GraduationCap,
   Plus,
   QrCode,
   RefreshCw,
   Search,
-  Users,
+  UserCheck,
 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { Button } from '../../../components/ui/Button';
+import { DashboardKpiTile } from '../../../components/ui/DashboardKpiTile';
 import { cn } from '../../../utils/cn';
 import { AddUploadBatchModal } from './components/AddUploadBatchModal';
 import { AttendanceRegisterTab } from './components/AttendanceRegisterTab';
 import { BatchBarcodeModal } from './components/BatchBarcodeModal';
+import { EmployeeAttendanceTab } from './components/EmployeeAttendanceTab';
+import { INITIAL_EMPLOYEE_ATTENDANCE_RECORDS } from './employeeMockData';
 import {
   DEFAULT_ATTENDANCE_DATE,
   DEPARTMENTS,
@@ -26,6 +29,7 @@ import {
 import type {
   AttendanceRecord,
   BatchMetaRecord,
+  EmployeeAttendanceRecord,
   TraineeRecord,
 } from './types';
 
@@ -89,6 +93,12 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
   const [attendanceRecords, setAttendanceRecords] = useState<
     AttendanceRecord[]
   >(INITIAL_ATTENDANCE_RECORDS);
+  const [employeeAttendanceRecords] = useState<EmployeeAttendanceRecord[]>(
+    INITIAL_EMPLOYEE_ATTENDANCE_RECORDS
+  );
+  const [activeAttendanceTab, setActiveAttendanceTab] = useState<
+    'trainee' | 'employee'
+  >('trainee');
 
   // Batch Listing filter & modals
   const [batchSearch, setBatchSearch] = useState('');
@@ -220,33 +230,32 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
     [trainees]
   );
 
-  const presentTodayCount = useMemo(
-    () =>
-      attendanceRecords.filter(
-        (r) => r.date === DEFAULT_ATTENDANCE_DATE && r.status === 'Present'
-      ).length,
-    [attendanceRecords]
-  );
-
   const pendingBarcodeCount = useMemo(
     () => trainees.filter((t) => !t.barcode).length,
     [trainees]
   );
 
+  // Used only for Sync ACsent / CLMS toast feedback
+  void lastSyncedAt;
+
   return (
     <div className="space-y-6">
       {/* 1. Page Header */}
       <PageHeader
-        title={isBarcodePage ? 'Barcode Management' : 'Trainees Attendance'}
+        title={isBarcodePage ? 'Batch and Barcode' : 'Attendance Management'}
         description={
           isBarcodePage
             ? 'Upload training batches, generate unique trainee barcodes, and download or print barcode sheets.'
-            : 'View and export daily trainee attendance registers synced from external attendance & barcode scanning software .'
+            : 'View and export daily trainee and employee attendance registers synced from external attendance & barcode scanning software.'
         }
         showBreadcrumbs
         breadcrumbs={[
-          { label: 'LMS', path: '/lms/overview' },
-          { label: isBarcodePage ? 'Barcode Management' : 'Trainees Attendance' },
+          { label: 'Learning Center', path: '/lms/overview' },
+          {
+            label: isBarcodePage
+              ? 'Batch and Barcode'
+              : 'Attendance Management',
+          },
         ]}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -280,100 +289,6 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
           </div>
         }
       />
-
-      {/* Compact Summary Strip */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="dojo-card flex items-center justify-between rounded-2xl border-t-[3px] border-t-navy-900 px-5 py-3.5">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Total Batches
-            </p>
-            <p className="mt-1 text-2xl font-extrabold text-navy-900">
-              {batches.length}
-            </p>
-          </div>
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-navy-900">
-            <Layers className="h-4.5 w-4.5" />
-          </div>
-        </div>
-
-        <div className="dojo-card flex items-center justify-between rounded-2xl border-t-[3px] border-t-blue-600 px-5 py-3.5">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Registered Trainees
-            </p>
-            <p className="mt-1 text-2xl font-extrabold text-navy-900">
-              {trainees.length}
-            </p>
-          </div>
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-50 text-blue-600">
-            <Users className="h-4.5 w-4.5" />
-          </div>
-        </div>
-
-        {isBarcodePage ? (
-          <>
-            <div className="dojo-card flex items-center justify-between rounded-2xl border-t-[3px] border-t-emerald-500 px-5 py-3.5">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  Unique Barcodes Active
-                </p>
-                <p className="mt-1 text-2xl font-extrabold text-navy-900">
-                  {totalGeneratedBarcodes}
-                </p>
-              </div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                <QrCode className="h-4.5 w-4.5" />
-              </div>
-            </div>
-
-            <div className="dojo-card flex items-center justify-between rounded-2xl border-t-[3px] border-t-amber-500 px-5 py-3.5">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  Pending Barcodes
-                </p>
-                <p className="mt-1 text-2xl font-extrabold text-navy-900">
-                  {pendingBarcodeCount}
-                </p>
-              </div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-50 text-amber-600">
-                <QrCode className="h-4.5 w-4.5" />
-              </div>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="dojo-card flex items-center justify-between rounded-2xl border-t-[3px] border-t-emerald-500 px-5 py-3.5">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  Present Today
-                </p>
-                <p className="mt-1 text-2xl font-extrabold text-navy-900">
-                  {presentTodayCount}
-                </p>
-              </div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                <CheckCircle2 className="h-4.5 w-4.5" />
-              </div>
-            </div>
-
-            <div className="dojo-card flex items-center justify-between rounded-2xl border-t-[3px] border-t-slate-400 px-5 py-3.5">
-              <div className="min-w-0">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  ACsent / CLMS Sync
-                </p>
-                <p className="mt-1 truncate text-sm font-bold text-navy-900">
-                  {lastSyncedAt}
-                </p>
-                <p className="text-[11px] text-emerald-700">Connected (Demo)</p>
-              </div>
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                <CheckCircle2 className="h-4.5 w-4.5" />
-              </div>
-            </div>
-          </>
-        )}
-      </div>
 
       {/* Batch Listing (Default & Only View on Barcode Management page) */}
       {isBarcodePage && (
@@ -413,9 +328,6 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
                     Trainees
                   </th>
                   <th className="whitespace-nowrap px-3 py-3 text-center">
-                    Barcodes
-                  </th>
-                  <th className="whitespace-nowrap px-3 py-3 text-center">
                     Present / Absent
                   </th>
                   <th className="whitespace-nowrap px-3.5 py-3">Status</th>
@@ -428,7 +340,7 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
                 {batchRows.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={10}
+                      colSpan={9}
                       className="px-6 py-10 text-center text-slate-500"
                     >
                       No batches match your search query.
@@ -464,11 +376,6 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
                         {row.totalTrainees}
                       </td>
                       <td className="whitespace-nowrap px-3 py-3 text-center">
-                        <span className="inline-flex rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
-                          {row.barcodesGenerated}/{row.totalTrainees}
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-3 text-center">
                         <span className="font-semibold text-emerald-700">
                           {row.presentToday}
                         </span>
@@ -483,26 +390,38 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-3.5 py-3 text-right">
-                        <Button
-                          variant="navy"
-                          size="sm"
-                          leftIcon={<QrCode className="h-3.5 w-3.5" />}
-                          onClick={() =>
-                            navigate(
-                              `/lms/barcode/batch/${encodeURIComponent(
-                                row.batchCode
-                              )}`,
-                              {
-                                state: {
-                                  batch: row,
-                                  trainees,
-                                },
-                              }
-                            )
-                          }
-                        >
-                          Manage Barcodes
-                        </Button>
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            leftIcon={<UserCheck className="h-3.5 w-3.5" />}
+                            onClick={() =>
+                              navigate('/lms/instructor-assignment')
+                            }
+                          >
+                            Assign Instructor
+                          </Button>
+                          <Button
+                            variant="navy"
+                            size="sm"
+                            leftIcon={<QrCode className="h-3.5 w-3.5" />}
+                            onClick={() =>
+                              navigate(
+                                `/lms/barcode/batch/${encodeURIComponent(
+                                  row.batchCode
+                                )}`,
+                                {
+                                  state: {
+                                    batch: row,
+                                    trainees,
+                                  },
+                                }
+                              )
+                            }
+                          >
+                            Manage Barcodes
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -513,12 +432,118 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
         </div>
       )}
 
-      {/* Attendance Register (Default view for Trainees Attendance page) */}
+      {/* Attendance Management: Two Large Tabs (Trainee Attendance & Employee Attendance) */}
       {!isBarcodePage && (
-        <AttendanceRegisterTab
-          trainees={trainees}
-          attendanceRecords={attendanceRecords}
-        />
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => setActiveAttendanceTab('trainee')}
+              className={cn(
+                'group flex cursor-pointer items-center justify-between gap-4 rounded-2xl border-2 px-6 py-5 text-left transition-all',
+                activeAttendanceTab === 'trainee'
+                  ? 'border-navy-900 bg-navy-900 text-white shadow-md'
+                  : 'border-slate-200 bg-white text-navy-900 hover:border-slate-300 hover:bg-slate-50/70'
+              )}
+            >
+              <div className="flex items-center gap-4">
+                <div
+                  className={cn(
+                    'flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition-colors',
+                    activeAttendanceTab === 'trainee'
+                      ? 'bg-white/15 text-white'
+                      : 'bg-blue-50 text-blue-700'
+                  )}
+                >
+                  <GraduationCap className="h-6 w-6" />
+                </div>
+                <div>
+                  <p className="text-base font-bold tracking-tight">
+                    Trainee Attendance
+                  </p>
+                  <p
+                    className={cn(
+                      'mt-0.5 text-xs',
+                      activeAttendanceTab === 'trainee'
+                        ? 'text-slate-300'
+                        : 'text-slate-500'
+                    )}
+                  >
+                    DOJO induction & batch trainee daily attendance register
+                  </p>
+                </div>
+              </div>
+              <span
+                className={cn(
+                  'rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap',
+                  activeAttendanceTab === 'trainee'
+                    ? 'bg-white/15 text-white'
+                    : 'bg-slate-100 text-navy-900'
+                )}
+              >
+                {attendanceRecords.length} Records
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveAttendanceTab('employee')}
+              className={cn(
+                'group flex cursor-pointer items-center justify-between gap-4 rounded-2xl border-2 px-6 py-5 text-left transition-all',
+                activeAttendanceTab === 'employee'
+                  ? 'border-navy-900 bg-navy-900 text-white shadow-md'
+                  : 'border-slate-200 bg-white text-navy-900 hover:border-slate-300 hover:bg-slate-50/70'
+              )}
+            >
+              <div className="flex items-center gap-4">
+                <div
+                  className={cn(
+                    'flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition-colors',
+                    activeAttendanceTab === 'employee'
+                      ? 'bg-white/15 text-white'
+                      : 'bg-emerald-50 text-emerald-700'
+                  )}
+                >
+                  <Briefcase className="h-6 w-6" />
+                </div>
+                <div>
+                  <p className="text-base font-bold tracking-tight">
+                    Employee Attendance
+                  </p>
+                  <p
+                    className={cn(
+                      'mt-0.5 text-xs',
+                      activeAttendanceTab === 'employee'
+                        ? 'text-slate-300'
+                        : 'text-slate-500'
+                    )}
+                  >
+                    Shop-floor converted employees biometric & CLMS register
+                  </p>
+                </div>
+              </div>
+              <span
+                className={cn(
+                  'rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap',
+                  activeAttendanceTab === 'employee'
+                    ? 'bg-white/15 text-white'
+                    : 'bg-slate-100 text-navy-900'
+                )}
+              >
+                {employeeAttendanceRecords.length} Records
+              </span>
+            </button>
+          </div>
+
+          {activeAttendanceTab === 'trainee' ? (
+            <AttendanceRegisterTab
+              trainees={trainees}
+              attendanceRecords={attendanceRecords}
+            />
+          ) : (
+            <EmployeeAttendanceTab records={employeeAttendanceRecords} />
+          )}
+        </div>
       )}
 
       {/* Add / Upload Batch Modal */}

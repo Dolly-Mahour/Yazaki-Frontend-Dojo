@@ -560,9 +560,26 @@ export const ALL_PERMISSION_IDS: string[] = PORTAL_PERMISSIONS.flatMap(
   (portal) => portal.pages.flatMap((page) => page.actions.map((a) => a.id))
 );
 
+export const READ_ONLY_PERMISSION_IDS: string[] = PORTAL_PERMISSIONS.flatMap(
+  (portal) =>
+    portal.pages.flatMap((page) =>
+      page.actions.filter((a) => a.kind === 'view').map((a) => a.id)
+    )
+);
+
 export const TOTAL_PERMISSION_COUNT = ALL_PERMISSION_IDS.length;
 
 export const INITIAL_ROLES: RoleConfig[] = [
+  {
+    id: 'role-super-admin',
+    name: 'SUPER ADMIN',
+    group: 'staff',
+    description:
+      'Complete view and read-only access across all 3 portals and modules with no editing or deleting permissions.',
+    userCount: 1,
+    visiblePortals: { lms: true, manpower: true, defects: true },
+    enabledPermissions: [...READ_ONLY_PERMISSION_IDS],
+  },
   {
     id: 'role-admin',
     name: 'ADMIN',

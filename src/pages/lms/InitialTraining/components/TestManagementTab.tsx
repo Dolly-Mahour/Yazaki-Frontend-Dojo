@@ -41,6 +41,7 @@ interface TestManagementTabProps {
   batchIds: string[];
   initialBatchId: string;
   initialDay: TrainingDayNumber;
+  initialSubSection?: 'config' | 'pairing' | 'live';
   onUpdateTestConfig: (
     id: string,
     updater: (c: TestConfigItem) => TestConfigItem
@@ -68,13 +69,18 @@ export function TestManagementTab({
   batchIds,
   initialBatchId,
   initialDay,
+  initialSubSection = 'live',
   onUpdateTestConfig,
   onUpdateRemotePairings,
   onCompleteLiveTest,
 }: TestManagementTabProps) {
   const [subSection, setSubSection] = useState<'config' | 'pairing' | 'live'>(
-    'live'
+    initialSubSection
   );
+
+  useEffect(() => {
+    setSubSection(initialSubSection);
+  }, [initialSubSection]);
   const [previewConfigId, setPreviewConfigId] = useState<string | null>(null);
 
   // Remote Pairing form state
@@ -128,6 +134,19 @@ export function TestManagementTab({
   // Sync live state to localStorage for Projector Display route (strictly no answers/scores)
   useEffect(() => {
     if (!currentQuestion) return;
+    const remoteStatuses = batchTrainees
+      .map((t) => {
+        const pairing = remotePairings.find((p) => p.traineeId === t.traineeId);
+        if (!pairing?.remoteId) return null;
+        return {
+          remoteId: pairing.remoteId,
+          answered: savedResponses[t.traineeId]?.[currentQuestionIdx] !== undefined,
+        };
+      })
+      .filter((item): item is { remoteId: string; answered: boolean } =>
+        Boolean(item)
+      );
+
     const payload: ProjectorState = {
       isActive: testRunning,
       testName: activeConfig?.testName ?? 'DOJO Assessment',
@@ -137,6 +156,7 @@ export function TestManagementTab({
       totalQuestions: activeQuestions.length,
       questionPrompt: currentQuestion.prompt,
       options: currentQuestion.options,
+      remoteStatuses,
     };
     try {
       window.localStorage.setItem(
@@ -154,6 +174,9 @@ export function TestManagementTab({
     currentQuestionIdx,
     activeQuestions.length,
     currentQuestion,
+    batchTrainees,
+    remotePairings,
+    savedResponses,
   ]);
 
   const responsesReceivedForCurrent = useMemo(

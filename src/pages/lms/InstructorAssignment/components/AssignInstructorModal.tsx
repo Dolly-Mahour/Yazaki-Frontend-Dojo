@@ -30,7 +30,7 @@ interface AssignInstructorModalProps {
 }
 
 const TRAINING_STAGES: SharedTrainingStage[] = [
-  '3-Day Foundation Training',
+  '3-Days Training',
   '8-Day Safety & Quality Training',
   '15-Day OJT Supervision',
   '6-Day Appraisal',
@@ -54,7 +54,7 @@ export function AssignInstructorModal({
   const [plantId, setPlantId] = useState('plt-gujarat');
   const [departmentId, setDepartmentId] = useState('dept-gj-prod');
   const [trainingStage, setTrainingStage] = useState<SharedTrainingStage>(
-    '3-Day Foundation Training'
+    '3-Days Training'
   );
   const [batchCode, setBatchCode] = useState(batches[0]?.batchCode ?? '');
   const [courseModule, setCourseModule] = useState(

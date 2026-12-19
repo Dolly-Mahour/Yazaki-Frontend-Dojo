@@ -14,12 +14,13 @@ import {
   Search,
   UserCheck,
   UserMinus,
-  Users,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { Button } from '../../../components/ui/Button';
+import { DashboardKpiTile } from '../../../components/ui/DashboardKpiTile';
+import { FilterPanelCard } from '../../../components/ui/FilterPanelCard';
 import { cn } from '../../../utils/cn';
 import { INITIAL_HIERARCHY_DATA } from '../RegionalHierarchy/mockData';
 import { useLmsDemo } from '../shared/LmsDemoContext';
@@ -124,17 +125,6 @@ export function EmployeeManagementPage() {
     return departments.filter((d) => allowedPlantIds.has(d.plantId));
   }, [departments, plantFilter, plantFilterOptions]);
 
-  // Top 4 KPI summary counts
-  const summary = useMemo(() => {
-    const total = employees.length;
-    const active = employees.filter((e) => e.status === 'Active').length;
-    const underOjt = employees.filter((e) => e.status === 'Under OJT').length;
-    const onHoldOrInactive = employees.filter(
-      (e) => e.status === 'On Hold' || e.status === 'Inactive'
-    ).length;
-    return { total, active, underOjt, onHoldOrInactive };
-  }, [employees]);
-
   // Filtered + sorted list
   const processedEmployees = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -188,6 +178,19 @@ export function EmployeeManagementPage() {
     sortDir,
     lookups,
   ]);
+
+  // Top 4 KPI summary counts (dynamically reflects active filters)
+  const summary = useMemo(() => {
+    const total = processedEmployees.length;
+    const active = processedEmployees.filter((e) => e.status === 'Active').length;
+    const underOjt = processedEmployees.filter(
+      (e) => e.status === 'Under OJT'
+    ).length;
+    const onHoldOrInactive = processedEmployees.filter(
+      (e) => e.status === 'On Hold' || e.status === 'Inactive'
+    ).length;
+    return { total, active, underOjt, onHoldOrInactive };
+  }, [processedEmployees]);
 
   const totalPages = Math.max(
     1,
@@ -333,70 +336,10 @@ export function EmployeeManagementPage() {
         }
       />
 
-      {/* Four Top Summary KPI Cards (Single Row on Desktop) */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="dojo-card flex items-center justify-between rounded-2xl border-t-[3px] border-t-navy-900 px-5 py-4">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Total Employees
-            </p>
-            <p className="mt-1 text-2xl font-extrabold text-navy-900">
-              {summary.total}
-            </p>
-          </div>
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-navy-900">
-            <Users className="h-5 w-5" />
-          </div>
-        </div>
-
-        <div className="dojo-card flex items-center justify-between rounded-2xl border-t-[3px] border-t-emerald-500 px-5 py-4">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Active Employees
-            </p>
-            <p className="mt-1 text-2xl font-extrabold text-navy-900">
-              {summary.active}
-            </p>
-          </div>
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-            <UserCheck className="h-5 w-5" />
-          </div>
-        </div>
-
-        <div className="dojo-card flex items-center justify-between rounded-2xl border-t-[3px] border-t-blue-500 px-5 py-4">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Employees Under OJT
-            </p>
-            <p className="mt-1 text-2xl font-extrabold text-navy-900">
-              {summary.underOjt}
-            </p>
-          </div>
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-50 text-blue-600">
-            <ClipboardList className="h-5 w-5" />
-          </div>
-        </div>
-
-        <div className="dojo-card flex items-center justify-between rounded-2xl border-t-[3px] border-t-slate-400 px-5 py-4">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              On Hold / Inactive
-            </p>
-            <p className="mt-1 text-2xl font-extrabold text-navy-900">
-              {summary.onHoldOrInactive}
-            </p>
-          </div>
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-600">
-            <PauseCircle className="h-5 w-5" />
-          </div>
-        </div>
-      </div>
-
-      {/* Search & Filters Bar */}
-      <div className="dojo-card rounded-2xl p-4">
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
-          <div className="relative sm:col-span-2 lg:col-span-2 xl:col-span-2">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+      {/* Unified Filter Panel Card (Above KPIs so KPIs update dynamically) */}
+      <FilterPanelCard title="Employee Management">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={searchQuery}
@@ -404,9 +347,9 @@ export function EmployeeManagementPage() {
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              placeholder="Search Employee Name, Employee ID, Trainee ID, Line..."
+              placeholder="Search Name, Emp ID, Trainee ID..."
               aria-label="Search employees"
-              className="h-9.5 w-full rounded-xl border border-slate-200 bg-slate-50/80 pl-8.5 pr-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-navy-700 focus:bg-white focus:outline-none"
+              className="h-7.5 w-48 rounded-full border border-slate-200 bg-slate-50/80 pl-7 pr-2.5 text-[11px] text-slate-800 placeholder:text-slate-400 focus:border-navy-700 focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -419,7 +362,7 @@ export function EmployeeManagementPage() {
               setDepartmentFilter('ALL');
               setCurrentPage(1);
             }}
-            className="h-9.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
           >
             <option value="ALL">All Regions</option>
             {regionalUnits.map((r) => (
@@ -437,7 +380,7 @@ export function EmployeeManagementPage() {
               setDepartmentFilter('ALL');
               setCurrentPage(1);
             }}
-            className="h-9.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
           >
             <option value="ALL">All Plants</option>
             {plantFilterOptions.map((p) => (
@@ -454,7 +397,7 @@ export function EmployeeManagementPage() {
               setDepartmentFilter(e.target.value);
               setCurrentPage(1);
             }}
-            className="h-9.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
           >
             <option value="ALL">All Departments</option>
             {departmentFilterOptions.map((d) => (
@@ -471,7 +414,7 @@ export function EmployeeManagementPage() {
               setSkillFilter(e.target.value as 'ALL' | SkillLevel);
               setCurrentPage(1);
             }}
-            className="h-9.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
           >
             <option value="ALL">All Skills</option>
             {SKILL_LEVELS.map((lvl) => (
@@ -488,7 +431,7 @@ export function EmployeeManagementPage() {
               setShiftFilter(e.target.value as 'ALL' | ShiftCode);
               setCurrentPage(1);
             }}
-            className="h-9.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
           >
             <option value="ALL">All Shifts</option>
             {SHIFTS.map((s) => (
@@ -498,36 +441,58 @@ export function EmployeeManagementPage() {
             ))}
           </select>
 
-          <div className="flex items-center gap-2">
-            <select
-              aria-label="Filter by Employee Status"
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value as 'ALL' | EmployeeStatus);
-                setCurrentPage(1);
-              }}
-              className="h-9.5 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50/80 px-3 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
-            >
-              <option value="ALL">All Statuses</option>
-              {EMPLOYEE_STATUSES.map((st) => (
-                <option key={st} value={st}>
-                  {st}
-                </option>
-              ))}
-            </select>
+          <select
+            aria-label="Filter by Employee Status"
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value as 'ALL' | EmployeeStatus);
+              setCurrentPage(1);
+            }}
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+          >
+            <option value="ALL">All Statuses</option>
+            {EMPLOYEE_STATUSES.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
 
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                title="Reset filters"
-                className="flex h-9.5 w-9.5 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-navy-900"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-        </div>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              title="Reset filters"
+              className="inline-flex h-7.5 cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-navy-900"
+            >
+              <RotateCcw className="h-3 w-3" />
+              Clear
+            </button>
+          )}
+      </FilterPanelCard>
+
+      {/* Four Compact KPI Tiles */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <DashboardKpiTile
+          label="Total Employees"
+          value={summary.total}
+          tone="slate"
+        />
+        <DashboardKpiTile
+          label="Active Employees"
+          value={summary.active}
+          tone="indigo"
+        />
+        <DashboardKpiTile
+          label="Employees Under OJT"
+          value={summary.underOjt}
+          tone="blue"
+        />
+        <DashboardKpiTile
+          label="On Hold / Inactive"
+          value={summary.onHoldOrInactive}
+          tone="crimson"
+        />
       </div>
 
       {/* Employee Data Table */}

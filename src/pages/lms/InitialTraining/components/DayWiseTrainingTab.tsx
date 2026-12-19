@@ -4,6 +4,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Eye,
   FileQuestion,
   Monitor,
   Pencil,
@@ -11,6 +12,7 @@ import {
   Plus,
   Search,
   Shuffle,
+  Stethoscope,
   Trash2,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -25,7 +27,15 @@ import type {
   TrainingDayNumber,
 } from '../types';
 
+export type Day1StepId =
+  | 'aptitude-test'
+  | 'color-blindness'
+  | 'health-checkup';
+
 interface DayWiseTrainingTabProps {
+  activeDay: TrainingDayNumber;
+  day1Mode?: 'batches' | 'aptitude-questions';
+  onSelectDay1Step?: (step: Day1StepId, batchId?: string) => void;
   trainees: InitialTrainee[];
   testConfigs: TestConfigItem[];
   questionPapers: QuestionPaperRecord[];
@@ -36,10 +46,6 @@ interface DayWiseTrainingTabProps {
   selectedBatchId: string;
   onSelectBatchId: (batchId: string) => void;
   batchIds: string[];
-  onUpdateTrainee: (
-    traineeId: string,
-    updater: (t: InitialTrainee) => InitialTrainee
-  ) => void;
   onLaunchLiveTest: (day: TrainingDayNumber, batchId: string) => void;
   onJumpToResults: () => void;
 }
@@ -70,6 +76,10 @@ const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
 const QUESTIONS_PER_PAGE = 8;
 
 export function DayWiseTrainingTab({
+  activeDay,
+  day1Mode = 'batches',
+  onSelectDay1Step,
+  trainees,
   questionPapers,
   onUpdateQuestionPaper,
   selectedBatchId,
@@ -77,11 +87,47 @@ export function DayWiseTrainingTab({
   batchIds,
   onLaunchLiveTest,
 }: DayWiseTrainingTabProps) {
-  const [activeDay, setActiveDay] = useState<TrainingDayNumber>(1);
   const [editingPaperId, setEditingPaperId] = useState<string | null>(null);
   const [selectedQuestionIdx, setSelectedQuestionIdx] = useState<number>(0);
   const [questionSearch, setQuestionSearch] = useState('');
   const [listPage, setListPage] = useState(1);
+
+  const batchSummaries = useMemo(() => {
+    return batchIds.map((bId) => {
+      const members = trainees.filter((t) => t.batchId === bId);
+      const first = members[0];
+      const cvPass = members.filter(
+        (m) => m.day1.colourVisionResult === 'Pass'
+      ).length;
+      const cvFail = members.filter(
+        (m) => m.day1.colourVisionResult === 'Fail'
+      ).length;
+      const medFit = members.filter(
+        (m) => m.day1.medicalStatus === 'Fit'
+      ).length;
+      const medUnfit = members.filter(
+        (m) => m.day1.medicalStatus === 'Unfit'
+      ).length;
+      const aptPass = members.filter((m) => m.day1.aptitudePassed).length;
+      const aptDone = members.filter((m) => m.day1.aptitudeCompleted).length;
+
+      return {
+        batchId: bId,
+        plant: first?.plant ?? 'Plant 01 — Pune Harness',
+        department: first?.department ?? 'Wire Harness Assembly',
+        total: members.length,
+        cvPass,
+        cvFail,
+        cvPending: Math.max(0, members.length - cvPass - cvFail),
+        medFit,
+        medUnfit,
+        medPending: Math.max(0, members.length - medFit - medUnfit),
+        aptPass,
+        aptFail: Math.max(0, aptDone - aptPass),
+        aptPending: Math.max(0, members.length - aptDone),
+      };
+    });
+  }, [batchIds, trainees]);
 
   const currentTab =
     DAY_TABS.find((t) => t.day === activeDay) ?? DAY_TABS[0];
@@ -188,53 +234,44 @@ export function DayWiseTrainingTab({
 
   return (
     <div className="space-y-5">
-      {/* Day Selector Sub-Tabs + Batch Selector */}
-      <div className="dojo-card flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {DAY_TABS.map((tab) => {
-            const isActive = activeDay === tab.day;
-            return (
-              <button
-                key={tab.day}
-                type="button"
-                onClick={() => {
-                  setActiveDay(tab.day);
-                  setEditingPaperId(null);
-                }}
-                className={cn(
-                  'cursor-pointer rounded-xl px-4 py-2 text-xs font-semibold transition-all',
-                  isActive
-                    ? 'bg-navy-900 text-white shadow-xs'
-                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-navy-900'
-                )}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
+      {/* Active Batch Selector Bar (Shown on Day 2/3 or Question Paper mode; Day 1 Batches table already lists all batches) */}
+      {(activeDay !== 1 || day1Mode === 'aptitude-questions') && (
+        <div className="dojo-card flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
+          <div>
+            <p className="text-xs font-bold text-navy-900">
+              {activeDay === 1
+                ? 'Day 1 — Aptitude Question Paper Pool (50 Questions)'
+                : currentTab.label}
+            </p>
+            <p className="text-[11px] text-slate-500">
+              {activeDay === 1
+                ? 'Edit or add questions in the 50-question pool. 25 shuffled questions are delivered per live remote test.'
+                : `Select a batch below to complete Day ${activeDay} activities.`}
+            </p>
+          </div>
 
-        <div className="flex items-center gap-2 text-xs">
-          <label
-            htmlFor="daywise-batch-select"
-            className="font-semibold text-slate-500"
-          >
-            Batch:
-          </label>
-          <select
-            id="daywise-batch-select"
-            value={selectedBatchId}
-            onChange={(e) => onSelectBatchId(e.target.value)}
-            className="h-9 rounded-xl border border-slate-200 bg-slate-50/80 px-3 font-mono text-xs font-bold text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none"
-          >
-            {batchIds.map((b) => (
-              <option key={b} value={b}>
-                {b}
-              </option>
-            ))}
-          </select>
+          <div className="flex items-center gap-2 text-xs">
+            <label
+              htmlFor="daywise-batch-select"
+              className="font-semibold text-slate-500"
+            >
+              Active Batch:
+            </label>
+            <select
+              id="daywise-batch-select"
+              value={selectedBatchId}
+              onChange={(e) => onSelectBatchId(e.target.value)}
+              className="h-9 rounded-xl border border-slate-200 bg-slate-50/80 px-3 font-mono text-xs font-bold text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none"
+            >
+              {batchIds.map((b) => (
+                <option key={b} value={b}>
+                  {b}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* TWO-PANE QUESTION PAPER EDITOR (When editing/viewing a Day 1 Question Paper) */}
       {editingPaper && activeQuestion ? (
@@ -647,23 +684,40 @@ export function DayWiseTrainingTab({
             </div>
           </div>
         </div>
-      ) : dayPapers.length > 0 ? (
-        /* DAY 1 ADDED QUESTION PAPERS TABLE */
+      ) : activeDay === 1 && day1Mode === 'aptitude-questions' ? (
+        /* DAY 1 — APTITUDE QUESTION PAPER & EDIT VIEW */
         <div className="dojo-card overflow-hidden rounded-2xl">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
             <div>
               <h2 className="text-sm font-bold text-navy-900">
-                Day {activeDay} Added Question Papers
+                Day 1 Question Papers — Aptitude Test
               </h2>
               <p className="text-xs text-slate-500">
-                Each live test randomly shuffles 25 questions from the 50-question
-                pool every time the test starts.
+                Each live test randomly shuffles 25 questions from the
+                50-question pool on the classroom projector with paired wireless
+                remotes.
               </p>
             </div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold text-blue-700">
-              <Shuffle className="h-3.5 w-3.5" />
-              Auto-Shuffle Enabled (25 from 50)
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold text-blue-700">
+                <Shuffle className="h-3.5 w-3.5" />
+                Auto-Shuffle Enabled (25 from 50)
+              </span>
+              <Button
+                variant="secondary"
+                size="sm"
+                leftIcon={<Monitor className="h-3.5 w-3.5" />}
+                onClick={() =>
+                  window.open(
+                    '/lms/initial-training/projector',
+                    '_blank',
+                    'noopener,noreferrer'
+                  )
+                }
+              >
+                Open Projector Screen
+              </Button>
+            </div>
           </div>
 
           <div className="overflow-x-auto">
@@ -683,7 +737,6 @@ export function DayWiseTrainingTab({
                   <th className="whitespace-nowrap px-4 py-3 text-center">
                     Pass Mark
                   </th>
-                  <th className="whitespace-nowrap px-4 py-3">Shuffle Rule</th>
                   <th className="whitespace-nowrap px-4 py-3">Status</th>
                   <th className="whitespace-nowrap px-4 py-3 text-right">
                     Actions
@@ -720,12 +773,6 @@ export function DayWiseTrainingTab({
                     <td className="whitespace-nowrap px-4 py-3.5 text-center font-semibold text-navy-900">
                       {paper.passPercentage}%
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3.5 text-slate-600">
-                      <span className="inline-flex items-center gap-1 font-medium text-navy-900">
-                        <Shuffle className="h-3.5 w-3.5 text-brand-600" />
-                        Shuffles on every Live Test start
-                      </span>
-                    </td>
                     <td className="whitespace-nowrap px-4 py-3.5">
                       <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
                         {paper.status}
@@ -739,7 +786,7 @@ export function DayWiseTrainingTab({
                           leftIcon={<Pencil className="h-3.5 w-3.5" />}
                           onClick={() => handleOpenEditor(paper)}
                         >
-                          View / Edit ({paper.poolQuestions.length})
+                          Edit Questions ({paper.poolQuestions.length})
                         </Button>
                         <Button
                           variant="primary"
@@ -749,7 +796,7 @@ export function DayWiseTrainingTab({
                             onLaunchLiveTest(activeDay, selectedBatchId)
                           }
                         >
-                          Start Live Test
+                          Conduct Live Test
                         </Button>
                       </div>
                     </td>
@@ -757,6 +804,162 @@ export function DayWiseTrainingTab({
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      ) : activeDay === 1 ? (
+        <div className="space-y-5">
+          {/* BATCHES IN DAY 1 TABLE (Shown on click of Day 1) */}
+          <div className="dojo-card overflow-hidden rounded-2xl">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
+              <div>
+                <h2 className="text-sm font-bold text-navy-900">
+                  Batches in Day 1 — Foundation &amp; Aptitude
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Overview of all active batches and their Color Blindness,
+                  Health Checkup, and Aptitude Test completion status.
+                </p>
+              </div>
+              <span className="text-xs font-semibold text-slate-500">
+                {batchSummaries.length} Active Batches
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/90 text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
+                    <th className="px-4 py-3">Batch Code</th>
+                    <th className="px-4 py-3">Plant</th>
+                    <th className="px-4 py-3">Department</th>
+                    <th className="px-4 py-3 text-center">Trainees</th>
+                    <th className="px-4 py-3 text-center">
+                      Color Blindness (Pass / Pend / Fail)
+                    </th>
+                    <th className="px-4 py-3 text-center">
+                      Health Checkup (Fit / Pend / Unfit)
+                    </th>
+                    <th className="px-4 py-3 text-center">
+                      Aptitude Test (Pass / Pend / Fail)
+                    </th>
+                    <th className="px-4 py-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {batchSummaries.map((b) => {
+                    const isCurrent = b.batchId === selectedBatchId;
+                    return (
+                      <tr
+                        key={b.batchId}
+                        onClick={() => onSelectBatchId(b.batchId)}
+                        className={cn(
+                          'cursor-pointer whitespace-nowrap transition-colors',
+                          isCurrent
+                            ? 'bg-blue-50/40'
+                            : 'hover:bg-slate-50/80'
+                        )}
+                      >
+                        <td className="px-4 py-3.5 font-mono font-bold text-navy-900">
+                          <span className="inline-flex items-center gap-2">
+                            {b.batchId}
+                            {isCurrent && (
+                              <span className="rounded-full bg-navy-900 px-2 py-0.5 font-sans text-[10px] font-semibold text-white">
+                                Selected
+                              </span>
+                            )}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5 text-slate-700">
+                          {b.plant}
+                        </td>
+                        <td className="px-4 py-3.5 text-slate-700">
+                          {b.department}
+                        </td>
+                        <td className="px-4 py-3.5 text-center font-bold text-navy-900">
+                          {b.total}
+                        </td>
+                        <td className="px-4 py-3.5 text-center">
+                          <span className="font-semibold text-emerald-700">
+                            {b.cvPass}
+                          </span>
+                          <span className="mx-1 text-slate-300">/</span>
+                          <span className="font-semibold text-amber-600">
+                            {b.cvPending}
+                          </span>
+                          <span className="mx-1 text-slate-300">/</span>
+                          <span className="font-semibold text-red-600">
+                            {b.cvFail}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5 text-center">
+                          <span className="font-semibold text-emerald-700">
+                            {b.medFit}
+                          </span>
+                          <span className="mx-1 text-slate-300">/</span>
+                          <span className="font-semibold text-amber-600">
+                            {b.medPending}
+                          </span>
+                          <span className="mx-1 text-slate-300">/</span>
+                          <span className="font-semibold text-red-600">
+                            {b.medUnfit}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5 text-center">
+                          <span className="font-semibold text-emerald-700">
+                            {b.aptPass}
+                          </span>
+                          <span className="mx-1 text-slate-300">/</span>
+                          <span className="font-semibold text-amber-600">
+                            {b.aptPending}
+                          </span>
+                          <span className="mx-1 text-slate-300">/</span>
+                          <span className="font-semibold text-red-600">
+                            {b.aptFail}
+                          </span>
+                        </td>
+                        <td
+                          className="px-4 py-3.5 text-right"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <div className="inline-flex items-center gap-1.5">
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              leftIcon={<Eye className="h-3.5 w-3.5" />}
+                              onClick={() =>
+                                onSelectDay1Step?.('color-blindness', b.batchId)
+                              }
+                            >
+                              Color Sheet
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              leftIcon={<Stethoscope className="h-3.5 w-3.5" />}
+                              onClick={() =>
+                                onSelectDay1Step?.('health-checkup', b.batchId)
+                              }
+                            >
+                              Health Sheet
+                            </Button>
+                            <Button
+                              variant="primary"
+                              size="sm"
+                              leftIcon={<Play className="h-3.5 w-3.5" />}
+                              onClick={() =>
+                                onSelectDay1Step?.('aptitude-test', b.batchId)
+                              }
+                            >
+                              Aptitude Test
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       ) : (

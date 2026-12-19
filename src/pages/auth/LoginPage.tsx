@@ -21,7 +21,7 @@ export function LoginPage() {
   const [identifier, setIdentifier] = useState('admin@yazaki.com');
   const [password, setPassword] = useState('dojo2026');
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
+  const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState('');
 
   if (isAuthenticated) {

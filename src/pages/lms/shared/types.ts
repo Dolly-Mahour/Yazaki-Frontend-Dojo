@@ -1,7 +1,7 @@
 export type InstructorGrade = 'Grade 1' | 'Grade 2';
 
 export type SharedTrainingStage =
-  | '3-Day Foundation Training'
+  | '3-Days Training'
   | '8-Day Safety & Quality Training'
   | '15-Day OJT Supervision'
   | '6-Day Appraisal';
@@ -170,17 +170,17 @@ export interface EightDayTraineeRecord {
   scheduleLabel: string;
   days: EightDayTraineeDayProgress[];
   overallStatus:
-    | 'In Progress'
-    | 'Pending Review'
-    | 'Completed'
-    | 'Failed / Terminated';
+  | 'In Progress'
+  | 'Pending Review'
+  | 'Completed'
+  | 'Failed / Terminated';
   l1ApprovalStatus:
-    | 'Not Ready'
-    | 'Pending Review'
-    | 'Approved'
-    | 'Rejected'
-    | 'Eligible for Conversion'
-    | 'Converted to Employee';
+  | 'Not Ready'
+  | 'Pending Review'
+  | 'Approved'
+  | 'Rejected'
+  | 'Eligible for Conversion'
+  | 'Converted to Employee';
   instructorRecommendation: string;
   convertedEmployeeId?: string;
 }

@@ -2,14 +2,10 @@ import React, { useMemo, useState } from 'react';
 import {
   Search,
   Eye,
-  RotateCcw,
-  Users,
-  Clock,
-  CheckCircle2,
-  ClipboardList,
-  AlertCircle,
+  X,
 } from 'lucide-react';
 import { PageHeader } from '../../../components/layout/PageHeader';
+import { FilterPanelCard } from '../../../components/ui/FilterPanelCard';
 import { INITIAL_HIERARCHY_DATA } from '../RegionalHierarchy/mockData';
 import { INITIAL_OJT_TRAINEES } from './mockData';
 import { OjtTraineeDetailView } from './components/OjtTraineeDetailView';
@@ -154,20 +150,6 @@ export const OjtTrainingPage: React.FC = () => {
     instructorFilter,
     statusFilter,
   ]);
-
-  // KPI metrics (reflecting current dataset)
-  const kpis = useMemo(() => {
-    const total = trainees.length;
-    const inProgress = trainees.filter((t) => t.status === 'In Progress').length;
-    const completed = trainees.filter((t) => t.status === 'Completed').length;
-    const pendingEval = trainees.filter(
-      (t) => t.status === 'Pending Evaluation'
-    ).length;
-    const failedOrHold = trainees.filter(
-      (t) => t.status === 'Failed / On Hold'
-    ).length;
-    return { total, inProgress, completed, pendingEval, failedOrHold };
-  }, [trainees]);
 
   const hasActiveFilters =
     searchQuery.trim() !== '' ||
@@ -326,218 +308,141 @@ export const OjtTrainingPage: React.FC = () => {
         description="Track 15-day theoretical and practical on-the-job training, daily station evaluations, and L1 to L2 skill progression."
       />
 
-      {/* 5 KPI Summary Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-        <div className="dojo-card p-4 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-medium text-slate-500">
-              Total Trainees Assigned
-            </p>
-            <p className="text-2xl font-bold text-navy-900 mt-1">{kpis.total}</p>
-          </div>
-          <div className="h-9 w-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
-            <Users className="h-4 w-4" />
-          </div>
+      {/* Unified Filter Panel Card (Above KPIs so KPIs update dynamically) */}
+      <FilterPanelCard title="15 Days OJT Training">
+        <div className="relative">
+          <Search className="h-3 w-3 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search ID / Name..."
+            className="h-7.5 w-44 rounded-full border border-slate-200 bg-slate-50/80 pl-7 pr-2.5 text-[11px] text-slate-900 placeholder:text-slate-400 focus:border-navy-700 focus:bg-white focus:outline-none"
+          />
         </div>
 
-        <div className="dojo-card p-4 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-medium text-slate-500">OJT In Progress</p>
-            <p className="text-2xl font-bold text-navy-900 mt-1">
-              {kpis.inProgress}
-            </p>
-          </div>
-          <div className="h-9 w-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-            <Clock className="h-4 w-4" />
-          </div>
-        </div>
+        <select
+          value={plantFilter}
+          onChange={(e) => {
+            setPlantFilter(e.target.value);
+            setDepartmentFilter('ALL');
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Plants</option>
+          {plantOptions.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
 
-        <div className="dojo-card p-4 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-medium text-slate-500">Completed</p>
-            <p className="text-2xl font-bold text-navy-900 mt-1">
-              {kpis.completed}
-            </p>
-          </div>
-          <div className="h-9 w-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-            <CheckCircle2 className="h-4 w-4" />
-          </div>
-        </div>
+        <select
+          value={departmentFilter}
+          onChange={(e) => setDepartmentFilter(e.target.value)}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Depts</option>
+          {departmentOptions.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name}
+            </option>
+          ))}
+        </select>
 
-        <div className="dojo-card p-4 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-medium text-slate-500">
-              Pending Evaluation
-            </p>
-            <p className="text-2xl font-bold text-navy-900 mt-1">
-              {kpis.pendingEval}
-            </p>
-          </div>
-          <div className="h-9 w-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-            <ClipboardList className="h-4 w-4" />
-          </div>
-        </div>
+        <select
+          value={customerFilter}
+          onChange={(e) => {
+            setCustomerFilter(e.target.value);
+            setLineFilter('ALL');
+            setProcessFilter('ALL');
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Customers</option>
+          {customerOptions.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
 
-        <div className="dojo-card p-4 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-medium text-slate-500">
-              Failed / On Hold
-            </p>
-            <p className="text-2xl font-bold text-navy-900 mt-1">
-              {kpis.failedOrHold}
-            </p>
-          </div>
-          <div className="h-9 w-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
-            <AlertCircle className="h-4 w-4" />
-          </div>
-        </div>
-      </div>
+        <select
+          value={lineFilter}
+          onChange={(e) => {
+            setLineFilter(e.target.value);
+            setProcessFilter('ALL');
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Lines</option>
+          {lineOptions.map((l) => (
+            <option key={l.id} value={l.id}>
+              {l.name}
+            </option>
+          ))}
+        </select>
 
-      {/* Search & Filter Bar */}
-      <div className="dojo-card p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="relative flex-1 min-w-[240px] max-w-md">
-            <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by Trainee ID, Employee ID, or Name..."
-              className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-navy-900 focus:outline-none"
-            />
-          </div>
+        <select
+          value={processFilter}
+          onChange={(e) => setProcessFilter(e.target.value)}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Processes</option>
+          {processOptions.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
 
-          <div className="flex items-center gap-3 text-xs text-slate-500">
-            <span>
-              Showing <strong className="text-slate-800">{filteredTrainees.length}</strong> of{' '}
-              <strong className="text-slate-800">{trainees.length}</strong> trainees
-            </span>
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Reset
-              </button>
-            )}
-          </div>
-        </div>
+        <select
+          value={shiftFilter}
+          onChange={(e) => setShiftFilter(e.target.value)}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Shifts</option>
+          <option value="A">Shift A</option>
+          <option value="B">Shift B</option>
+          <option value="C">Shift C</option>
+        </select>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
-          <select
-            value={plantFilter}
-            onChange={(e) => {
-              setPlantFilter(e.target.value);
-              setDepartmentFilter('ALL');
-            }}
-            className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-navy-900 focus:outline-none"
+        <select
+          value={instructorFilter}
+          onChange={(e) => setInstructorFilter(e.target.value)}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Instructors</option>
+          {instructorOptions.map((ins) => (
+            <option key={ins.id} value={ins.id}>
+              {ins.name}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Statuses</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Completed">Completed</option>
+          <option value="Pending Evaluation">Pending Evaluation</option>
+          <option value="Failed / On Hold">Failed / On Hold</option>
+        </select>
+
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="inline-flex h-7.5 cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 hover:text-navy-900"
           >
-            <option value="ALL">All Plants</option>
-            {plantOptions.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={departmentFilter}
-            onChange={(e) => setDepartmentFilter(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-navy-900 focus:outline-none"
-          >
-            <option value="ALL">All Departments</option>
-            {departmentOptions.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={customerFilter}
-            onChange={(e) => {
-              setCustomerFilter(e.target.value);
-              setLineFilter('ALL');
-              setProcessFilter('ALL');
-            }}
-            className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-navy-900 focus:outline-none"
-          >
-            <option value="ALL">All Customers</option>
-            {customerOptions.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={lineFilter}
-            onChange={(e) => {
-              setLineFilter(e.target.value);
-              setProcessFilter('ALL');
-            }}
-            className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-navy-900 focus:outline-none"
-          >
-            <option value="ALL">All Lines</option>
-            {lineOptions.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={processFilter}
-            onChange={(e) => setProcessFilter(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-navy-900 focus:outline-none"
-          >
-            <option value="ALL">All Processes</option>
-            {processOptions.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={shiftFilter}
-            onChange={(e) => setShiftFilter(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-navy-900 focus:outline-none"
-          >
-            <option value="ALL">All Shifts</option>
-            <option value="A">Shift A</option>
-            <option value="B">Shift B</option>
-            <option value="C">Shift C</option>
-          </select>
-
-          <select
-            value={instructorFilter}
-            onChange={(e) => setInstructorFilter(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-navy-900 focus:outline-none"
-          >
-            <option value="ALL">All Instructors</option>
-            {instructorOptions.map((ins) => (
-              <option key={ins.id} value={ins.id}>
-                {ins.name}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-navy-900 focus:outline-none"
-          >
-            <option value="ALL">All Statuses</option>
-            <option value="In Progress">In Progress</option>
-            <option value="Completed">Completed</option>
-            <option value="Pending Evaluation">Pending Evaluation</option>
-            <option value="Failed / On Hold">Failed / On Hold</option>
-          </select>
-        </div>
-      </div>
+            <X className="h-3 w-3" />
+            Clear
+          </button>
+        )}
+      </FilterPanelCard>
 
       {/* Main OJT Trainee Table */}
       <div className="dojo-card overflow-hidden">

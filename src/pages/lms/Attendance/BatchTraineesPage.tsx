@@ -91,7 +91,7 @@ export function BatchTraineesPage() {
         showBreadcrumbs
         breadcrumbs={[
           { label: 'LMS', path: '/lms/overview' },
-          { label: 'Barcode Management', path: '/lms/barcode' },
+          { label: 'Batch and Barcode', path: '/lms/barcode' },
           { label: `Barcode Assignment (${batchCode})` },
         ]}
         actions={

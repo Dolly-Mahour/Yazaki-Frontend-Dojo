@@ -1,6 +1,7 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import {
   Check,
+  ChevronDown,
   ChevronRight,
   ChevronsUpDown,
   LayoutGrid,
@@ -8,8 +9,8 @@ import {
   Menu,
   X,
 } from 'lucide-react';
-import { Fragment } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Fragment, useEffect, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PORTAL_LIST } from '../../config/navigation';
 import { useAuth } from '../../hooks/useAuth';
@@ -35,7 +36,51 @@ export function Sidebar({
 }: SidebarProps) {
   const { logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const PortalIcon = portal.icon;
+
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(
+    () => {
+      const initial: Record<string, boolean> = {};
+      for (const item of portal.navItems) {
+        if (item.children?.length) {
+          initial[item.id] = location.pathname.startsWith(item.path);
+          for (const sub of item.children) {
+            if (sub.children?.length) {
+              initial[sub.id] = location.pathname.startsWith(sub.path);
+            }
+          }
+        }
+      }
+      return initial;
+    }
+  );
+
+  useEffect(() => {
+    for (const item of portal.navItems) {
+      if (
+        item.children?.length &&
+        location.pathname.startsWith(item.path)
+      ) {
+        setExpandedGroups((prev) =>
+          prev[item.id] ? prev : { ...prev, [item.id]: true }
+        );
+      }
+      if (item.children?.length) {
+        for (const sub of item.children) {
+          if (sub.children?.length && location.pathname.startsWith(sub.path)) {
+            setExpandedGroups((prev) =>
+              prev[sub.id] ? prev : { ...prev, [sub.id]: true }
+            );
+          }
+        }
+      }
+    }
+  }, [location.pathname, portal.navItems]);
+
+  const toggleGroup = (id: string) => {
+    setExpandedGroups((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   const handleLogout = () => {
     logout();
@@ -231,48 +276,211 @@ export function Sidebar({
           {portal.navItems.map((item, idx) => {
             const ItemIcon = item.icon;
             const showDividerAfter = idx === 2 && portal.navItems.length > 5;
+            const hasChildren = Boolean(item.children && item.children.length > 0);
+            const isGroupRouteActive = location.pathname.startsWith(item.path);
+            const isExpanded = Boolean(expandedGroups[item.id]);
 
             return (
               <Fragment key={item.id}>
-                <Tooltip content={item.label} disabled={!isCompact}>
-                  <NavLink
-                    to={item.path}
-                    onClick={onCloseMobile}
-                    className={({ isActive }) =>
-                      cn(
-                        'group relative flex items-center rounded-xl text-[13px] font-medium transition-all duration-150',
-                        isCompact
-                          ? 'h-10 w-10 justify-center p-0'
-                          : 'w-full justify-between gap-2.5 px-3.5 py-2.5',
-                        isActive
-                          ? 'bg-gradient-to-r from-[#344052] via-[#151d28] to-[#020408] text-white shadow-[0_8px_18px_-6px_rgba(2,4,8,0.45)]'
-                          : 'text-slate-600 hover:bg-slate-100/90 hover:text-navy-900'
-                      )
-                    }
-                  >
-                    {({ isActive }) => (
-                      <>
-                        <div className="flex min-w-0 items-center gap-3">
-                          <ItemIcon
-                            className={cn(
-                              'h-[18px] w-[18px] shrink-0 transition-colors',
-                              isActive
-                                ? 'text-white'
-                                : 'text-slate-400 group-hover:text-navy-900'
+                <div>
+                  <Tooltip content={item.label} disabled={!isCompact}>
+                    <NavLink
+                      to={item.path}
+                      end={!hasChildren}
+                      onClick={() => {
+                        if (hasChildren) {
+                          setExpandedGroups((prev) => ({
+                            ...prev,
+                            [item.id]: true,
+                          }));
+                        }
+                        onCloseMobile();
+                      }}
+                      className={({ isActive }) =>
+                        cn(
+                          'group relative flex items-center rounded-xl text-[13px] font-medium transition-all duration-150',
+                          isCompact
+                            ? 'h-10 w-10 justify-center p-0'
+                            : 'w-full justify-between gap-2 px-3.5 py-2.5',
+                          isActive || (hasChildren && isGroupRouteActive)
+                            ? 'bg-gradient-to-r from-[#344052] via-[#151d28] to-[#020408] text-white shadow-[0_8px_18px_-6px_rgba(2,4,8,0.45)]'
+                            : 'text-slate-600 hover:bg-slate-100/90 hover:text-navy-900'
+                        )
+                      }
+                    >
+                      {({ isActive }) => {
+                        const active =
+                          isActive || (hasChildren && isGroupRouteActive);
+                        return (
+                          <>
+                            <div className="flex min-w-0 items-center gap-3">
+                              <ItemIcon
+                                className={cn(
+                                  'h-[18px] w-[18px] shrink-0 transition-colors',
+                                  active
+                                    ? 'text-white'
+                                    : 'text-slate-400 group-hover:text-navy-900'
+                                )}
+                                strokeWidth={1.85}
+                              />
+                              {!isCompact && (
+                                <span className="truncate">{item.label}</span>
+                              )}
+                            </div>
+                            {!isCompact && hasChildren ? (
+                              <button
+                                type="button"
+                                aria-label={`Toggle ${item.label} sub-menu`}
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  toggleGroup(item.id);
+                                }}
+                                className={cn(
+                                  'flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors',
+                                  active
+                                    ? 'text-white/85 hover:bg-white/15'
+                                    : 'text-slate-400 hover:bg-slate-200/70 hover:text-navy-900'
+                                )}
+                              >
+                                {isExpanded ? (
+                                  <ChevronDown className="h-3.5 w-3.5" />
+                                ) : (
+                                  <ChevronRight className="h-3.5 w-3.5" />
+                                )}
+                              </button>
+                            ) : (
+                              !isCompact &&
+                              active && (
+                                <ChevronRight className="h-4 w-4 shrink-0 text-white/85" />
+                              )
                             )}
-                            strokeWidth={1.85}
-                          />
-                          {!isCompact && (
-                            <span className="truncate">{item.label}</span>
-                          )}
-                        </div>
-                        {!isCompact && isActive && (
-                          <ChevronRight className="h-4 w-4 shrink-0 text-white/85" />
-                        )}
-                      </>
-                    )}
-                  </NavLink>
-                </Tooltip>
+                          </>
+                        );
+                      }}
+                    </NavLink>
+                  </Tooltip>
+
+                  {/* Nested Sub-Tabs (e.g., Day 1, Day 2, Day 3 under 3-Days Training) */}
+                  {!isCompact && hasChildren && isExpanded && (
+                    <div className="mt-1.5 ml-5 space-y-1 border-l-2 border-slate-200/80 pl-2.5">
+                      {item.children!.map((sub) => {
+                        const subHasChildren = Boolean(
+                          sub.children && sub.children.length > 0
+                        );
+                        const isSubRouteActive = location.pathname.startsWith(
+                          sub.path
+                        );
+                        const isSubExpanded = Boolean(expandedGroups[sub.id]);
+
+                        return (
+                          <div key={sub.id}>
+                            <NavLink
+                              to={sub.path}
+                              end={!subHasChildren}
+                              onClick={() => {
+                                if (subHasChildren) {
+                                  setExpandedGroups((prev) => ({
+                                    ...prev,
+                                    [sub.id]: true,
+                                  }));
+                                }
+                                onCloseMobile();
+                              }}
+                              className={({ isActive }) =>
+                                cn(
+                                  'flex items-center justify-between gap-1.5 rounded-lg px-2.5 py-2 text-[12px] transition-all duration-150',
+                                  isActive ||
+                                    (subHasChildren && isSubRouteActive)
+                                    ? 'bg-slate-100 font-semibold text-navy-900 shadow-2xs'
+                                    : 'font-medium text-slate-500 hover:bg-slate-50 hover:text-navy-900'
+                                )
+                              }
+                            >
+                              {({ isActive }) => {
+                                const subActive =
+                                  isActive ||
+                                  (subHasChildren && isSubRouteActive);
+                                return (
+                                  <>
+                                    <div className="flex min-w-0 items-center gap-2">
+                                      <span
+                                        className={cn(
+                                          'h-1.5 w-1.5 shrink-0 rounded-full transition-colors',
+                                          subActive
+                                            ? 'bg-brand-600'
+                                            : 'bg-slate-300'
+                                        )}
+                                      />
+                                      <span className="truncate">
+                                        {sub.label}
+                                      </span>
+                                    </div>
+                                    {subHasChildren && (
+                                      <button
+                                        type="button"
+                                        aria-label={`Toggle ${sub.label} sub-pages`}
+                                        onClick={(e) => {
+                                          e.preventDefault();
+                                          e.stopPropagation();
+                                          toggleGroup(sub.id);
+                                        }}
+                                        className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded text-slate-400 hover:bg-slate-200/70 hover:text-navy-900"
+                                      >
+                                        {isSubExpanded ? (
+                                          <ChevronDown className="h-3 w-3" />
+                                        ) : (
+                                          <ChevronRight className="h-3 w-3" />
+                                        )}
+                                      </button>
+                                    )}
+                                  </>
+                                );
+                              }}
+                            </NavLink>
+
+                            {/* Level-3 Nested Sub-Pages (e.g., Aptitude Questions, Color Blindness Sheet, Health Sheet under Day 1) */}
+                            {subHasChildren && isSubExpanded && (
+                              <div className="mt-1 ml-3.5 space-y-0.5 border-l border-slate-200/80 pl-2.5">
+                                {sub.children!.map((leaf) => (
+                                  <NavLink
+                                    key={leaf.id}
+                                    to={leaf.path}
+                                    onClick={onCloseMobile}
+                                    className={({ isActive }) =>
+                                      cn(
+                                        'flex items-center gap-2 rounded-md px-2 py-1.5 text-[11.5px] transition-all duration-150',
+                                        isActive
+                                          ? 'bg-red-50/80 font-semibold text-brand-600'
+                                          : 'font-medium text-slate-500 hover:bg-slate-50 hover:text-navy-900'
+                                      )
+                                    }
+                                  >
+                                    {({ isActive }) => (
+                                      <>
+                                        <span
+                                          className={cn(
+                                            'h-1 w-1 shrink-0 rounded-full',
+                                            isActive
+                                              ? 'bg-brand-600'
+                                              : 'bg-slate-300'
+                                          )}
+                                        />
+                                        <span className="truncate">
+                                          {leaf.label}
+                                        </span>
+                                      </>
+                                    )}
+                                  </NavLink>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
 
                 {showDividerAfter && (
                   <div

@@ -1,18 +1,1196 @@
-import { ClipboardList } from 'lucide-react';
-import { ModulePlaceholder } from '../../components/common/ModulePlaceholder';
+import * as Dialog from '@radix-ui/react-dialog';
+import {
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  Pencil,
+  Plus,
+  Trash2,
+  Users,
+  X,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
+import { Button } from '../../components/ui/Button';
+import { FilterPanelCard } from '../../components/ui/FilterPanelCard';
+import { cn } from '../../utils/cn';
+import { INITIAL_HIERARCHY_DATA } from '../lms/RegionalHierarchy/mockData';
+
+interface ManpowerRequirementItem {
+  id: string;
+  regionalUnitId: string;
+  plantId: string;
+  departmentId: string;
+  subDepartmentId: string;
+  customerId: string;
+  lineId: string;
+  processId: string;
+  shift: 'Shift A' | 'Shift B' | 'Shift C';
+  month: string;
+  year: number;
+  skillLevel: 'L0' | 'L1' | 'L2' | 'L3' | 'L4';
+  requirementCount: number;
+}
+
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+const YEARS = [2025, 2026, 2027];
+const SKILL_LEVELS: ManpowerRequirementItem['skillLevel'][] = [
+  'L0',
+  'L1',
+  'L2',
+  'L3',
+  'L4',
+];
+
+const INITIAL_REQUIREMENTS: ManpowerRequirementItem[] = [
+  {
+    id: 'mreq-1',
+    regionalUnitId: 'reg-north',
+    plantId: 'plt-gujarat',
+    departmentId: 'dept-gj-prod',
+    subDepartmentId: 'sub-gj-asm',
+    customerId: 'cust-maruti',
+    lineId: 'line-gj-1',
+    processId: 'proc-1',
+    shift: 'Shift A',
+    month: 'December',
+    year: 2026,
+    skillLevel: 'L2',
+    requirementCount: 5,
+  },
+  {
+    id: 'mreq-2',
+    regionalUnitId: 'reg-north',
+    plantId: 'plt-gujarat',
+    departmentId: 'dept-gj-qa',
+    subDepartmentId: 'sub-gj-qc',
+    customerId: 'cust-maruti',
+    lineId: 'line-gj-insp',
+    processId: 'proc-5',
+    shift: 'Shift A',
+    month: 'December',
+    year: 2026,
+    skillLevel: 'L3',
+    requirementCount: 3,
+  },
+  {
+    id: 'mreq-3',
+    regionalUnitId: 'reg-west',
+    plantId: 'plt-pune',
+    departmentId: 'dept-pn-harness',
+    subDepartmentId: 'sub-pn-main',
+    customerId: 'cust-tata',
+    lineId: 'line-pn-t1',
+    processId: 'proc-7',
+    shift: 'Shift B',
+    month: 'December',
+    year: 2026,
+    skillLevel: 'L2',
+    requirementCount: 8,
+  },
+  {
+    id: 'mreq-4',
+    regionalUnitId: 'reg-north',
+    plantId: 'plt-bhiwadi',
+    departmentId: 'dept-rj-molding',
+    subDepartmentId: 'sub-rj-crimp',
+    customerId: 'cust-honda',
+    lineId: 'line-rj-c1',
+    processId: 'proc-6',
+    shift: 'Shift A',
+    month: 'December',
+    year: 2026,
+    skillLevel: 'L1',
+    requirementCount: 6,
+  },
+];
 
 export function ManpowerRequirementsPage() {
+  const {
+    regionalUnits,
+    plants,
+    departments,
+    subDepartments,
+    customers,
+    lines,
+    processes,
+  } = INITIAL_HIERARCHY_DATA;
+
+  const [records, setRecords] =
+    useState<ManpowerRequirementItem[]>(INITIAL_REQUIREMENTS);
+
+  // Full 7-level hierarchy filters + shift/month/year/skill
+  const [regionFilter, setRegionFilter] = useState('ALL');
+  const [plantFilter, setPlantFilter] = useState('ALL');
+  const [deptFilter, setDeptFilter] = useState('ALL');
+  const [subDeptFilter, setSubDeptFilter] = useState('ALL');
+  const [customerFilter, setCustomerFilter] = useState('ALL');
+  const [lineFilter, setLineFilter] = useState('ALL');
+  const [processFilter, setProcessFilter] = useState('ALL');
+  const [shiftFilter, setShiftFilter] = useState('ALL');
+  const [monthFilter, setMonthFilter] = useState('ALL');
+  const [yearFilter, setYearFilter] = useState('ALL');
+  const [skillFilter, setSkillFilter] = useState('ALL');
+  const [pageSize, setPageSize] = useState(10);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  // Add / Edit Modal state
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [formRegionId, setFormRegionId] = useState(regionalUnits[0]?.id ?? '');
+  const [formPlantId, setFormPlantId] = useState(plants[0]?.id ?? '');
+  const [formDeptId, setFormDeptId] = useState(departments[0]?.id ?? '');
+  const [formSubDeptId, setFormSubDeptId] = useState(
+    subDepartments[0]?.id ?? ''
+  );
+  const [formCustomerId, setFormCustomerId] = useState(customers[0]?.id ?? '');
+  const [formLineId, setFormLineId] = useState(lines[0]?.id ?? '');
+  const [formProcessId, setFormProcessId] = useState(processes[0]?.id ?? '');
+  const [formShift, setFormShift] =
+    useState<ManpowerRequirementItem['shift']>('Shift A');
+  const [formMonth, setFormMonth] = useState('December');
+  const [formYear, setFormYear] = useState(2026);
+  const [formSkill, setFormSkill] =
+    useState<ManpowerRequirementItem['skillLevel']>('L2');
+  const [formCount, setFormCount] = useState(5);
+
+  // Lookup maps
+  const regionMap = useMemo(
+    () => new Map(regionalUnits.map((r) => [r.id, r.name])),
+    [regionalUnits]
+  );
+  const plantMap = useMemo(
+    () => new Map(plants.map((p) => [p.id, p.name])),
+    [plants]
+  );
+  const deptMap = useMemo(
+    () => new Map(departments.map((d) => [d.id, d.name])),
+    [departments]
+  );
+  const subDeptMap = useMemo(
+    () => new Map(subDepartments.map((s) => [s.id, s.name])),
+    [subDepartments]
+  );
+  const customerMap = useMemo(
+    () => new Map(customers.map((c) => [c.id, c.name])),
+    [customers]
+  );
+  const lineMap = useMemo(
+    () => new Map(lines.map((l) => [l.id, l.name])),
+    [lines]
+  );
+  const processMap = useMemo(
+    () => new Map(processes.map((p) => [p.id, p.name])),
+    [processes]
+  );
+
+  // Cascading filter options
+  const plantOptions = useMemo(
+    () =>
+      regionFilter === 'ALL'
+        ? plants
+        : plants.filter((p) => p.regionalUnitId === regionFilter),
+    [plants, regionFilter]
+  );
+
+  const deptOptions = useMemo(() => {
+    const allowedPlantIds = new Set(plantOptions.map((p) => p.id));
+    return departments.filter((d) =>
+      plantFilter !== 'ALL'
+        ? d.plantId === plantFilter
+        : allowedPlantIds.has(d.plantId)
+    );
+  }, [departments, plantFilter, plantOptions]);
+
+  const subDeptOptions = useMemo(() => {
+    const allowedDeptIds = new Set(deptOptions.map((d) => d.id));
+    return subDepartments.filter((s) =>
+      deptFilter !== 'ALL'
+        ? s.departmentId === deptFilter
+        : allowedDeptIds.has(s.departmentId)
+    );
+  }, [subDepartments, deptFilter, deptOptions]);
+
+  const lineOptions = useMemo(() => {
+    const allowedSubIds = new Set(subDeptOptions.map((s) => s.id));
+    return lines.filter((l) => {
+      const matchesSub =
+        subDeptFilter !== 'ALL'
+          ? l.subDepartmentId === subDeptFilter
+          : allowedSubIds.has(l.subDepartmentId);
+      const matchesCustomer =
+        customerFilter === 'ALL' || l.customerIds.includes(customerFilter);
+      return matchesSub && matchesCustomer;
+    });
+  }, [lines, subDeptFilter, subDeptOptions, customerFilter]);
+
+  const processOptions = useMemo(() => {
+    const allowedLineIds = new Set(lineOptions.map((l) => l.id));
+    return processes.filter((p) =>
+      lineFilter !== 'ALL'
+        ? p.lineId === lineFilter
+        : allowedLineIds.has(p.lineId)
+    );
+  }, [processes, lineFilter, lineOptions]);
+
+  // Cascading modal form options
+  const formPlantOptions = useMemo(
+    () => plants.filter((p) => p.regionalUnitId === formRegionId),
+    [plants, formRegionId]
+  );
+  const formDeptOptions = useMemo(
+    () => departments.filter((d) => d.plantId === formPlantId),
+    [departments, formPlantId]
+  );
+  const formSubDeptOptions = useMemo(
+    () => subDepartments.filter((s) => s.departmentId === formDeptId),
+    [subDepartments, formDeptId]
+  );
+  const formLineOptions = useMemo(
+    () =>
+      lines.filter(
+        (l) =>
+          l.subDepartmentId === formSubDeptId &&
+          (l.customerIds.includes(formCustomerId) || formCustomerId === '')
+      ),
+    [lines, formSubDeptId, formCustomerId]
+  );
+  const formProcessOptions = useMemo(
+    () => processes.filter((p) => p.lineId === formLineId),
+    [processes, formLineId]
+  );
+
+  const filteredRecords = useMemo(() => {
+    return records.filter((r) => {
+      if (regionFilter !== 'ALL' && r.regionalUnitId !== regionFilter)
+        return false;
+      if (plantFilter !== 'ALL' && r.plantId !== plantFilter) return false;
+      if (deptFilter !== 'ALL' && r.departmentId !== deptFilter) return false;
+      if (subDeptFilter !== 'ALL' && r.subDepartmentId !== subDeptFilter)
+        return false;
+      if (customerFilter !== 'ALL' && r.customerId !== customerFilter)
+        return false;
+      if (lineFilter !== 'ALL' && r.lineId !== lineFilter) return false;
+      if (processFilter !== 'ALL' && r.processId !== processFilter)
+        return false;
+      if (shiftFilter !== 'ALL' && r.shift !== shiftFilter) return false;
+      if (monthFilter !== 'ALL' && r.month !== monthFilter) return false;
+      if (yearFilter !== 'ALL' && String(r.year) !== yearFilter) return false;
+      if (skillFilter !== 'ALL' && r.skillLevel !== skillFilter) return false;
+      return true;
+    });
+  }, [
+    records,
+    regionFilter,
+    plantFilter,
+    deptFilter,
+    subDeptFilter,
+    customerFilter,
+    lineFilter,
+    processFilter,
+    shiftFilter,
+    monthFilter,
+    yearFilter,
+    skillFilter,
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredRecords.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIdx = (safePage - 1) * pageSize;
+  const paginated = filteredRecords.slice(startIdx, startIdx + pageSize);
+
+  const hasFilters =
+    regionFilter !== 'ALL' ||
+    plantFilter !== 'ALL' ||
+    deptFilter !== 'ALL' ||
+    subDeptFilter !== 'ALL' ||
+    customerFilter !== 'ALL' ||
+    lineFilter !== 'ALL' ||
+    processFilter !== 'ALL' ||
+    shiftFilter !== 'ALL' ||
+    monthFilter !== 'ALL' ||
+    yearFilter !== 'ALL' ||
+    skillFilter !== 'ALL';
+
+  const openAddModal = () => {
+    setEditingId(null);
+    const r0 = regionalUnits[0]?.id ?? '';
+    const p0 = plants.find((p) => p.regionalUnitId === r0)?.id ?? '';
+    const d0 = departments.find((d) => d.plantId === p0)?.id ?? '';
+    const s0 = subDepartments.find((s) => s.departmentId === d0)?.id ?? '';
+    const l0 = lines.find((l) => l.subDepartmentId === s0);
+    const c0 = l0?.customerIds[0] ?? customers[0]?.id ?? '';
+    const pr0 = processes.find((pr) => pr.lineId === l0?.id)?.id ?? '';
+
+    setFormRegionId(r0);
+    setFormPlantId(p0);
+    setFormDeptId(d0);
+    setFormSubDeptId(s0);
+    setFormCustomerId(c0);
+    setFormLineId(l0?.id ?? '');
+    setFormProcessId(pr0);
+    setFormShift('Shift A');
+    setFormMonth('December');
+    setFormYear(2026);
+    setFormSkill('L2');
+    setFormCount(5);
+    setModalOpen(true);
+  };
+
+  const openEditModal = (item: ManpowerRequirementItem) => {
+    setEditingId(item.id);
+    setFormRegionId(item.regionalUnitId);
+    setFormPlantId(item.plantId);
+    setFormDeptId(item.departmentId);
+    setFormSubDeptId(item.subDepartmentId);
+    setFormCustomerId(item.customerId);
+    setFormLineId(item.lineId);
+    setFormProcessId(item.processId);
+    setFormShift(item.shift);
+    setFormMonth(item.month);
+    setFormYear(item.year);
+    setFormSkill(item.skillLevel);
+    setFormCount(item.requirementCount);
+    setModalOpen(true);
+  };
+
+  const handleSave = () => {
+    if (!formRegionId || !formPlantId || !formDeptId || !formSubDeptId || !formLineId || !formProcessId) {
+      toast.error('Please select the complete hierarchy from Regional Unit to Process.');
+      return;
+    }
+    if (formCount < 1) {
+      toast.error('Requirement count must be at least 1.');
+      return;
+    }
+    const payload: ManpowerRequirementItem = {
+      id: editingId ?? `mreq-${Date.now()}`,
+      regionalUnitId: formRegionId,
+      plantId: formPlantId,
+      departmentId: formDeptId,
+      subDepartmentId: formSubDeptId,
+      customerId: formCustomerId,
+      lineId: formLineId,
+      processId: formProcessId,
+      shift: formShift,
+      month: formMonth,
+      year: formYear,
+      skillLevel: formSkill,
+      requirementCount: formCount,
+    };
+
+    if (editingId) {
+      setRecords((prev) =>
+        prev.map((r) => (r.id === editingId ? payload : r))
+      );
+      toast.success('Manpower requirement updated.');
+    } else {
+      setRecords((prev) => [payload, ...prev]);
+      toast.success('New manpower requirement added.');
+    }
+    setModalOpen(false);
+  };
+
+  const handleDelete = (id: string) => {
+    setRecords((prev) => prev.filter((r) => r.id !== id));
+    toast.info('Manpower requirement removed.');
+  };
+
   return (
-    <ModulePlaceholder
-      title="Manpower Requirements"
-      description="Define station-wise headcount plans, skill-grade requirements, and production line staffing targets."
-      portalName="Manpower Management"
-      icon={ClipboardList}
-      breadcrumbs={[
-        { label: 'DOJO 2.0', path: '/portals' },
-        { label: 'Manpower Portal', path: '/manpower/dashboard' },
-        { label: 'Manpower Requirements' },
-      ]}
-    />
+    <div className="space-y-5">
+      {/* Unified Filter Panel Card */}
+      <FilterPanelCard title="Manpower Requirements">
+
+        <select
+          aria-label="Regional Unit"
+          value={regionFilter}
+          onChange={(e) => {
+            setRegionFilter(e.target.value);
+            setPlantFilter('ALL');
+            setDeptFilter('ALL');
+            setSubDeptFilter('ALL');
+            setLineFilter('ALL');
+            setProcessFilter('ALL');
+            setCurrentPage(1);
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Regional Units</option>
+          {regionalUnits.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.name}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Plant"
+          value={plantFilter}
+          onChange={(e) => {
+            setPlantFilter(e.target.value);
+            setDeptFilter('ALL');
+            setSubDeptFilter('ALL');
+            setLineFilter('ALL');
+            setProcessFilter('ALL');
+            setCurrentPage(1);
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Plants</option>
+          {plantOptions.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Department"
+          value={deptFilter}
+          onChange={(e) => {
+            setDeptFilter(e.target.value);
+            setSubDeptFilter('ALL');
+            setLineFilter('ALL');
+            setProcessFilter('ALL');
+            setCurrentPage(1);
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Departments</option>
+          {deptOptions.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Sub-Department"
+          value={subDeptFilter}
+          onChange={(e) => {
+            setSubDeptFilter(e.target.value);
+            setLineFilter('ALL');
+            setProcessFilter('ALL');
+            setCurrentPage(1);
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Sub-Departments</option>
+          {subDeptOptions.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Customer"
+          value={customerFilter}
+          onChange={(e) => {
+            setCustomerFilter(e.target.value);
+            setLineFilter('ALL');
+            setProcessFilter('ALL');
+            setCurrentPage(1);
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Customers</option>
+          {customers.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Line"
+          value={lineFilter}
+          onChange={(e) => {
+            setLineFilter(e.target.value);
+            setProcessFilter('ALL');
+            setCurrentPage(1);
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Lines</option>
+          {lineOptions.map((l) => (
+            <option key={l.id} value={l.id}>
+              {l.name}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Process"
+          value={processFilter}
+          onChange={(e) => {
+            setProcessFilter(e.target.value);
+            setCurrentPage(1);
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Processes</option>
+          {processOptions.map((pr) => (
+            <option key={pr.id} value={pr.id}>
+              {pr.name}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Shift"
+          value={shiftFilter}
+          onChange={(e) => {
+            setShiftFilter(e.target.value);
+            setCurrentPage(1);
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Shifts</option>
+          <option value="Shift A">Shift A</option>
+          <option value="Shift B">Shift B</option>
+          <option value="Shift C">Shift C</option>
+        </select>
+
+        <select
+          aria-label="Month"
+          value={monthFilter}
+          onChange={(e) => {
+            setMonthFilter(e.target.value);
+            setCurrentPage(1);
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Months</option>
+          {MONTHS.map((m) => (
+            <option key={m} value={m}>
+              {m}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Year"
+          value={yearFilter}
+          onChange={(e) => {
+            setYearFilter(e.target.value);
+            setCurrentPage(1);
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Years</option>
+          {YEARS.map((y) => (
+            <option key={y} value={String(y)}>
+              {y}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Skill Level"
+          value={skillFilter}
+          onChange={(e) => {
+            setSkillFilter(e.target.value);
+            setCurrentPage(1);
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Skill Levels</option>
+          {SKILL_LEVELS.map((sk) => (
+            <option key={sk} value={sk}>
+              {sk}
+            </option>
+          ))}
+        </select>
+
+        {hasFilters && (
+          <button
+            type="button"
+            onClick={() => {
+              setRegionFilter('ALL');
+              setPlantFilter('ALL');
+              setDeptFilter('ALL');
+              setSubDeptFilter('ALL');
+              setCustomerFilter('ALL');
+              setLineFilter('ALL');
+              setProcessFilter('ALL');
+              setShiftFilter('ALL');
+              setMonthFilter('ALL');
+              setYearFilter('ALL');
+              setSkillFilter('ALL');
+              setCurrentPage(1);
+            }}
+            className="inline-flex h-8.5 cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-navy-900"
+          >
+            <X className="h-3 w-3" />
+            Clear
+          </button>
+        )}
+      </FilterPanelCard>
+
+      {/* Main Records Table Card */}
+      <div className="dojo-card overflow-hidden rounded-2xl">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-navy-900 text-white">
+              <Users className="h-4.5 w-4.5" />
+            </div>
+            <h2 className="text-base font-bold text-navy-900">
+              Manpower Requirement Records
+            </h2>
+          </div>
+
+          <Button
+            variant="primary"
+            size="sm"
+            leftIcon={<Plus className="h-4 w-4" />}
+            onClick={openAddModal}
+          >
+            Add Requirement
+          </Button>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50/80 text-[10.5px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
+                <th className="px-4 py-3">#</th>
+                <th className="px-4 py-3">Regional Unit &amp; Plant</th>
+                <th className="px-4 py-3">Department &amp; Sub-Dept</th>
+                <th className="px-4 py-3">Customer</th>
+                <th className="px-4 py-3">Line &amp; Process</th>
+                <th className="px-4 py-3">Shift</th>
+                <th className="px-4 py-3">Month &amp; Year</th>
+                <th className="px-4 py-3">Skill Level</th>
+                <th className="px-4 py-3 text-center">Requirement Count</th>
+                <th className="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {paginated.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={10}
+                    className="px-6 py-10 text-center text-slate-500"
+                  >
+                    No manpower requirement records match the selected filters.
+                  </td>
+                </tr>
+              ) : (
+                paginated.map((row, idx) => (
+                  <tr
+                    key={row.id}
+                    className="whitespace-nowrap transition-colors hover:bg-slate-50/70"
+                  >
+                    <td className="px-4 py-3.5 font-medium text-slate-500">
+                      {startIdx + idx + 1}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <p className="font-bold text-navy-900">
+                        {plantMap.get(row.plantId) ?? row.plantId}
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        {regionMap.get(row.regionalUnitId) ??
+                          row.regionalUnitId}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <p className="font-semibold text-navy-900">
+                        {deptMap.get(row.departmentId) ?? row.departmentId}
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        {subDeptMap.get(row.subDepartmentId) ??
+                          row.subDepartmentId}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3.5 font-medium text-slate-700">
+                      {customerMap.get(row.customerId) ?? row.customerId}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <p className="font-semibold text-navy-900">
+                        {lineMap.get(row.lineId) ?? row.lineId}
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        {processMap.get(row.processId) ?? row.processId}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <span className="inline-flex rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                        {row.shift}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <div className="inline-flex items-center gap-1.5 font-semibold text-navy-900">
+                        <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                        <span>{row.month}</span>
+                        <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-bold text-navy-900">
+                          {row.year}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <span
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold',
+                          row.skillLevel === 'L3' || row.skillLevel === 'L4'
+                            ? 'border-purple-200 bg-purple-50 text-purple-700'
+                            : 'border-blue-200 bg-blue-50 text-blue-700'
+                        )}
+                      >
+                        <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                        {row.skillLevel}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5 text-center">
+                      <span className="inline-flex min-w-[36px] justify-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-navy-900">
+                        {row.requirementCount}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5 text-right">
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(row)}
+                          aria-label="Edit requirement"
+                          className="flex h-7.5 w-7.5 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-navy-900"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(row.id)}
+                          aria-label="Delete requirement"
+                          className="flex h-7.5 w-7.5 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-brand-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Footer Pagination */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-xs text-slate-500">
+          <div className="flex items-center gap-3">
+            <span>
+              Showing{' '}
+              <strong className="text-navy-900">
+                {filteredRecords.length === 0 ? 0 : startIdx + 1}
+              </strong>{' '}
+              to{' '}
+              <strong className="text-navy-900">
+                {Math.min(startIdx + pageSize, filteredRecords.length)}
+              </strong>{' '}
+              of <strong className="text-navy-900">{filteredRecords.length}</strong>{' '}
+              requirements
+            </span>
+            <select
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value));
+                setCurrentPage(1);
+              }}
+              className="h-8 rounded-full border border-slate-200 bg-white px-2.5 text-xs font-medium text-navy-900"
+            >
+              <option value={10}>10 / page</option>
+              <option value={25}>25 / page</option>
+            </select>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              Prev
+            </button>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-navy-900 text-xs font-bold text-white">
+              {safePage}
+            </span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() =>
+                setCurrentPage((p) => Math.min(totalPages, p + 1))
+              }
+              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+            >
+              Next
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Add / Edit Modal (Full 7-Level Cascading Hierarchy) */}
+      <Dialog.Root open={modalOpen} onOpenChange={setModalOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px]" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-full max-w-xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+            <div className="flex items-start justify-between">
+              <div>
+                <Dialog.Title className="text-base font-bold text-navy-900">
+                  {editingId
+                    ? 'Edit Manpower Requirement'
+                    : 'Add Manpower Requirement'}
+                </Dialog.Title>
+                <Dialog.Description className="mt-0.5 text-xs text-slate-500">
+                  Select hierarchy from Regional Unit down to Process and set
+                  shift and skill targets.
+                </Dialog.Description>
+              </div>
+              <Dialog.Close asChild>
+                <button
+                  type="button"
+                  className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </Dialog.Close>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Regional Unit
+                </label>
+                <select
+                  value={formRegionId}
+                  onChange={(e) => {
+                    const rId = e.target.value;
+                    const nextPlant = plants.find(
+                      (p) => p.regionalUnitId === rId
+                    );
+                    const nextDept = departments.find(
+                      (d) => d.plantId === nextPlant?.id
+                    );
+                    const nextSub = subDepartments.find(
+                      (s) => s.departmentId === nextDept?.id
+                    );
+                    const nextLine = lines.find(
+                      (l) => l.subDepartmentId === nextSub?.id
+                    );
+                    const nextProc = processes.find(
+                      (pr) => pr.lineId === nextLine?.id
+                    );
+                    setFormRegionId(rId);
+                    setFormPlantId(nextPlant?.id ?? '');
+                    setFormDeptId(nextDept?.id ?? '');
+                    setFormSubDeptId(nextSub?.id ?? '');
+                    setFormCustomerId(nextLine?.customerIds[0] ?? '');
+                    setFormLineId(nextLine?.id ?? '');
+                    setFormProcessId(nextProc?.id ?? '');
+                  }}
+                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900"
+                >
+                  {regionalUnits.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Plant / Unit
+                </label>
+                <select
+                  value={formPlantId}
+                  onChange={(e) => {
+                    const pId = e.target.value;
+                    const nextDept = departments.find((d) => d.plantId === pId);
+                    const nextSub = subDepartments.find(
+                      (s) => s.departmentId === nextDept?.id
+                    );
+                    const nextLine = lines.find(
+                      (l) => l.subDepartmentId === nextSub?.id
+                    );
+                    const nextProc = processes.find(
+                      (pr) => pr.lineId === nextLine?.id
+                    );
+                    setFormPlantId(pId);
+                    setFormDeptId(nextDept?.id ?? '');
+                    setFormSubDeptId(nextSub?.id ?? '');
+                    setFormCustomerId(nextLine?.customerIds[0] ?? '');
+                    setFormLineId(nextLine?.id ?? '');
+                    setFormProcessId(nextProc?.id ?? '');
+                  }}
+                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900"
+                >
+                  {formPlantOptions.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Department
+                </label>
+                <select
+                  value={formDeptId}
+                  onChange={(e) => {
+                    const dId = e.target.value;
+                    const nextSub = subDepartments.find(
+                      (s) => s.departmentId === dId
+                    );
+                    const nextLine = lines.find(
+                      (l) => l.subDepartmentId === nextSub?.id
+                    );
+                    const nextProc = processes.find(
+                      (pr) => pr.lineId === nextLine?.id
+                    );
+                    setFormDeptId(dId);
+                    setFormSubDeptId(nextSub?.id ?? '');
+                    setFormCustomerId(nextLine?.customerIds[0] ?? '');
+                    setFormLineId(nextLine?.id ?? '');
+                    setFormProcessId(nextProc?.id ?? '');
+                  }}
+                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900"
+                >
+                  {formDeptOptions.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Sub-Department
+                </label>
+                <select
+                  value={formSubDeptId}
+                  onChange={(e) => {
+                    const sId = e.target.value;
+                    const nextLine = lines.find(
+                      (l) => l.subDepartmentId === sId
+                    );
+                    const nextProc = processes.find(
+                      (pr) => pr.lineId === nextLine?.id
+                    );
+                    setFormSubDeptId(sId);
+                    setFormCustomerId(nextLine?.customerIds[0] ?? '');
+                    setFormLineId(nextLine?.id ?? '');
+                    setFormProcessId(nextProc?.id ?? '');
+                  }}
+                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900"
+                >
+                  {formSubDeptOptions.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Customer
+                </label>
+                <select
+                  value={formCustomerId}
+                  onChange={(e) => {
+                    const cId = e.target.value;
+                    const nextLine = lines.find(
+                      (l) =>
+                        l.subDepartmentId === formSubDeptId &&
+                        l.customerIds.includes(cId)
+                    );
+                    const nextProc = processes.find(
+                      (pr) => pr.lineId === nextLine?.id
+                    );
+                    setFormCustomerId(cId);
+                    setFormLineId(nextLine?.id ?? '');
+                    setFormProcessId(nextProc?.id ?? '');
+                  }}
+                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900"
+                >
+                  {customers.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Line
+                </label>
+                <select
+                  value={formLineId}
+                  onChange={(e) => {
+                    const lId = e.target.value;
+                    const nextProc = processes.find((pr) => pr.lineId === lId);
+                    setFormLineId(lId);
+                    setFormProcessId(nextProc?.id ?? '');
+                  }}
+                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900"
+                >
+                  {formLineOptions.length === 0 ? (
+                    <option value="">No lines for selected customer</option>
+                  ) : (
+                    formLineOptions.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.name}
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Process
+                </label>
+                <select
+                  value={formProcessId}
+                  onChange={(e) => setFormProcessId(e.target.value)}
+                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900"
+                >
+                  {formProcessOptions.length === 0 ? (
+                    <option value="">No processes for selected line</option>
+                  ) : (
+                    formProcessOptions.map((pr) => (
+                      <option key={pr.id} value={pr.id}>
+                        {pr.name}
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Shift
+                </label>
+                <select
+                  value={formShift}
+                  onChange={(e) =>
+                    setFormShift(
+                      e.target.value as ManpowerRequirementItem['shift']
+                    )
+                  }
+                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900"
+                >
+                  <option value="Shift A">Shift A</option>
+                  <option value="Shift B">Shift B</option>
+                  <option value="Shift C">Shift C</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Skill Level
+                </label>
+                <select
+                  value={formSkill}
+                  onChange={(e) =>
+                    setFormSkill(
+                      e.target.value as ManpowerRequirementItem['skillLevel']
+                    )
+                  }
+                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900"
+                >
+                  {SKILL_LEVELS.map((sk) => (
+                    <option key={sk} value={sk}>
+                      {sk}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Month
+                </label>
+                <select
+                  value={formMonth}
+                  onChange={(e) => setFormMonth(e.target.value)}
+                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900"
+                >
+                  {MONTHS.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Year
+                </label>
+                <select
+                  value={formYear}
+                  onChange={(e) => setFormYear(Number(e.target.value))}
+                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900"
+                >
+                  {YEARS.map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Requirement Count
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  value={formCount}
+                  onChange={(e) =>
+                    setFormCount(Math.max(1, Number(e.target.value) || 1))
+                  }
+                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900"
+                />
+              </div>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setModalOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button variant="primary" size="sm" onClick={handleSave}>
+                {editingId ? 'Save Changes' : 'Add Requirement'}
+              </Button>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+    </div>
   );
 }

@@ -2,7 +2,6 @@ import {
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Download,
   Eye,
   Pencil,
@@ -10,14 +9,13 @@ import {
   Power,
   RotateCcw,
   Search,
-  UserCheck,
-  UserMinus,
-  Users,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { Button } from '../../../components/ui/Button';
+import { DashboardKpiTile } from '../../../components/ui/DashboardKpiTile';
+import { FilterPanelCard } from '../../../components/ui/FilterPanelCard';
 import { cn } from '../../../utils/cn';
 import { INITIAL_HIERARCHY_DATA } from '../RegionalHierarchy/mockData';
 import { UserDetailsDrawer } from './components/UserDetailsDrawer';
@@ -100,15 +98,6 @@ export function UserManagementPage() {
     return departments.filter((d) => allowedPlantIds.has(d.plantId));
   }, [departments, plantFilter, plantFilterOptions]);
 
-  // Live KPI Summary
-  const summary = useMemo(() => {
-    const total = users.length;
-    const active = users.filter((u) => u.status === 'Active').length;
-    const inactive = users.filter((u) => u.status === 'Inactive').length;
-    const pending = users.filter((u) => u.status === 'Pending').length;
-    return { total, active, inactive, pending };
-  }, [users]);
-
   // Filtered + Sorted Users
   const processedUsers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -148,6 +137,16 @@ export function UserManagementPage() {
     sortField,
     sortDir,
   ]);
+
+  const summary = useMemo(() => {
+    const total = processedUsers.length;
+    const active = processedUsers.filter((u) => u.status === 'Active').length;
+    const inactive = processedUsers.filter(
+      (u) => u.status === 'Inactive'
+    ).length;
+    const pending = processedUsers.filter((u) => u.status === 'Pending').length;
+    return { total, active, inactive, pending };
+  }, [processedUsers]);
 
   const totalPages = Math.max(1, Math.ceil(processedUsers.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
@@ -318,70 +317,10 @@ export function UserManagementPage() {
         }
       />
 
-      {/* 3. Four Compact KPI Summary Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="dojo-card flex items-center justify-between rounded-2xl border-t-[3px] border-t-navy-900 px-5 py-4">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Total Users
-            </p>
-            <p className="mt-1 text-2xl font-extrabold text-navy-900">
-              {summary.total}
-            </p>
-          </div>
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-navy-900">
-            <Users className="h-5 w-5" />
-          </div>
-        </div>
-
-        <div className="dojo-card flex items-center justify-between rounded-2xl border-t-[3px] border-t-emerald-500 px-5 py-4">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Active Users
-            </p>
-            <p className="mt-1 text-2xl font-extrabold text-navy-900">
-              {summary.active}
-            </p>
-          </div>
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-            <UserCheck className="h-5 w-5" />
-          </div>
-        </div>
-
-        <div className="dojo-card flex items-center justify-between rounded-2xl border-t-[3px] border-t-slate-400 px-5 py-4">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Inactive Users
-            </p>
-            <p className="mt-1 text-2xl font-extrabold text-navy-900">
-              {summary.inactive}
-            </p>
-          </div>
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-600">
-            <UserMinus className="h-5 w-5" />
-          </div>
-        </div>
-
-        <div className="dojo-card flex items-center justify-between rounded-2xl border-t-[3px] border-t-orange-500 px-5 py-4">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Pending Activation
-            </p>
-            <p className="mt-1 text-2xl font-extrabold text-navy-900">
-              {summary.pending}
-            </p>
-          </div>
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-orange-50 text-orange-600">
-            <Clock className="h-5 w-5" />
-          </div>
-        </div>
-      </div>
-
-      {/* Filters & Search Bar */}
-      <div className="dojo-card rounded-2xl p-4">
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
-          <div className="relative sm:col-span-2 lg:col-span-2 xl:col-span-2">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+      {/* Unified Filter Panel Card (Above KPIs so KPIs update dynamically) */}
+      <FilterPanelCard title="User Management">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={searchQuery}
@@ -389,9 +328,9 @@ export function UserManagementPage() {
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              placeholder="Search by name, email or Employee ID..."
+              placeholder="Search name, email, Emp ID..."
               aria-label="Search users"
-              className="h-9.5 w-full rounded-xl border border-slate-200 bg-slate-50/80 pl-8.5 pr-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-navy-700 focus:bg-white focus:outline-none"
+              className="h-7.5 w-48 rounded-full border border-slate-200 bg-slate-50/80 pl-7 pr-2.5 text-[11px] text-slate-800 placeholder:text-slate-400 focus:border-navy-700 focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -402,7 +341,7 @@ export function UserManagementPage() {
               setRoleFilter(e.target.value as 'ALL' | UserRole);
               setCurrentPage(1);
             }}
-            className="h-9.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
           >
             <option value="ALL">All Roles</option>
             {USER_ROLES.map((r) => (
@@ -421,7 +360,7 @@ export function UserManagementPage() {
               setDepartmentFilter('ALL');
               setCurrentPage(1);
             }}
-            className="h-9.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
           >
             <option value="ALL">All Regions</option>
             {regionalUnits.map((r) => (
@@ -439,7 +378,7 @@ export function UserManagementPage() {
               setDepartmentFilter('ALL');
               setCurrentPage(1);
             }}
-            className="h-9.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
           >
             <option value="ALL">All Plants</option>
             {plantFilterOptions.map((p) => (
@@ -456,7 +395,7 @@ export function UserManagementPage() {
               setDepartmentFilter(e.target.value);
               setCurrentPage(1);
             }}
-            className="h-9.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
           >
             <option value="ALL">All Departments</option>
             {departmentFilterOptions.map((d) => (
@@ -466,33 +405,55 @@ export function UserManagementPage() {
             ))}
           </select>
 
-          <div className="flex items-center gap-2">
-            <select
-              aria-label="Filter by Status"
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value as 'ALL' | UserAccountStatus);
-                setCurrentPage(1);
-              }}
-              className="h-9.5 flex-1 rounded-xl border border-slate-200 bg-slate-50/80 px-3 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
-            >
-              <option value="ALL">All Status</option>
-              <option value="Active">Active</option>
-              <option value="Inactive">Inactive</option>
-              <option value="Pending">Pending</option>
-            </select>
+          <select
+            aria-label="Filter by Status"
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value as 'ALL' | UserAccountStatus);
+              setCurrentPage(1);
+            }}
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+          >
+            <option value="ALL">All Status</option>
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+            <option value="Pending">Pending</option>
+          </select>
 
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              title="Reset Filters"
-              aria-label="Reset Filters"
-              className="inline-flex h-9.5 w-9.5 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-colors hover:bg-slate-50 hover:text-navy-900"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
+          <button
+            type="button"
+            onClick={handleResetFilters}
+            title="Reset Filters"
+            aria-label="Reset Filters"
+            className="inline-flex h-7.5 cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-navy-900"
+          >
+            <RotateCcw className="h-3 w-3" />
+            Clear
+          </button>
+      </FilterPanelCard>
+
+      {/* 3. Four Compact KPI Tiles */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <DashboardKpiTile
+          label="Total Users"
+          value={summary.total}
+          tone="slate"
+        />
+        <DashboardKpiTile
+          label="Active Users"
+          value={summary.active}
+          tone="indigo"
+        />
+        <DashboardKpiTile
+          label="Inactive Users"
+          value={summary.inactive}
+          tone="navy"
+        />
+        <DashboardKpiTile
+          label="Pending Activation"
+          value={summary.pending}
+          tone="crimson"
+        />
       </div>
 
       {/* 4. User List Table */}

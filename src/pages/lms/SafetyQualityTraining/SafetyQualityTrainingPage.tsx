@@ -17,6 +17,7 @@ import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { Button } from '../../../components/ui/Button';
+import { FilterPanelCard } from '../../../components/ui/FilterPanelCard';
 import { cn } from '../../../utils/cn';
 import { INITIAL_HIERARCHY_DATA } from '../RegionalHierarchy/mockData';
 import { useLmsDemo } from '../shared/LmsDemoContext';
@@ -112,28 +113,31 @@ export function SafetyQualityTrainingPage() {
   const activeDayProgress =
     activeTrainee?.days.find((d) => d.day === selectedDay) ?? null;
 
-  // 6 Overview metrics
+  // 6 Overview metrics (computed from filteredTrainees so KPIs react to filters)
   const metrics = useMemo(() => {
     const enrolledIds = new Set(eightDayTrainees.map((t) => t.traineeId));
     const eligibleCount = eligibleCandidates.filter(
       (c) =>
         !enrolledIds.has(c.traineeId) &&
         c.foundationResult === 'Passed' &&
-        c.l0Approval === 'Approved'
+        c.l0Approval === 'Approved' &&
+        (plantFilter === 'ALL' || c.plantId === plantFilter) &&
+        (deptFilter === 'ALL' || c.departmentId === deptFilter) &&
+        (batchFilter === 'ALL' || c.batchCode === batchFilter)
     ).length;
-    const activeBatches = new Set(eightDayTrainees.map((t) => t.batchCode)).size;
-    const inProgress = eightDayTrainees.filter(
+    const activeBatches = new Set(filteredTrainees.map((t) => t.batchCode)).size;
+    const inProgress = filteredTrainees.filter(
       (t) => t.overallStatus === 'In Progress'
     ).length;
-    const assessmentsPending = eightDayTrainees.reduce(
+    const assessmentsPending = filteredTrainees.reduce(
       (sum, t) =>
         sum + t.days.filter((d) => d.status === 'Assessment Pending').length,
       0
     );
-    const completed = eightDayTrainees.filter(
+    const completed = filteredTrainees.filter(
       (t) => t.overallStatus === 'Completed'
     ).length;
-    const failed = eightDayTrainees.filter(
+    const failed = filteredTrainees.filter(
       (t) => t.overallStatus === 'Failed / Terminated'
     ).length;
 
@@ -145,7 +149,14 @@ export function SafetyQualityTrainingPage() {
       completed,
       failed,
     };
-  }, [eightDayTrainees, eligibleCandidates]);
+  }, [
+    eightDayTrainees,
+    filteredTrainees,
+    eligibleCandidates,
+    plantFilter,
+    deptFilter,
+    batchFilter,
+  ]);
 
   const uniqueBatches = useMemo(
     () => Array.from(new Set(eightDayTrainees.map((t) => t.batchCode))),
@@ -268,116 +279,90 @@ export function SafetyQualityTrainingPage() {
         }
       />
 
-      {/* 6 Compact Overview Cards */}
-      <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-6">
-        {[
-          { label: 'Eligible Trainees', value: metrics.eligibleCount, tone: 'text-emerald-700' },
-          { label: 'Active Batches', value: metrics.activeBatches, tone: 'text-navy-900' },
-          { label: 'Training In Progress', value: metrics.inProgress, tone: 'text-blue-700' },
-          { label: 'Assessments Pending', value: metrics.assessmentsPending, tone: 'text-amber-700' },
-          { label: 'Completed', value: metrics.completed, tone: 'text-emerald-700' },
-          { label: 'Failed / Terminated', value: metrics.failed, tone: 'text-brand-600' },
-        ].map((card) => (
-          <div
-            key={card.label}
-            className="dojo-card rounded-2xl border border-slate-200/80 px-4 py-3"
-          >
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-              {card.label}
-            </p>
-            <p className={cn('mt-1 text-2xl font-extrabold', card.tone)}>
-              {card.value}
-            </p>
-          </div>
-        ))}
-      </div>
+      {/* Unified Filter Panel Card (Above KPIs so KPIs update dynamically) */}
+      <FilterPanelCard title="8-Day Safety & Quality Training">
+        <select
+          aria-label="Filter by Plant"
+          value={plantFilter}
+          onChange={(e) => setPlantFilter(e.target.value)}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Plants</option>
+          {plants.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
 
-      {/* Filters */}
-      <div className="dojo-card rounded-2xl p-4">
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-          <select
-            aria-label="Filter by Plant"
-            value={plantFilter}
-            onChange={(e) => setPlantFilter(e.target.value)}
-            className="h-9 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-xs font-medium text-slate-700"
-          >
-            <option value="ALL">All Plants</option>
-            {plants.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
+        <select
+          aria-label="Filter by Department"
+          value={deptFilter}
+          onChange={(e) => setDeptFilter(e.target.value)}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Depts</option>
+          {departments.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name}
+            </option>
+          ))}
+        </select>
 
-          <select
-            aria-label="Filter by Department"
-            value={deptFilter}
-            onChange={(e) => setDeptFilter(e.target.value)}
-            className="h-9 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-xs font-medium text-slate-700"
-          >
-            <option value="ALL">All Departments</option>
-            {departments.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
+        <select
+          aria-label="Filter by Batch"
+          value={batchFilter}
+          onChange={(e) => setBatchFilter(e.target.value)}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Batches</option>
+          {uniqueBatches.map((b) => (
+            <option key={b} value={b}>
+              {b}
+            </option>
+          ))}
+        </select>
 
-          <select
-            aria-label="Filter by Batch"
-            value={batchFilter}
-            onChange={(e) => setBatchFilter(e.target.value)}
-            className="h-9 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-xs font-medium text-slate-700"
-          >
-            <option value="ALL">All Batches</option>
-            {uniqueBatches.map((b) => (
-              <option key={b} value={b}>
-                {b}
-              </option>
-            ))}
-          </select>
+        <select
+          aria-label="Filter by Instructor"
+          value={instructorFilter}
+          onChange={(e) => setInstructorFilter(e.target.value)}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Instructors</option>
+          {instructors.map((i) => (
+            <option key={i.instructorId} value={i.instructorId}>
+              {i.name}
+            </option>
+          ))}
+        </select>
 
-          <select
-            aria-label="Filter by Instructor"
-            value={instructorFilter}
-            onChange={(e) => setInstructorFilter(e.target.value)}
-            className="h-9 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-xs font-medium text-slate-700"
-          >
-            <option value="ALL">All Instructors</option>
-            {instructors.map((i) => (
-              <option key={i.instructorId} value={i.instructorId}>
-                {i.name}
-              </option>
-            ))}
-          </select>
+        <select
+          aria-label="Filter by Status"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Statuses</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Pending Review">Pending Review</option>
+          <option value="Completed">Completed</option>
+          <option value="Failed / Terminated">Failed / Terminated</option>
+        </select>
 
-          <select
-            aria-label="Filter by Status"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-9 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-xs font-medium text-slate-700"
-          >
-            <option value="ALL">All Statuses</option>
-            <option value="In Progress">In Progress</option>
-            <option value="Pending Review">Pending Review</option>
-            <option value="Completed">Completed</option>
-            <option value="Failed / Terminated">Failed / Terminated</option>
-          </select>
-
-          <select
-            aria-label="Active Day"
-            value={selectedDay}
-            onChange={(e) => setSelectedDay(Number(e.target.value))}
-            className="h-9 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-xs font-semibold text-navy-900"
-          >
-            {eightDayTopics.map((t) => (
-              <option key={t.day} value={t.day}>
-                Jump to Day {t.day}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+        <select
+          aria-label="Active Day"
+          value={selectedDay}
+          onChange={(e) => setSelectedDay(Number(e.target.value))}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-semibold text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          {eightDayTopics.map((t) => (
+            <option key={t.day} value={t.day}>
+              Jump to Day {t.day}
+            </option>
+          ))}
+        </select>
+      </FilterPanelCard>
 
       {/* HORIZONTAL 8-DAY TRACKER + DEDICATED DAILY WORKSPACE */}
       <section className="dojo-card rounded-2xl p-5">

@@ -164,6 +164,11 @@ export interface TestResultRecord {
   approvalStatus: ApprovalStatus;
 }
 
+export interface ProjectorRemoteStatus {
+  remoteId: string;
+  answered: boolean;
+}
+
 export interface ProjectorState {
   isActive: boolean;
   testName: string;
@@ -173,4 +178,5 @@ export interface ProjectorState {
   totalQuestions: number;
   questionPrompt: string;
   options: string[];
+  remoteStatuses?: ProjectorRemoteStatus[];
 }

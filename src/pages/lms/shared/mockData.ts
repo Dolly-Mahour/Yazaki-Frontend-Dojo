@@ -19,7 +19,7 @@ export const SHARED_BATCHES: SharedBatchInfo[] = [
     departmentId: 'dept-gj-prod',
     joiningDate: '2026-12-08',
     size: 42,
-    stage: '3-Day Foundation Training',
+    stage: '3-Days Training',
   },
   {
     batchCode: 'DOJO-B26-02',
@@ -39,7 +39,7 @@ export const SHARED_BATCHES: SharedBatchInfo[] = [
     departmentId: 'dept-pn-harness',
     joiningDate: '2026-12-12',
     size: 38,
-    stage: '3-Day Foundation Training',
+    stage: '3-Days Training',
   },
   {
     batchCode: 'DOJO-B26-04',
@@ -49,7 +49,7 @@ export const SHARED_BATCHES: SharedBatchInfo[] = [
     departmentId: 'dept-rj-molding',
     joiningDate: '2026-12-16',
     size: 45,
-    stage: '3-Day Foundation Training',
+    stage: '3-Days Training',
   },
 ];
 
@@ -74,7 +74,7 @@ export const INITIAL_INSTRUCTORS: InstructorRecord[] = [
     trainingHistory: [
       {
         batchCode: 'DOJO-B25-11',
-        stage: '3-Day Foundation Training',
+        stage: '3-Days Training',
         period: '2026-11-10 to 2026-11-12',
         traineesTrained: 40,
         passRate: '92.5%',
@@ -133,7 +133,7 @@ export const INITIAL_INSTRUCTORS: InstructorRecord[] = [
     trainingHistory: [
       {
         batchCode: 'DOJO-PN-08',
-        stage: '3-Day Foundation Training',
+        stage: '3-Days Training',
         period: '2026-11-02 to 2026-11-04',
         traineesTrained: 35,
         passRate: '91.4%',
@@ -213,7 +213,7 @@ export const INITIAL_INSTRUCTOR_ASSIGNMENTS: InstructorAssignmentRecord[] = [
     regionalUnitId: 'reg-north',
     plantId: 'plt-gujarat',
     departmentId: 'dept-gj-prod',
-    trainingStage: '3-Day Foundation Training',
+    trainingStage: '3-Days Training',
     courseModule: 'Mandatory Day 1–3 Foundation Induction',
     startDate: '2026-12-08',
     endDate: '2026-12-10',
@@ -247,7 +247,7 @@ export const INITIAL_INSTRUCTOR_ASSIGNMENTS: InstructorAssignmentRecord[] = [
     regionalUnitId: 'reg-west',
     plantId: 'plt-pune',
     departmentId: 'dept-pn-harness',
-    trainingStage: '3-Day Foundation Training',
+    trainingStage: '3-Days Training',
     courseModule: 'Mandatory Day 1–3 Foundation Induction',
     startDate: '2026-12-12',
     endDate: '2026-12-14',

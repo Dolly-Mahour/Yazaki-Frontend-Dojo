@@ -79,7 +79,7 @@ export function EnrolTraineesModal({
                   Enrol Eligible Trainees into 8-Day Stage
                 </Dialog.Title>
                 <Dialog.Description className="text-xs text-slate-500">
-                  Only trainees who passed 3-Day Foundation Training with L0
+                  Only trainees who passed 3-Days Training with L0
                   approval are eligible. Terminated trainees are blocked.
                 </Dialog.Description>
               </div>

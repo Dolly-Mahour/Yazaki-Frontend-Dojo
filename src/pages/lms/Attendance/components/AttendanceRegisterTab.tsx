@@ -2,16 +2,13 @@ import {
   Eye,
   FileDown,
   FileSpreadsheet,
-  Percent,
   Search,
-  UserCheck,
-  UserMinus,
-  Users,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button } from '../../../../components/ui/Button';
+import { FilterPanelCard } from '../../../../components/ui/FilterPanelCard';
 import { cn } from '../../../../utils/cn';
 import { BATCHES, DEPARTMENTS, PLANTS } from '../mockData';
 import type {
@@ -82,22 +79,6 @@ export function AttendanceRegisterTab({
     searchQuery,
   ]);
 
-  const summary = useMemo(() => {
-    const uniqueTrainees = new Set(filteredRecords.map((r) => r.traineeId)).size;
-    const present = filteredRecords.filter((r) => r.status === 'Present').length;
-    const absent = filteredRecords.filter((r) => r.status === 'Absent').length;
-    const totalMarked = present + absent;
-    const percentage =
-      totalMarked > 0 ? Math.round((present / totalMarked) * 100) : 0;
-
-    return {
-      totalTrainees: uniqueTrainees,
-      present,
-      absent,
-      percentage,
-    };
-  }, [filteredRecords]);
-
   const handleExportExcel = () => {
     if (filteredRecords.length === 0) {
       toast.warning('No attendance records available to export.');
@@ -124,156 +105,36 @@ export function AttendanceRegisterTab({
 
   return (
     <div className="space-y-5">
-      {/* A. Summary Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="dojo-card flex items-center gap-4 rounded-2xl p-4.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-navy-900">
-            <Users className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-xs font-semibold text-slate-500">
-              Total Trainees
-            </p>
-            <p className="text-2xl font-bold text-navy-900">
-              {summary.totalTrainees}
-            </p>
-          </div>
-        </div>
-
-        <div className="dojo-card flex items-center gap-4 rounded-2xl p-4.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-            <UserCheck className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-xs font-semibold text-slate-500">Present</p>
-            <p className="text-2xl font-bold text-emerald-700">
-              {summary.present}
-            </p>
-          </div>
-        </div>
-
-        <div className="dojo-card flex items-center gap-4 rounded-2xl p-4.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
-            <UserMinus className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-xs font-semibold text-slate-500">Absent</p>
-            <p className="text-2xl font-bold text-red-700">{summary.absent}</p>
-          </div>
-        </div>
-
-        <div className="dojo-card flex items-center gap-4 rounded-2xl p-4.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600">
-            <Percent className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-xs font-semibold text-slate-500">
-              Attendance Percentage
-            </p>
-            <p className="text-2xl font-bold text-navy-900">
-              {summary.percentage}%
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* B. Filters & Export Actions */}
-      <div className="dojo-card space-y-4 rounded-2xl p-4.5">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-          <select
-            aria-label="Filter by Plant"
-            value={plantFilter}
-            onChange={(e) => setPlantFilter(e.target.value)}
-            className="h-9.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
-          >
-            <option value="ALL">All Plants</option>
-            {PLANTS.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
-
-          <select
-            aria-label="Filter by Department"
-            value={departmentFilter}
-            onChange={(e) => setDepartmentFilter(e.target.value)}
-            className="h-9.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
-          >
-            <option value="ALL">All Departments</option>
-            {DEPARTMENTS.map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
-
-          <select
-            aria-label="Filter by Batch"
-            value={batchFilter}
-            onChange={(e) => setBatchFilter(e.target.value)}
-            className="h-9.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
-          >
-            <option value="ALL">All Batches</option>
-            {BATCHES.map((b) => (
-              <option key={b} value={b}>
-                {b}
-              </option>
-            ))}
-          </select>
-
-          <select
-            aria-label="Filter by Attendance Status"
-            value={statusFilter}
-            onChange={(e) =>
-              setStatusFilter(e.target.value as 'ALL' | AttendanceStatus)
-            }
-            className="h-9.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
-          >
-            <option value="ALL">All Statuses</option>
-            <option value="Present">Present</option>
-            <option value="Absent">Absent</option>
-            <option value="Pending">Pending</option>
-          </select>
-
-          <input
-            type="date"
-            aria-label="From Date"
-            value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
-            className="h-9.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
-          />
-
-          <input
-            type="date"
-            aria-label="To Date"
-            value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
-            className="h-9.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
-          />
-        </div>
-
-        <div className="flex flex-col gap-3 border-t border-slate-100 pt-3.5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative w-full sm:w-72">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search trainee by name or ID..."
-              aria-label="Search trainee"
-              className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/80 pl-8.5 pr-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-navy-700 focus:bg-white focus:outline-none"
-            />
-          </div>
-
+      {/* Unified Filter Panel Card */}
+      <FilterPanelCard
+        title="Trainee Attendance Register"
+        headerRight={
           <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5 text-[10.5px] font-semibold text-slate-300">
+              <span>FROM</span>
+              <input
+                type="date"
+                aria-label="From Date"
+                value={fromDate}
+                onChange={(e) => setFromDate(e.target.value)}
+                className="h-7 rounded-lg border border-white/15 bg-white/10 px-2 text-[11px] font-medium text-white focus:border-white/40 focus:outline-none"
+              />
+              <span>TO</span>
+              <input
+                type="date"
+                aria-label="To Date"
+                value={toDate}
+                onChange={(e) => setToDate(e.target.value)}
+                className="h-7 rounded-lg border border-white/15 bg-white/10 px-2 text-[11px] font-medium text-white focus:border-white/40 focus:outline-none"
+              />
+            </div>
             <Button
               variant="secondary"
               size="sm"
               leftIcon={<FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />}
               onClick={handleExportExcel}
             >
-              Export Excel
+              Excel
             </Button>
             <Button
               variant="secondary"
@@ -281,11 +142,79 @@ export function AttendanceRegisterTab({
               leftIcon={<FileDown className="h-3.5 w-3.5 text-brand-600" />}
               onClick={handleExportPdf}
             >
-              Export PDF
+              PDF
             </Button>
           </div>
+        }
+      >
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search trainee / ID..."
+            aria-label="Search trainee"
+            className="h-7.5 w-40 rounded-full border border-slate-200 bg-slate-50/80 pl-7 pr-2.5 text-[11px] text-slate-800 placeholder:text-slate-400 focus:border-navy-700 focus:bg-white focus:outline-none"
+          />
         </div>
-      </div>
+
+        <select
+          aria-label="Filter by Plant"
+          value={plantFilter}
+          onChange={(e) => setPlantFilter(e.target.value)}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Plants</option>
+          {PLANTS.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Filter by Department"
+          value={departmentFilter}
+          onChange={(e) => setDepartmentFilter(e.target.value)}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Depts</option>
+          {DEPARTMENTS.map((d) => (
+            <option key={d} value={d}>
+              {d}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Filter by Batch"
+          value={batchFilter}
+          onChange={(e) => setBatchFilter(e.target.value)}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Batches</option>
+          {BATCHES.map((b) => (
+            <option key={b} value={b}>
+              {b}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Filter by Attendance Status"
+          value={statusFilter}
+          onChange={(e) =>
+            setStatusFilter(e.target.value as 'ALL' | AttendanceStatus)
+          }
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Statuses</option>
+          <option value="Present">Present</option>
+          <option value="Absent">Absent</option>
+          <option value="Pending">Pending</option>
+        </select>
+      </FilterPanelCard>
 
       {/* C. Attendance Register Table */}
       <div className="dojo-card overflow-hidden rounded-2xl">

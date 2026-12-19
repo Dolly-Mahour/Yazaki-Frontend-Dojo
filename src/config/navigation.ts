@@ -1,7 +1,6 @@
 import {
   Activity,
   Award,
-  BarChart3,
   BookOpen,
   CalendarClock,
   ClipboardCheck,
@@ -23,12 +22,12 @@ import type { NavItem, PortalConfig, PortalId } from '../types';
 export const PORTALS: Record<PortalId, PortalConfig> = {
   lms: {
     id: 'lms',
-    name: 'Learning Management System',
-    shortName: 'LMS Portal',
-    cardTitle: 'Learning Management System',
+    name: 'Learning Center',
+    shortName: 'Learning Center',
+    cardTitle: 'Learning Center',
     description:
       'Manage trainee registration, training, assessments, employee skills and certifications.',
-    buttonLabel: 'Open LMS',
+    buttonLabel: 'Open Learning Center',
     basePath: '/lms',
     defaultPath: '/lms/overview',
     icon: GraduationCap,
@@ -43,15 +42,15 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
       },
       {
         id: 'lms-attendance',
-        label: 'Trainee Attendance',
+        label: 'Attendance Management',
         path: '/lms/attendance',
         icon: ClipboardList,
         description:
-          'View synced daily trainee attendance registers from external scanning software .',
+          'View and manage daily trainee and employee attendance registers synced from external scanning software.',
       },
       {
         id: 'lms-barcode',
-        label: 'Barcode Management',
+        label: 'Batch and Barcode',
         path: '/lms/barcode',
         icon: QrCode,
         description:
@@ -59,11 +58,55 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
       },
       {
         id: 'lms-foundation-training',
-        label: '3-Day Foundation Training',
+        label: '3-Days Training',
         path: '/lms/foundation-training',
         icon: BookOpen,
         description:
           'Manage initial trainee induction, medical clearance, aptitude and foundation assessments.',
+        children: [
+          {
+            id: 'lms-foundation-day-1',
+            label: 'Day 1 — Aptitude & Medical',
+            path: '/lms/foundation-training/day-1',
+            description:
+              'Aptitude test (25Q remotes), batch color blindness sheet, and doctor health checkup.',
+            children: [
+              {
+                id: 'lms-foundation-day-1-aptitude',
+                label: 'Aptitude Test',
+                path: '/lms/foundation-training/day-1/aptitude-questions',
+                description:
+                  '25-question shuffled aptitude test conducted via classroom remotes.',
+              },
+              {
+                id: 'lms-foundation-day-1-color-blindness',
+                label: 'Color Blindness Sheet',
+                path: '/lms/foundation-training/day-1/color-blindness',
+                description:
+                  'Single Ishihara colour blindness sheet per batch filled by Instructor.',
+              },
+              {
+                id: 'lms-foundation-day-1-health',
+                label: 'Health Sheet',
+                path: '/lms/foundation-training/day-1/health-sheet',
+                description:
+                  'Individual doctor health checkup sheet for each trainee.',
+              },
+            ],
+          },
+          {
+            id: 'lms-foundation-day-2',
+            label: 'Day 2 — Training & Test',
+            path: '/lms/foundation-training/day-2',
+            description: 'Day 2 foundation training modules and assessment.',
+          },
+          {
+            id: 'lms-foundation-day-3',
+            label: 'Day 3 — Final & L0',
+            path: '/lms/foundation-training/day-3',
+            description: 'Day 3 final assessment and L0 progression.',
+          },
+        ],
       },
       {
         id: 'lms-safety-quality-training',
@@ -148,16 +191,16 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
       'Monitor manpower requirements, workforce availability and shift deployment.',
     buttonLabel: 'Open Manpower',
     basePath: '/manpower',
-    defaultPath: '/manpower/dashboard',
+    defaultPath: '/manpower/overview',
     icon: Users,
     navItems: [
       {
-        id: 'manpower-dashboard',
-        label: 'Manpower Dashboard',
-        path: '/manpower/dashboard',
+        id: 'manpower-overview',
+        label: 'Overview',
+        path: '/manpower/overview',
         icon: LayoutDashboard,
         description:
-          'Real-time overview of plant headcount, shift coverage, line readiness, and staffing gaps.',
+          'Real-time manpower trends, absenteeism, weekly attrition, DOJO pipeline, and skill distribution.',
       },
       {
         id: 'manpower-requirements',
@@ -165,39 +208,23 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
         path: '/manpower/requirements',
         icon: ClipboardList,
         description:
-          'Define station-wise headcount plans, skill-grade requirements, and production line staffing targets.',
+          'Define plant, department, line, shift, and skill-level manpower requirement targets.',
       },
       {
-        id: 'manpower-allocation',
-        label: 'Employee Allocation',
-        path: '/manpower/allocation',
-        icon: UserCog,
+        id: 'manpower-dojo-requirements',
+        label: 'DOJO Requirements',
+        path: '/manpower/dojo-requirements',
+        icon: GraduationCap,
         description:
-          'Assign certified operators to production lines and workstations based on validated skill levels.',
+          'Plan and track monthly DOJO L0 trainee intake requirements and targets.',
       },
       {
-        id: 'manpower-shift-deployment',
-        label: 'Shift Deployment',
-        path: '/manpower/shift-deployment',
-        icon: CalendarClock,
+        id: 'manpower-ctq-monitoring',
+        label: 'CTQ Monitoring',
+        path: '/manpower/ctq-monitoring',
+        icon: Activity,
         description:
-          'Coordinate shift rosters, line balancing, relief operator coverage, and daily deployment sheets.',
-      },
-      {
-        id: 'manpower-workforce',
-        label: 'Workforce Availability',
-        path: '/manpower/workforce',
-        icon: UserCheck,
-        description:
-          'Monitor daily operator availability, absenteeism impact, and standby buffer workforce pools.',
-      },
-      {
-        id: 'manpower-reports',
-        label: 'Reports & Analytics',
-        path: '/manpower/reports',
-        icon: BarChart3,
-        description:
-          'Analyze manpower utilization, shift fulfillment rates, and historical workforce deployment trends.',
+          'Monitor daily CTQ operator presence, absenteeism, and attrition across critical stations.',
       },
     ],
   },
@@ -266,8 +293,8 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
 };
 
 export const PORTAL_LIST: PortalConfig[] = [
-  PORTALS.lms,
   PORTALS.manpower,
+  PORTALS.lms,
   PORTALS.defects,
 ];
 

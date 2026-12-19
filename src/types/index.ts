@@ -19,12 +19,21 @@ export interface AuthSession {
   loggedInAt: string;
 }
 
+export interface NavSubItem {
+  id: string;
+  label: string;
+  path: string;
+  description?: string;
+  children?: NavSubItem[];
+}
+
 export interface NavItem {
   id: string;
   label: string;
   path: string;
   icon: LucideIcon;
   description: string;
+  children?: NavSubItem[];
 }
 
 export interface PortalConfig {
