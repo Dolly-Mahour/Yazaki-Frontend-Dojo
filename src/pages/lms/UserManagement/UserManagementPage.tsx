@@ -14,7 +14,6 @@ import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { Button } from '../../../components/ui/Button';
-import { DashboardKpiTile } from '../../../components/ui/DashboardKpiTile';
 import { FilterPanelCard } from '../../../components/ui/FilterPanelCard';
 import { cn } from '../../../utils/cn';
 import { INITIAL_HIERARCHY_DATA } from '../RegionalHierarchy/mockData';
@@ -138,16 +137,6 @@ export function UserManagementPage() {
     sortDir,
   ]);
 
-  const summary = useMemo(() => {
-    const total = processedUsers.length;
-    const active = processedUsers.filter((u) => u.status === 'Active').length;
-    const inactive = processedUsers.filter(
-      (u) => u.status === 'Inactive'
-    ).length;
-    const pending = processedUsers.filter((u) => u.status === 'Pending').length;
-    return { total, active, inactive, pending };
-  }, [processedUsers]);
-
   const totalPages = Math.max(1, Math.ceil(processedUsers.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
   const startIdx = (safePage - 1) * pageSize;
@@ -246,19 +235,19 @@ export function UserManagementPage() {
       prev.map((u) =>
         u.id === payload.id
           ? {
-              ...u,
-              fullName: payload.fullName,
-              email: payload.email,
-              username: payload.username,
-              mobileNumber: payload.mobileNumber,
-              employeeId: payload.employeeId,
-              role: payload.role,
-              regionalUnitId: payload.regionalUnitId,
-              plantId: payload.plantId,
-              departmentId: payload.departmentId,
-              subDepartmentId: payload.subDepartmentId,
-              status: payload.status,
-            }
+            ...u,
+            fullName: payload.fullName,
+            email: payload.email,
+            username: payload.username,
+            mobileNumber: payload.mobileNumber,
+            employeeId: payload.employeeId,
+            role: payload.role,
+            regionalUnitId: payload.regionalUnitId,
+            plantId: payload.plantId,
+            departmentId: payload.departmentId,
+            subDepartmentId: payload.subDepartmentId,
+            status: payload.status,
+          }
           : u
       )
     );
@@ -283,7 +272,7 @@ export function UserManagementPage() {
       {/* 2. Page Header */}
       <PageHeader
         title="User Management"
-        description="Manage system users, roles and organizational access."
+        // description="Manage system users, roles and organizational access."
         showBreadcrumbs
         breadcrumbs={[
           { label: 'LMS', path: '/lms/overview' },
@@ -319,144 +308,120 @@ export function UserManagementPage() {
 
       {/* Unified Filter Panel Card (Above KPIs so KPIs update dynamically) */}
       <FilterPanelCard title="User Management">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setCurrentPage(1);
-              }}
-              placeholder="Search name, email, Emp ID..."
-              aria-label="Search users"
-              className="h-7.5 w-48 rounded-full border border-slate-200 bg-slate-50/80 pl-7 pr-2.5 text-[11px] text-slate-800 placeholder:text-slate-400 focus:border-navy-700 focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          <select
-            aria-label="Filter by Role"
-            value={roleFilter}
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={searchQuery}
             onChange={(e) => {
-              setRoleFilter(e.target.value as 'ALL' | UserRole);
+              setSearchQuery(e.target.value);
               setCurrentPage(1);
             }}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
-          >
-            <option value="ALL">All Roles</option>
-            {USER_ROLES.map((r) => (
-              <option key={r} value={r}>
-                {r}
-              </option>
-            ))}
-          </select>
+            placeholder="Search name, email, Emp ID..."
+            aria-label="Search users"
+            className="h-7.5 w-48 rounded-full border border-slate-200 bg-slate-50/80 pl-7 pr-2.5 text-[11px] text-slate-800 placeholder:text-slate-400 focus:border-navy-700 focus:bg-white focus:outline-none"
+          />
+        </div>
 
-          <select
-            aria-label="Filter by Regional Unit"
-            value={regionFilter}
-            onChange={(e) => {
-              setRegionFilter(e.target.value);
-              setPlantFilter('ALL');
-              setDepartmentFilter('ALL');
-              setCurrentPage(1);
-            }}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
-          >
-            <option value="ALL">All Regions</option>
-            {regionalUnits.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-              </option>
-            ))}
-          </select>
+        <select
+          aria-label="Filter by Role"
+          value={roleFilter}
+          onChange={(e) => {
+            setRoleFilter(e.target.value as 'ALL' | UserRole);
+            setCurrentPage(1);
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Roles</option>
+          {USER_ROLES.map((r) => (
+            <option key={r} value={r}>
+              {r}
+            </option>
+          ))}
+        </select>
 
-          <select
-            aria-label="Filter by Plant"
-            value={plantFilter}
-            onChange={(e) => {
-              setPlantFilter(e.target.value);
-              setDepartmentFilter('ALL');
-              setCurrentPage(1);
-            }}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
-          >
-            <option value="ALL">All Plants</option>
-            {plantFilterOptions.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
+        <select
+          aria-label="Filter by Regional Unit"
+          value={regionFilter}
+          onChange={(e) => {
+            setRegionFilter(e.target.value);
+            setPlantFilter('ALL');
+            setDepartmentFilter('ALL');
+            setCurrentPage(1);
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Regions</option>
+          {regionalUnits.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.name}
+            </option>
+          ))}
+        </select>
 
-          <select
-            aria-label="Filter by Department"
-            value={departmentFilter}
-            onChange={(e) => {
-              setDepartmentFilter(e.target.value);
-              setCurrentPage(1);
-            }}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
-          >
-            <option value="ALL">All Departments</option>
-            {departmentFilterOptions.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
+        <select
+          aria-label="Filter by Plant"
+          value={plantFilter}
+          onChange={(e) => {
+            setPlantFilter(e.target.value);
+            setDepartmentFilter('ALL');
+            setCurrentPage(1);
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Plants</option>
+          {plantFilterOptions.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
 
-          <select
-            aria-label="Filter by Status"
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value as 'ALL' | UserAccountStatus);
-              setCurrentPage(1);
-            }}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
-          >
-            <option value="ALL">All Status</option>
-            <option value="Active">Active</option>
-            <option value="Inactive">Inactive</option>
-            <option value="Pending">Pending</option>
-          </select>
+        <select
+          aria-label="Filter by Department"
+          value={departmentFilter}
+          onChange={(e) => {
+            setDepartmentFilter(e.target.value);
+            setCurrentPage(1);
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Departments</option>
+          {departmentFilterOptions.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name}
+            </option>
+          ))}
+        </select>
 
-          <button
-            type="button"
-            onClick={handleResetFilters}
-            title="Reset Filters"
-            aria-label="Reset Filters"
-            className="inline-flex h-7.5 cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-navy-900"
-          >
-            <RotateCcw className="h-3 w-3" />
-            Clear
-          </button>
+        <select
+          aria-label="Filter by Status"
+          value={statusFilter}
+          onChange={(e) => {
+            setStatusFilter(e.target.value as 'ALL' | UserAccountStatus);
+            setCurrentPage(1);
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Status</option>
+          <option value="Active">Active</option>
+          <option value="Inactive">Inactive</option>
+          <option value="Pending">Pending</option>
+        </select>
+
+        <button
+          type="button"
+          onClick={handleResetFilters}
+          title="Reset Filters"
+          aria-label="Reset Filters"
+          className="inline-flex h-7.5 cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-navy-900"
+        >
+          <RotateCcw className="h-3 w-3" />
+          Clear
+        </button>
       </FilterPanelCard>
 
-      {/* 3. Four Compact KPI Tiles */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <DashboardKpiTile
-          label="Total Users"
-          value={summary.total}
-          tone="slate"
-        />
-        <DashboardKpiTile
-          label="Active Users"
-          value={summary.active}
-          tone="indigo"
-        />
-        <DashboardKpiTile
-          label="Inactive Users"
-          value={summary.inactive}
-          tone="navy"
-        />
-        <DashboardKpiTile
-          label="Pending Activation"
-          value={summary.pending}
-          tone="crimson"
-        />
-      </div>
-
-      {/* 4. User List Table */}
+      {/* 3. User List Table */}
       <div className="dojo-card overflow-hidden rounded-2xl">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1060px] border-collapse text-left text-xs">

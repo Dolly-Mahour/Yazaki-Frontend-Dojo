@@ -14,7 +14,6 @@ import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { Button } from '../../../components/ui/Button';
-import { DashboardKpiTile } from '../../../components/ui/DashboardKpiTile';
 import { FilterPanelCard } from '../../../components/ui/FilterPanelCard';
 import { cn } from '../../../utils/cn';
 import { INITIAL_HIERARCHY_DATA } from '../RegionalHierarchy/mockData';
@@ -124,53 +123,6 @@ export function InstructorAssignmentPage() {
     stageFilter,
     batchFilter,
     statusFilter,
-  ]);
-
-  // 5 KPI Cards (dynamically reacts to active filters)
-  const kpis = useMemo(() => {
-    const matchingInstructors = instructors.filter((i) => {
-      if (regionFilter !== 'ALL' && i.regionalUnitId !== regionFilter)
-        return false;
-      if (plantFilter !== 'ALL' && i.plantId !== plantFilter) return false;
-      if (deptFilter !== 'ALL' && i.departmentId !== deptFilter) return false;
-      if (gradeFilter !== 'ALL' && i.grade !== gradeFilter) return false;
-      return true;
-    });
-    const total = matchingInstructors.length;
-    const grade1 = matchingInstructors.filter(
-      (i) => i.grade === 'Grade 1'
-    ).length;
-    const grade2 = matchingInstructors.filter(
-      (i) => i.grade === 'Grade 2'
-    ).length;
-    const activeAssignments = filteredAssignments.filter(
-      (a) => a.status === 'Active'
-    );
-    const assignedBatchSet = new Set(activeAssignments.map((a) => a.batchCode));
-    const matchingBatches = batches.filter((b) => {
-      if (plantFilter !== 'ALL' && b.plantId !== plantFilter) return false;
-      if (deptFilter !== 'ALL' && b.departmentId !== deptFilter) return false;
-      return true;
-    });
-    const unassignedBatches = matchingBatches.filter(
-      (b) => !assignedBatchSet.has(b.batchCode)
-    ).length;
-
-    return {
-      total,
-      grade1,
-      grade2,
-      activeCount: activeAssignments.length,
-      unassignedBatches,
-    };
-  }, [
-    instructors,
-    filteredAssignments,
-    batches,
-    regionFilter,
-    plantFilter,
-    deptFilter,
-    gradeFilter,
   ]);
 
   const hasFilters =
@@ -341,35 +293,6 @@ export function InstructorAssignmentPage() {
             </button>
           )}
       </FilterPanelCard>
-
-      {/* 5 Compact KPI Tiles */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
-        <DashboardKpiTile
-          label="Total Instructors"
-          value={kpis.total}
-          tone="slate"
-        />
-        <DashboardKpiTile
-          label="Grade 1 Instructors"
-          value={kpis.grade1}
-          tone="indigo"
-        />
-        <DashboardKpiTile
-          label="Grade 2 Instructors"
-          value={kpis.grade2}
-          tone="blue"
-        />
-        <DashboardKpiTile
-          label="Active Assignments"
-          value={kpis.activeCount}
-          tone="navy"
-        />
-        <DashboardKpiTile
-          label="Unassigned Batches"
-          value={kpis.unassignedBatches}
-          tone="crimson"
-        />
-      </div>
 
       {/* Active Instructor Assignments */}
       <section className="dojo-card overflow-hidden rounded-2xl">

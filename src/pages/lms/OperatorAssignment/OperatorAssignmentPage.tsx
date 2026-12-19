@@ -16,7 +16,6 @@ import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { Button } from '../../../components/ui/Button';
-import { DashboardKpiTile } from '../../../components/ui/DashboardKpiTile';
 import { FilterPanelCard } from '../../../components/ui/FilterPanelCard';
 import { cn } from '../../../utils/cn';
 import { INITIAL_HIERARCHY_DATA } from '../RegionalHierarchy/mockData';
@@ -170,26 +169,6 @@ export function OperatorAssignmentPage() {
     statusFilter,
     skillFilter,
   ]);
-
-  // 5 Focused KPI Cards (dynamically computed from filteredOperators)
-  const kpis = useMemo(() => {
-    const activeOperators = filteredOperators.filter(
-      (o) => o.employmentStatus !== 'Inactive'
-    ).length;
-    const assigned = filteredOperators.filter(
-      (o) => o.assignmentStatus === 'Assigned'
-    ).length;
-    const unassigned = filteredOperators.filter(
-      (o) => o.assignmentStatus === 'Unassigned'
-    ).length;
-    const pending = filteredOperators.filter(
-      (o) => o.assignmentStatus === 'Pending Deployment'
-    ).length;
-    const training = filteredOperators.filter(
-      (o) => o.assignmentStatus === 'Under Training'
-    ).length;
-    return { activeOperators, assigned, unassigned, pending, training };
-  }, [filteredOperators]);
 
   const hasFilters =
     searchQuery !== '' ||
@@ -496,35 +475,6 @@ export function OperatorAssignmentPage() {
             </button>
           )}
       </FilterPanelCard>
-
-      {/* 5 Compact KPI Tiles */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
-        <DashboardKpiTile
-          label="Total Active Operators"
-          value={kpis.activeOperators}
-          tone="slate"
-        />
-        <DashboardKpiTile
-          label="Assigned Operators"
-          value={kpis.assigned}
-          tone="indigo"
-        />
-        <DashboardKpiTile
-          label="Unassigned Operators"
-          value={kpis.unassigned}
-          tone="navy"
-        />
-        <DashboardKpiTile
-          label="Pending Deployment"
-          value={kpis.pending}
-          tone="crimson"
-        />
-        <DashboardKpiTile
-          label="Operators Under Training"
-          value={kpis.training}
-          tone="blue"
-        />
-      </div>
 
       {/* Main 13-Column Operator Deployment Table */}
       <div className="dojo-card overflow-hidden rounded-2xl">

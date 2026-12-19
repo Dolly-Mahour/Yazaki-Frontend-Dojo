@@ -19,7 +19,6 @@ import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { Button } from '../../../components/ui/Button';
-import { DashboardKpiTile } from '../../../components/ui/DashboardKpiTile';
 import { FilterPanelCard } from '../../../components/ui/FilterPanelCard';
 import { cn } from '../../../utils/cn';
 import { INITIAL_HIERARCHY_DATA } from '../RegionalHierarchy/mockData';
@@ -179,19 +178,6 @@ export function EmployeeManagementPage() {
     lookups,
   ]);
 
-  // Top 4 KPI summary counts (dynamically reflects active filters)
-  const summary = useMemo(() => {
-    const total = processedEmployees.length;
-    const active = processedEmployees.filter((e) => e.status === 'Active').length;
-    const underOjt = processedEmployees.filter(
-      (e) => e.status === 'Under OJT'
-    ).length;
-    const onHoldOrInactive = processedEmployees.filter(
-      (e) => e.status === 'On Hold' || e.status === 'Inactive'
-    ).length;
-    return { total, active, underOjt, onHoldOrInactive };
-  }, [processedEmployees]);
-
   const totalPages = Math.max(
     1,
     Math.ceil(processedEmployees.length / pageSize)
@@ -318,7 +304,7 @@ export function EmployeeManagementPage() {
       {/* Page Header */}
       <PageHeader
         title="Employee Management"
-        description="Manage converted employees, linked trainee records, organizational work assignments, skill levels, and status."
+        // description="Manage converted employees, linked trainee records, organizational work assignments, skill levels, and status."
         showBreadcrumbs
         breadcrumbs={[
           { label: 'LMS', path: '/lms/overview' },
@@ -338,162 +324,138 @@ export function EmployeeManagementPage() {
 
       {/* Unified Filter Panel Card (Above KPIs so KPIs update dynamically) */}
       <FilterPanelCard title="Employee Management">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setCurrentPage(1);
-              }}
-              placeholder="Search Name, Emp ID, Trainee ID..."
-              aria-label="Search employees"
-              className="h-7.5 w-48 rounded-full border border-slate-200 bg-slate-50/80 pl-7 pr-2.5 text-[11px] text-slate-800 placeholder:text-slate-400 focus:border-navy-700 focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          <select
-            aria-label="Filter by Regional Unit"
-            value={regionFilter}
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={searchQuery}
             onChange={(e) => {
-              setRegionFilter(e.target.value);
-              setPlantFilter('ALL');
-              setDepartmentFilter('ALL');
+              setSearchQuery(e.target.value);
               setCurrentPage(1);
             }}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
-          >
-            <option value="ALL">All Regions</option>
-            {regionalUnits.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-              </option>
-            ))}
-          </select>
+            placeholder="Search Name, Emp ID, Trainee ID..."
+            aria-label="Search employees"
+            className="h-7.5 w-48 rounded-full border border-slate-200 bg-slate-50/80 pl-7 pr-2.5 text-[11px] text-slate-800 placeholder:text-slate-400 focus:border-navy-700 focus:bg-white focus:outline-none"
+          />
+        </div>
 
-          <select
-            aria-label="Filter by Plant"
-            value={plantFilter}
-            onChange={(e) => {
-              setPlantFilter(e.target.value);
-              setDepartmentFilter('ALL');
-              setCurrentPage(1);
-            }}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
-          >
-            <option value="ALL">All Plants</option>
-            {plantFilterOptions.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
+        <select
+          aria-label="Filter by Regional Unit"
+          value={regionFilter}
+          onChange={(e) => {
+            setRegionFilter(e.target.value);
+            setPlantFilter('ALL');
+            setDepartmentFilter('ALL');
+            setCurrentPage(1);
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Regions</option>
+          {regionalUnits.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.name}
+            </option>
+          ))}
+        </select>
 
-          <select
-            aria-label="Filter by Department"
-            value={departmentFilter}
-            onChange={(e) => {
-              setDepartmentFilter(e.target.value);
-              setCurrentPage(1);
-            }}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
-          >
-            <option value="ALL">All Departments</option>
-            {departmentFilterOptions.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
+        <select
+          aria-label="Filter by Plant"
+          value={plantFilter}
+          onChange={(e) => {
+            setPlantFilter(e.target.value);
+            setDepartmentFilter('ALL');
+            setCurrentPage(1);
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Plants</option>
+          {plantFilterOptions.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
 
-          <select
-            aria-label="Filter by Skill Level"
-            value={skillFilter}
-            onChange={(e) => {
-              setSkillFilter(e.target.value as 'ALL' | SkillLevel);
-              setCurrentPage(1);
-            }}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
-          >
-            <option value="ALL">All Skills</option>
-            {SKILL_LEVELS.map((lvl) => (
-              <option key={lvl} value={lvl}>
-                Skill {lvl}
-              </option>
-            ))}
-          </select>
+        <select
+          aria-label="Filter by Department"
+          value={departmentFilter}
+          onChange={(e) => {
+            setDepartmentFilter(e.target.value);
+            setCurrentPage(1);
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Departments</option>
+          {departmentFilterOptions.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name}
+            </option>
+          ))}
+        </select>
 
-          <select
-            aria-label="Filter by Shift"
-            value={shiftFilter}
-            onChange={(e) => {
-              setShiftFilter(e.target.value as 'ALL' | ShiftCode);
-              setCurrentPage(1);
-            }}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
-          >
-            <option value="ALL">All Shifts</option>
-            {SHIFTS.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
+        <select
+          aria-label="Filter by Skill Level"
+          value={skillFilter}
+          onChange={(e) => {
+            setSkillFilter(e.target.value as 'ALL' | SkillLevel);
+            setCurrentPage(1);
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Skills</option>
+          {SKILL_LEVELS.map((lvl) => (
+            <option key={lvl} value={lvl}>
+              Skill {lvl}
+            </option>
+          ))}
+        </select>
 
-          <select
-            aria-label="Filter by Employee Status"
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value as 'ALL' | EmployeeStatus);
-              setCurrentPage(1);
-            }}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
-          >
-            <option value="ALL">All Statuses</option>
-            {EMPLOYEE_STATUSES.map((st) => (
-              <option key={st} value={st}>
-                {st}
-              </option>
-            ))}
-          </select>
+        <select
+          aria-label="Filter by Shift"
+          value={shiftFilter}
+          onChange={(e) => {
+            setShiftFilter(e.target.value as 'ALL' | ShiftCode);
+            setCurrentPage(1);
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Shifts</option>
+          {SHIFTS.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
 
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              title="Reset filters"
-              className="inline-flex h-7.5 cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-navy-900"
-            >
-              <RotateCcw className="h-3 w-3" />
-              Clear
-            </button>
-          )}
+        <select
+          aria-label="Filter by Employee Status"
+          value={statusFilter}
+          onChange={(e) => {
+            setStatusFilter(e.target.value as 'ALL' | EmployeeStatus);
+            setCurrentPage(1);
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Statuses</option>
+          {EMPLOYEE_STATUSES.map((st) => (
+            <option key={st} value={st}>
+              {st}
+            </option>
+          ))}
+        </select>
+
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={handleResetFilters}
+            title="Reset filters"
+            className="inline-flex h-7.5 cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-navy-900"
+          >
+            <RotateCcw className="h-3 w-3" />
+            Clear
+          </button>
+        )}
       </FilterPanelCard>
-
-      {/* Four Compact KPI Tiles */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <DashboardKpiTile
-          label="Total Employees"
-          value={summary.total}
-          tone="slate"
-        />
-        <DashboardKpiTile
-          label="Active Employees"
-          value={summary.active}
-          tone="indigo"
-        />
-        <DashboardKpiTile
-          label="Employees Under OJT"
-          value={summary.underOjt}
-          tone="blue"
-        />
-        <DashboardKpiTile
-          label="On Hold / Inactive"
-          value={summary.onHoldOrInactive}
-          tone="crimson"
-        />
-      </div>
 
       {/* Employee Data Table */}
       <div className="dojo-card overflow-hidden rounded-2xl">

@@ -833,15 +833,6 @@ export function DayWiseTrainingTab({
                     <th className="px-4 py-3">Plant</th>
                     <th className="px-4 py-3">Department</th>
                     <th className="px-4 py-3 text-center">Trainees</th>
-                    <th className="px-4 py-3 text-center">
-                      Color Blindness (Pass / Pend / Fail)
-                    </th>
-                    <th className="px-4 py-3 text-center">
-                      Health Checkup (Fit / Pend / Unfit)
-                    </th>
-                    <th className="px-4 py-3 text-center">
-                      Aptitude Test (Pass / Pend / Fail)
-                    </th>
                     <th className="px-4 py-3 text-right">Action</th>
                   </tr>
                 </thead>
@@ -877,45 +868,6 @@ export function DayWiseTrainingTab({
                         </td>
                         <td className="px-4 py-3.5 text-center font-bold text-navy-900">
                           {b.total}
-                        </td>
-                        <td className="px-4 py-3.5 text-center">
-                          <span className="font-semibold text-emerald-700">
-                            {b.cvPass}
-                          </span>
-                          <span className="mx-1 text-slate-300">/</span>
-                          <span className="font-semibold text-amber-600">
-                            {b.cvPending}
-                          </span>
-                          <span className="mx-1 text-slate-300">/</span>
-                          <span className="font-semibold text-red-600">
-                            {b.cvFail}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3.5 text-center">
-                          <span className="font-semibold text-emerald-700">
-                            {b.medFit}
-                          </span>
-                          <span className="mx-1 text-slate-300">/</span>
-                          <span className="font-semibold text-amber-600">
-                            {b.medPending}
-                          </span>
-                          <span className="mx-1 text-slate-300">/</span>
-                          <span className="font-semibold text-red-600">
-                            {b.medUnfit}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3.5 text-center">
-                          <span className="font-semibold text-emerald-700">
-                            {b.aptPass}
-                          </span>
-                          <span className="mx-1 text-slate-300">/</span>
-                          <span className="font-semibold text-amber-600">
-                            {b.aptPending}
-                          </span>
-                          <span className="mx-1 text-slate-300">/</span>
-                          <span className="font-semibold text-red-600">
-                            {b.aptFail}
-                          </span>
                         </td>
                         <td
                           className="px-4 py-3.5 text-right"

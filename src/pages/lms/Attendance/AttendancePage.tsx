@@ -232,11 +232,11 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
       {/* 1. Page Header */}
       <PageHeader
         title={isBarcodePage ? 'Batch and Barcode' : 'Attendance Management'}
-        description={
-          isBarcodePage
-            ? 'Upload training batches, generate unique trainee barcodes, and download or print barcode sheets.'
-            : 'View and export daily trainee and employee attendance registers synced from external attendance & barcode scanning software.'
-        }
+        // description={
+        //   isBarcodePage
+        //     ? 'Upload training batches, generate unique trainee barcodes, and download or print barcode sheets.'
+        //     : 'View and export daily trainee and employee attendance registers synced from external attendance & barcode scanning software.'
+        // }
         showBreadcrumbs
         breadcrumbs={[
           { label: 'Learning Center', path: '/lms/overview' },
@@ -424,104 +424,80 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
       {/* Attendance Management: Two Large Tabs (Trainee Attendance & Employee Attendance) */}
       {!isBarcodePage && (
         <div className="space-y-5">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => setActiveAttendanceTab('trainee')}
-              className={cn(
-                'group flex cursor-pointer items-center justify-between gap-4 rounded-2xl border-2 px-6 py-5 text-left transition-all',
-                activeAttendanceTab === 'trainee'
-                  ? 'border-navy-900 bg-navy-900 text-white shadow-md'
-                  : 'border-slate-200 bg-white text-navy-900 hover:border-slate-300 hover:bg-slate-50/70'
-              )}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/90 pb-3">
+            <div
+              role="tablist"
+              aria-label="Attendance registers"
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-200/90 bg-slate-100/80 p-1"
             >
-              <div className="flex items-center gap-4">
-                <div
-                  className={cn(
-                    'flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition-colors',
-                    activeAttendanceTab === 'trainee'
-                      ? 'bg-white/15 text-white'
-                      : 'bg-blue-50 text-blue-700'
-                  )}
-                >
-                  <GraduationCap className="h-6 w-6" />
-                </div>
-                <div>
-                  <p className="text-base font-bold tracking-tight">
-                    Trainee Attendance
-                  </p>
-                  <p
-                    className={cn(
-                      'mt-0.5 text-xs',
-                      activeAttendanceTab === 'trainee'
-                        ? 'text-slate-300'
-                        : 'text-slate-500'
-                    )}
-                  >
-                    DOJO induction & batch trainee daily attendance register
-                  </p>
-                </div>
-              </div>
-              <span
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeAttendanceTab === 'trainee'}
+                onClick={() => setActiveAttendanceTab('trainee')}
                 className={cn(
-                  'rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap',
+                  'inline-flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-all duration-150',
                   activeAttendanceTab === 'trainee'
-                    ? 'bg-white/15 text-white'
-                    : 'bg-slate-100 text-navy-900'
+                    ? 'bg-white text-navy-900 shadow-xs'
+                    : 'text-slate-600 hover:text-navy-900'
                 )}
               >
-                {attendanceRecords.length} Records
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveAttendanceTab('employee')}
-              className={cn(
-                'group flex cursor-pointer items-center justify-between gap-4 rounded-2xl border-2 px-6 py-5 text-left transition-all',
-                activeAttendanceTab === 'employee'
-                  ? 'border-navy-900 bg-navy-900 text-white shadow-md'
-                  : 'border-slate-200 bg-white text-navy-900 hover:border-slate-300 hover:bg-slate-50/70'
-              )}
-            >
-              <div className="flex items-center gap-4">
-                <div
+                <GraduationCap
                   className={cn(
-                    'flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition-colors',
-                    activeAttendanceTab === 'employee'
-                      ? 'bg-white/15 text-white'
-                      : 'bg-emerald-50 text-emerald-700'
+                    'h-4 w-4 shrink-0',
+                    activeAttendanceTab === 'trainee'
+                      ? 'text-brand-600'
+                      : 'text-slate-400'
+                  )}
+                />
+                <span>Trainee Attendance</span>
+                <span
+                  className={cn(
+                    'rounded-full px-2 py-0.5 text-[10.5px] font-bold',
+                    activeAttendanceTab === 'trainee'
+                      ? 'bg-slate-100 text-navy-900'
+                      : 'bg-slate-200/70 text-slate-500'
                   )}
                 >
-                  <Briefcase className="h-6 w-6" />
-                </div>
-                <div>
-                  <p className="text-base font-bold tracking-tight">
-                    Employee Attendance
-                  </p>
-                  <p
-                    className={cn(
-                      'mt-0.5 text-xs',
-                      activeAttendanceTab === 'employee'
-                        ? 'text-slate-300'
-                        : 'text-slate-500'
-                    )}
-                  >
-                    Shop-floor converted employees biometric & CLMS register
-                  </p>
-                </div>
-              </div>
-              <span
+                  {attendanceRecords.length}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeAttendanceTab === 'employee'}
+                onClick={() => setActiveAttendanceTab('employee')}
                 className={cn(
-                  'rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap',
+                  'inline-flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-all duration-150',
                   activeAttendanceTab === 'employee'
-                    ? 'bg-white/15 text-white'
-                    : 'bg-slate-100 text-navy-900'
+                    ? 'bg-white text-navy-900 shadow-xs'
+                    : 'text-slate-600 hover:text-navy-900'
                 )}
               >
-                {employeeAttendanceRecords.length} Records
-              </span>
-            </button>
+                <Briefcase
+                  className={cn(
+                    'h-4 w-4 shrink-0',
+                    activeAttendanceTab === 'employee'
+                      ? 'text-brand-600'
+                      : 'text-slate-400'
+                  )}
+                />
+                <span>Employee Attendance</span>
+                <span
+                  className={cn(
+                    'rounded-full px-2 py-0.5 text-[10.5px] font-bold',
+                    activeAttendanceTab === 'employee'
+                      ? 'bg-slate-100 text-navy-900'
+                      : 'bg-slate-200/70 text-slate-500'
+                  )}
+                >
+                  {employeeAttendanceRecords.length}
+                </span>
+              </button>
+            </div>
+
+
           </div>
 
           {activeAttendanceTab === 'trainee' ? (

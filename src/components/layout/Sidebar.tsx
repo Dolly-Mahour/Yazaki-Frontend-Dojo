@@ -273,9 +273,8 @@ export function Sidebar({
             isCompact ? 'flex flex-col items-center px-2' : 'px-3'
           )}
         >
-          {portal.navItems.map((item, idx) => {
+          {portal.navItems.map((item) => {
             const ItemIcon = item.icon;
-            const showDividerAfter = idx === 2 && portal.navItems.length > 5;
             const hasChildren = Boolean(item.children && item.children.length > 0);
             const isGroupRouteActive = location.pathname.startsWith(item.path);
             const isExpanded = Boolean(expandedGroups[item.id]);
@@ -482,14 +481,6 @@ export function Sidebar({
                   )}
                 </div>
 
-                {showDividerAfter && (
-                  <div
-                    className={cn(
-                      'my-2 border-t border-slate-100',
-                      isCompact ? 'w-8' : 'w-full'
-                    )}
-                  />
-                )}
               </Fragment>
             );
           })}

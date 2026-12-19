@@ -1,9 +1,11 @@
 import {
+  ChevronLeft,
+  ChevronRight,
   Clock,
   FileSpreadsheet,
   Search,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '../../../../components/ui/Button';
 import { FilterPanelCard } from '../../../../components/ui/FilterPanelCard';
@@ -34,6 +36,8 @@ export function EmployeeAttendanceTab({ records }: EmployeeAttendanceTabProps) {
   const [fromDate, setFromDate] = useState('2026-12-12');
   const [toDate, setToDate] = useState('2026-12-15');
   const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const plantOptions = useMemo(
     () => Array.from(new Set(records.map((r) => r.plant))),
@@ -80,6 +84,27 @@ export function EmployeeAttendanceTab({ records }: EmployeeAttendanceTabProps) {
     toDate,
     searchQuery,
   ]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [
+    plantFilter,
+    departmentFilter,
+    shiftFilter,
+    statusFilter,
+    fromDate,
+    toDate,
+    searchQuery,
+    pageSize,
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredRecords.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * pageSize;
+  const paginatedRecords = filteredRecords.slice(
+    startIndex,
+    startIndex + pageSize
+  );
 
   const handleExportCsv = () => {
     if (filteredRecords.length === 0) {
@@ -281,7 +306,7 @@ export function EmployeeAttendanceTab({ records }: EmployeeAttendanceTabProps) {
                   </td>
                 </tr>
               ) : (
-                filteredRecords.map((row) => (
+                paginatedRecords.map((row) => (
                   <tr
                     key={row.id}
                     className="whitespace-nowrap transition-colors hover:bg-slate-50/80"
@@ -336,6 +361,78 @@ export function EmployeeAttendanceTab({ records }: EmployeeAttendanceTabProps) {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination Footer */}
+        {filteredRecords.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/60 px-4 py-3 text-xs">
+            <div className="flex items-center gap-3 text-slate-600">
+              <span>
+                Showing{' '}
+                <strong className="text-navy-900">
+                  {startIndex + 1}–
+                  {Math.min(startIndex + pageSize, filteredRecords.length)}
+                </strong>{' '}
+                of <strong className="text-navy-900">{filteredRecords.length}</strong>{' '}
+                records
+              </span>
+              <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-500">
+                <span>Rows:</span>
+                <select
+                  aria-label="Rows per page"
+                  value={pageSize}
+                  onChange={(e) => setPageSize(Number(e.target.value))}
+                  className="h-7 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-navy-900 focus:border-navy-700 focus:outline-none"
+                >
+                  <option value={5}>5</option>
+                  <option value={10}>10</option>
+                  <option value={25}>25</option>
+                </select>
+              </label>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+                <span>Prev</span>
+              </button>
+
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                (pageNum) => (
+                  <button
+                    key={pageNum}
+                    type="button"
+                    onClick={() => setCurrentPage(pageNum)}
+                    className={cn(
+                      'inline-flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg px-2 text-xs font-semibold transition-colors',
+                      pageNum === safePage
+                        ? 'bg-navy-900 text-white shadow-2xs'
+                        : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                    )}
+                  >
+                    {pageNum}
+                  </button>
+                )
+              )}
+
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() =>
+                  setCurrentPage((p) => Math.min(totalPages, p + 1))
+                }
+                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <span>Next</span>
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

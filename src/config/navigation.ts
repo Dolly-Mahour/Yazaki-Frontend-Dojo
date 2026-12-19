@@ -1,6 +1,6 @@
 import {
   Activity,
-  Award,
+  // Award,
   BookOpen,
   CalendarClock,
   ClipboardCheck,
@@ -57,6 +57,22 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
           'Upload training batches, generate unique trainee barcodes, and print barcode labels.',
       },
       {
+        id: 'lms-users',
+        label: 'User Management',
+        path: '/lms/users',
+        icon: UserCog,
+        description:
+          'Manage system users, roles and organizational access.',
+      },
+      {
+        id: 'lms-employees',
+        label: 'Employee Management',
+        path: '/lms/employees',
+        icon: UserCheck,
+        description:
+          'Manage converted employees, linked trainee records, work assignments, and status.',
+      },
+      {
         id: 'lms-foundation-training',
         label: '3-Days Training',
         path: '/lms/foundation-training',
@@ -108,6 +124,7 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
           },
         ],
       },
+
       {
         id: 'lms-safety-quality-training',
         label: '8-Day Safety & Quality Training',
@@ -125,30 +142,6 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
           'Track 15-day theoretical and practical on-the-job training, daily station evaluations, and L2 progression.',
       },
       {
-        id: 'lms-regional-hierarchy',
-        label: 'Regional Units',
-        path: '/lms/regional-hierarchy',
-        icon: Network,
-        description:
-          'Manage and view the organizational structure of all manufacturing units.',
-      },
-      {
-        id: 'lms-users',
-        label: 'User Management',
-        path: '/lms/users',
-        icon: UserCog,
-        description:
-          'Manage system users, roles and organizational access.',
-      },
-      {
-        id: 'lms-roles-permissions',
-        label: 'Roles & Permissions',
-        path: '/lms/roles-permissions',
-        icon: ShieldCheck,
-        description:
-          'Control system access, role assignments and permissions across the organization.',
-      },
-      {
         id: 'lms-instructor-assignment',
         label: 'Instructor Assignment',
         path: '/lms/instructor-assignment',
@@ -156,22 +149,7 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
         description:
           'Assign qualified instructors to training batches, stages and assessment sessions.',
       },
-      {
-        id: 'lms-employees',
-        label: 'Employee Management',
-        path: '/lms/employees',
-        icon: UserCheck,
-        description:
-          'Manage converted employees, linked trainee records, work assignments, and status.',
-      },
-      {
-        id: 'lms-skill-management',
-        label: 'Skill Management',
-        path: '/lms/skill-management',
-        icon: Award,
-        description:
-          'Track employee competencies, process-wise skill levels, evaluations and skill development.',
-      },
+
       {
         id: 'lms-operator-assignment',
         label: 'Operator Assignment',
@@ -180,6 +158,33 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
         description:
           'Manage employee deployment across plants, departments, lines and workstations.',
       },
+      {
+        id: 'lms-regional-hierarchy',
+        label: 'Regional Units',
+        path: '/lms/regional-hierarchy',
+        icon: Network,
+        description:
+          'Manage and view the organizational structure of all manufacturing units.',
+      },
+
+      {
+        id: 'lms-roles-permissions',
+        label: 'Roles & Permissions',
+        path: '/lms/roles-permissions',
+        icon: ShieldCheck,
+        description:
+          'Control system access, role assignments and permissions across the organization.',
+      },
+
+      // {
+      //   id: 'lms-skill-management',
+      //   label: 'Skill Management',
+      //   path: '/lms/skill-management',
+      //   icon: Award,
+      //   description:
+      //     'Track employee competencies, process-wise skill levels, evaluations and skill development.',
+      // },
+
     ],
   },
   manpower: {
