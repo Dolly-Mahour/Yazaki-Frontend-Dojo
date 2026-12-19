@@ -12,7 +12,6 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { Button } from '../../../components/ui/Button';
-import { DashboardKpiTile } from '../../../components/ui/DashboardKpiTile';
 import { cn } from '../../../utils/cn';
 import { AddUploadBatchModal } from './components/AddUploadBatchModal';
 import { AttendanceRegisterTab } from './components/AttendanceRegisterTab';
@@ -224,16 +223,6 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
         );
       });
   }, [batches, trainees, attendanceRecords, batchSearch]);
-
-  const totalGeneratedBarcodes = useMemo(
-    () => trainees.filter((t) => Boolean(t.barcode)).length,
-    [trainees]
-  );
-
-  const pendingBarcodeCount = useMemo(
-    () => trainees.filter((t) => !t.barcode).length,
-    [trainees]
-  );
 
   // Used only for Sync ACsent / CLMS toast feedback
   void lastSyncedAt;
