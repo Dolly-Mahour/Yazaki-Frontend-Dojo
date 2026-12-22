@@ -17,6 +17,10 @@ export function PortalLayout({ portal }: PortalLayoutProps) {
   const [commandOpen, setCommandOpen] = useState(false);
   const location = useLocation();
 
+  const isCompactDashboard =
+    location.pathname === '/manpower/overview' ||
+    location.pathname === '/manpower/ctq-monitoring';
+
   const activeNav = findNavItemByPath(portal.id, location.pathname);
 
   const breadcrumbs: BreadcrumbItem[] = [
@@ -56,20 +60,32 @@ export function PortalLayout({ portal }: PortalLayoutProps) {
           onOpenCommandPalette={() => setCommandOpen(true)}
         />
 
-        <main className="flex-1 px-4 py-5 sm:px-6 lg:px-5">
+        <main
+          className={
+            isCompactDashboard
+              ? 'flex flex-1 flex-col px-4 py-3 sm:px-5 lg:px-6'
+              : 'flex flex-1 flex-col px-4 py-5 sm:px-6 lg:px-7 xl:px-8'
+          }
+        >
           <motion.div
             key={location.pathname}
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="mx-auto w-full max-w-[1360px]"
+            className="flex w-full flex-1 flex-col"
           >
             <Outlet />
           </motion.div>
         </main>
 
-        <footer className="px-4 py-4 sm:px-7 lg:px-8">
-          <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+        <footer
+          className={
+            isCompactDashboard
+              ? 'border-t border-slate-200/60 bg-white/40 px-4 py-2 sm:px-5 lg:px-6'
+              : 'border-t border-slate-200/60 bg-white/40 px-4 py-3 sm:px-6 lg:px-7 xl:px-8'
+          }
+        >
+          <div className="flex w-full flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
             <span>
               YAZAKI CORPORATION &nbsp;© {new Date().getFullYear()} &nbsp;•&nbsp;
               Enterprise Operating System (Demo)

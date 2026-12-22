@@ -62,6 +62,7 @@ interface DashboardKpiTileProps {
   subtitle?: string;
   tone?: KpiTone;
   onClick?: () => void;
+  compact?: boolean;
   className?: string;
 }
 
@@ -71,37 +72,36 @@ export function DashboardKpiTile({
   subtitle,
   tone = 'navy',
   onClick,
+  compact = false,
   className,
 }: DashboardKpiTileProps) {
   const styles = TONE_CLASSES[tone];
   const baseClass = cn(
-    'rounded-xl px-3 py-3 text-center shadow-xs transition-all',
+    'rounded-xl text-center shadow-xs transition-all',
+    compact ? 'px-2.5 py-2' : 'px-3 py-3',
     styles.bg,
     onClick &&
       'cursor-pointer hover:-translate-y-0.5 hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-navy-900/30',
     className
   );
 
-  if (onClick) {
-    return (
-      <button type="button" onClick={onClick} className={baseClass}>
-        <p className="text-2xl font-extrabold leading-none">{value}</p>
-        <p className={cn('mt-1.5 text-[10.5px] font-semibold', styles.label)}>
-          {label}
-        </p>
-        {subtitle && (
-          <p className={cn('mt-0.5 truncate text-[10px]', styles.sub)}>
-            {subtitle}
-          </p>
+  const content = (
+    <>
+      <p
+        className={cn(
+          'font-extrabold leading-none',
+          compact ? 'text-xl' : 'text-2xl'
         )}
-      </button>
-    );
-  }
-
-  return (
-    <div className={baseClass}>
-      <p className="text-2xl font-extrabold leading-none">{value}</p>
-      <p className={cn('mt-1.5 text-[10.5px] font-semibold', styles.label)}>
+      >
+        {value}
+      </p>
+      <p
+        className={cn(
+          'font-semibold',
+          compact ? 'mt-1 text-[10px] leading-tight' : 'mt-1.5 text-[10.5px]',
+          styles.label
+        )}
+      >
         {label}
       </p>
       {subtitle && (
@@ -109,6 +109,16 @@ export function DashboardKpiTile({
           {subtitle}
         </p>
       )}
-    </div>
+    </>
   );
+
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} className={baseClass}>
+        {content}
+      </button>
+    );
+  }
+
+  return <div className={baseClass}>{content}</div>;
 }

@@ -163,49 +163,49 @@ const OVERVIEW_KPI_CARDS: Array<{
   tone: KpiTone;
   path: string;
 }> = [
-  {
-    label: 'Total Users',
-    value: 6,
-    sub: '6 registered in User Management',
-    tone: 'slate',
-    path: '/lms/users',
-  },
-  {
-    label: 'Total Employees',
-    value: 16,
-    sub: '16 active workforce',
-    tone: 'indigo',
-    path: '/lms/employees',
-  },
-  {
-    label: 'Total DOJO Trainees',
-    value: 7,
-    sub: '4 certified · 3 in training',
-    tone: 'blue',
-    path: '/lms/attendance',
-  },
-  {
-    label: 'Active Courses',
-    value: 5,
-    sub: 'Created & stored in database',
-    tone: 'navy',
-    path: '/lms/foundation-training',
-  },
-  {
-    label: 'Trainees In Training',
-    value: 3,
-    sub: '3 not certified / under training',
-    tone: 'crimson',
-    path: '/lms/foundation-training',
-  },
-  {
-    label: 'Question Papers',
-    value: 3,
-    sub: '4 certified · 5 total courses',
-    tone: 'emerald',
-    path: '/lms/foundation-training/day-wise',
-  },
-];
+    {
+      label: 'Total Users',
+      value: 6,
+      sub: '6 registered in User Management',
+      tone: 'slate',
+      path: '/lms/users',
+    },
+    {
+      label: 'Total Employees',
+      value: 16,
+      sub: '16 active workforce',
+      tone: 'indigo',
+      path: '/lms/employees',
+    },
+    {
+      label: 'Total DOJO Trainees',
+      value: 7,
+      sub: '4 certified · 3 in training',
+      tone: 'blue',
+      path: '/lms/attendance',
+    },
+    {
+      label: 'Active Courses',
+      value: 5,
+      sub: 'Created & stored in database',
+      tone: 'navy',
+      path: '/lms/foundation-training',
+    },
+    {
+      label: 'Trainees In Training',
+      value: 3,
+      sub: '3 not certified / under training',
+      tone: 'crimson',
+      path: '/lms/foundation-training',
+    },
+    {
+      label: 'Question Papers',
+      value: 3,
+      sub: '4 certified · 5 total courses',
+      tone: 'emerald',
+      path: '/lms/foundation-training/day-wise',
+    },
+  ];
 
 export function OverviewPage() {
   const navigate = useNavigate();
@@ -283,17 +283,9 @@ export function OverviewPage() {
             <h2 className="text-sm font-bold text-navy-900">
               Attendance Summary
             </h2>
-            <p className="text-xs text-slate-500">
-              Live DOJO trainee &amp; plant employee presence
-            </p>
+
           </div>
-          <button
-            type="button"
-            onClick={() => navigate('/lms/attendance')}
-            className="cursor-pointer text-xs font-semibold text-brand-600 hover:underline"
-          >
-            Open Trainees Attendance
-          </button>
+
         </div>
 
         <div className="mt-4 grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
@@ -398,9 +390,7 @@ export function OverviewPage() {
             <h2 className="text-sm font-bold text-navy-900">
               Recent Training Batches
             </h2>
-            <p className="text-xs text-slate-500">
-              Latest uploaded and active DOJO training batches
-            </p>
+
           </div>
           <Button
             variant="secondary"

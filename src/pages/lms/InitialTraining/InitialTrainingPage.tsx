@@ -10,7 +10,7 @@ import {
   Search,
 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { FilterPanelCard } from '../../../components/ui/FilterPanelCard';
@@ -27,7 +27,6 @@ import {
   DEPARTMENTS,
   INITIAL_BATCHES,
   INITIAL_DAY1_QUESTION_PAPERS,
-  INITIAL_REMOTE_PAIRINGS,
   INITIAL_TEST_CONFIGS,
   INITIAL_TEST_RESULTS,
   INITIAL_TRAINEES,
@@ -64,7 +63,7 @@ const MAIN_TABS: Array<{
     {
       id: 'day-wise',
       label: 'Day-wise Training',
-      path: '/lms/foundation-training/day-1',
+      path: '/lms/foundation-training/day-1/aptitude-questions',
       description:
         'Step-by-step Day 1, Day 2, and Day 3 training activities, sheets, and assessments.',
       icon: CalendarClock,
@@ -153,10 +152,10 @@ export function InitialTrainingPage() {
     [navigate]
   );
 
-  // Sub-tab inside Day 1 Aptitude Test page (Conduct Live Test, Remote Connection, Question Edit)
+  // Sub-tab inside Day 1 Aptitude Test page (Remote Connection, Conduct Live Test, Question Edit)
   const [aptitudeSubTab, setAptitudeSubTab] = useState<
-    'live' | 'pairing' | 'questions'
-  >('live');
+    'pairing' | 'live' | 'questions'
+  >('pairing');
 
   const navigateToTab = useCallback(
     (tabId: InitialTrainingTabId) => {
@@ -169,13 +168,12 @@ export function InitialTrainingPage() {
   // Shared frontend state across all 4 tabs
   const [batches, setBatches] = useState<TrainingBatch[]>(INITIAL_BATCHES);
   const [trainees, setTrainees] = useState<InitialTrainee[]>(INITIAL_TRAINEES);
-  const [testConfigs, setTestConfigs] =
-    useState<TestConfigItem[]>(INITIAL_TEST_CONFIGS);
+  const [testConfigs] = useState<TestConfigItem[]>(INITIAL_TEST_CONFIGS);
   const [questionPapers, setQuestionPapers] = useState<QuestionPaperRecord[]>(
     INITIAL_DAY1_QUESTION_PAPERS
   );
   const [remotePairings, setRemotePairings] = useState<RemotePairingRecord[]>(
-    INITIAL_REMOTE_PAIRINGS
+    []
   );
   const [results, setResults] =
     useState<TestResultRecord[]>(INITIAL_TEST_RESULTS);
@@ -260,15 +258,6 @@ export function InitialTrainingPage() {
     (traineeId: string, updater: (t: InitialTrainee) => InitialTrainee) => {
       setTrainees((prev) =>
         prev.map((t) => (t.traineeId === traineeId ? updater(t) : t))
-      );
-    },
-    []
-  );
-
-  const handleUpdateTestConfig = useCallback(
-    (id: string, updater: (c: TestConfigItem) => TestConfigItem) => {
-      setTestConfigs((prev) =>
-        prev.map((c) => (c.id === id ? updater(c) : c))
       );
     },
     []
@@ -493,7 +482,7 @@ export function InitialTrainingPage() {
           ? [
               { label: 'LMS', path: '/lms/overview' },
               { label: '3-Days Training', path: '/lms/foundation-training' },
-              { label: 'Day 1', path: '/lms/foundation-training/day-1' },
+              { label: 'Day 1' },
               { label: day1SubPageMeta[activeDay1Step].breadcrumb },
             ]
           : [
@@ -654,22 +643,6 @@ export function InitialTrainingPage() {
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={aptitudeSubTab === 'live'}
-                  onClick={() => setAptitudeSubTab('live')}
-                  className={cn(
-                    'inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-all duration-150 sm:flex-initial sm:text-[13px]',
-                    aptitudeSubTab === 'live'
-                      ? 'bg-gradient-to-r from-[#344052] via-[#151d28] to-[#020408] text-white shadow-[0_6px_14px_-4px_rgba(2,4,8,0.4)]'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-navy-900'
-                  )}
-                >
-                  <Play className="h-4 w-4 shrink-0" />
-                  <span>Conduct Aptitude Test (25Q)</span>
-                </button>
-
-                <button
-                  type="button"
-                  role="tab"
                   aria-selected={aptitudeSubTab === 'pairing'}
                   onClick={() => setAptitudeSubTab('pairing')}
                   className={cn(
@@ -681,6 +654,22 @@ export function InitialTrainingPage() {
                 >
                   <Radio className="h-4 w-4 shrink-0" />
                   <span>Remote Connection</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={aptitudeSubTab === 'live'}
+                  onClick={() => setAptitudeSubTab('live')}
+                  className={cn(
+                    'inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-all duration-150 sm:flex-initial sm:text-[13px]',
+                    aptitudeSubTab === 'live'
+                      ? 'bg-gradient-to-r from-[#344052] via-[#151d28] to-[#020408] text-white shadow-[0_6px_14px_-4px_rgba(2,4,8,0.4)]'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-navy-900'
+                  )}
+                >
+                  <Play className="h-4 w-4 shrink-0" />
+                  <span>Conduct Aptitude Test (25Q)</span>
                 </button>
 
                 <button
@@ -728,7 +717,13 @@ export function InitialTrainingPage() {
                   initialBatchId={focusedBatchId}
                   initialDay={1}
                   initialSubSection={aptitudeSubTab}
-                  onUpdateTestConfig={handleUpdateTestConfig}
+                  hideSubSectionTabs
+                  onSelectBatchId={setFocusedBatchId}
+                  onNavigateToLiveTest={(batchId) => {
+                    setFocusedBatchId(batchId);
+                    setAptitudeSubTab('live');
+                  }}
+                  onNavigateToPairing={() => setAptitudeSubTab('pairing')}
                   onUpdateRemotePairings={setRemotePairings}
                   onCompleteLiveTest={handleCompleteLiveTest}
                 />
@@ -764,26 +759,34 @@ export function InitialTrainingPage() {
           )}
 
         {activeTab === 'day-wise' &&
-          !(activeDayFromRoute === 1 && isDay1SubPage) && (
-            <DayWiseTrainingTab
-              activeDay={activeDayFromRoute}
-              day1Mode="batches"
-              onSelectDay1Step={handleSelectDay1Step}
-              trainees={trainees}
-              testConfigs={testConfigs}
-              questionPapers={questionPapers}
-              onUpdateQuestionPaper={handleUpdateQuestionPaper}
-              selectedBatchId={focusedBatchId}
-              onSelectBatchId={setFocusedBatchId}
-              batchIds={batchIds}
-              onLaunchLiveTest={(day, batchId) => {
-                setFocusedBatchId(batchId);
-                setFocusedTestDay(day);
-                navigateToTab('test-management');
-              }}
-              onJumpToResults={() => navigateToTab('results-approval')}
+          activeDayFromRoute === 1 &&
+          !isDay1SubPage && (
+            <Navigate
+              to="/lms/foundation-training/day-1/aptitude-questions"
+              replace
             />
           )}
+
+        {activeTab === 'day-wise' && activeDayFromRoute !== 1 && (
+          <DayWiseTrainingTab
+            activeDay={activeDayFromRoute}
+            day1Mode="batches"
+            onSelectDay1Step={handleSelectDay1Step}
+            trainees={trainees}
+            testConfigs={testConfigs}
+            questionPapers={questionPapers}
+            onUpdateQuestionPaper={handleUpdateQuestionPaper}
+            selectedBatchId={focusedBatchId}
+            onSelectBatchId={setFocusedBatchId}
+            batchIds={batchIds}
+            onLaunchLiveTest={(day, batchId) => {
+              setFocusedBatchId(batchId);
+              setFocusedTestDay(day);
+              navigateToTab('test-management');
+            }}
+            onJumpToResults={() => navigateToTab('results-approval')}
+          />
+        )}
 
         {activeTab === 'test-management' && (
           <TestManagementTab
@@ -794,7 +797,6 @@ export function InitialTrainingPage() {
             batchIds={batchIds}
             initialBatchId={focusedBatchId}
             initialDay={focusedTestDay}
-            onUpdateTestConfig={handleUpdateTestConfig}
             onUpdateRemotePairings={setRemotePairings}
             onCompleteLiveTest={handleCompleteLiveTest}
           />

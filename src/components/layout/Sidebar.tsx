@@ -286,12 +286,21 @@ export function Sidebar({
                     <NavLink
                       to={item.path}
                       end={!hasChildren}
-                      onClick={() => {
-                        if (hasChildren) {
-                          setExpandedGroups((prev) => ({
-                            ...prev,
-                            [item.id]: true,
-                          }));
+                      onClick={(e) => {
+                        if (hasChildren && !isCompact) {
+                          if (isExpanded) {
+                            e.preventDefault();
+                            toggleGroup(item.id);
+                          } else {
+                            setExpandedGroups((prev) => ({
+                              ...prev,
+                              [item.id]: true,
+                            }));
+                            if (isGroupRouteActive) {
+                              e.preventDefault();
+                            }
+                          }
+                          return;
                         }
                         onCloseMobile();
                       }}
@@ -327,19 +336,11 @@ export function Sidebar({
                               )}
                             </div>
                             {!isCompact && hasChildren ? (
-                              <button
-                                type="button"
-                                aria-label={`Toggle ${item.label} sub-menu`}
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  toggleGroup(item.id);
-                                }}
+                              <span
+                                aria-hidden="true"
                                 className={cn(
-                                  'flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors',
-                                  active
-                                    ? 'text-white/85 hover:bg-white/15'
-                                    : 'text-slate-400 hover:bg-slate-200/70 hover:text-navy-900'
+                                  'flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-colors',
+                                  active ? 'text-white/85' : 'text-slate-400'
                                 )}
                               >
                                 {isExpanded ? (
@@ -347,7 +348,7 @@ export function Sidebar({
                                 ) : (
                                   <ChevronRight className="h-3.5 w-3.5" />
                                 )}
-                              </button>
+                              </span>
                             ) : (
                               !isCompact &&
                               active && (
@@ -377,12 +378,11 @@ export function Sidebar({
                             <NavLink
                               to={sub.path}
                               end={!subHasChildren}
-                              onClick={() => {
+                              onClick={(e) => {
                                 if (subHasChildren) {
-                                  setExpandedGroups((prev) => ({
-                                    ...prev,
-                                    [sub.id]: true,
-                                  }));
+                                  e.preventDefault();
+                                  toggleGroup(sub.id);
+                                  return;
                                 }
                                 onCloseMobile();
                               }}
@@ -416,22 +416,16 @@ export function Sidebar({
                                       </span>
                                     </div>
                                     {subHasChildren && (
-                                      <button
-                                        type="button"
-                                        aria-label={`Toggle ${sub.label} sub-pages`}
-                                        onClick={(e) => {
-                                          e.preventDefault();
-                                          e.stopPropagation();
-                                          toggleGroup(sub.id);
-                                        }}
-                                        className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded text-slate-400 hover:bg-slate-200/70 hover:text-navy-900"
+                                      <span
+                                        aria-hidden="true"
+                                        className="flex h-4 w-4 shrink-0 items-center justify-center rounded text-slate-400"
                                       >
                                         {isSubExpanded ? (
                                           <ChevronDown className="h-3 w-3" />
                                         ) : (
                                           <ChevronRight className="h-3 w-3" />
                                         )}
-                                      </button>
+                                      </span>
                                     )}
                                   </>
                                 );

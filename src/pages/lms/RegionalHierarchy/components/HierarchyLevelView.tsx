@@ -15,6 +15,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../../../../components/ui/Button';
 import { cn } from '../../../../utils/cn';
 import { INITIAL_EMPLOYEES } from '../../EmployeeManagement/mockData';
+import { INITIAL_HIERARCHY_DATA } from '../mockData';
 import type { EntityStatus, TreeNodeView } from '../types';
 
 export interface LevelKpiCard {
@@ -87,6 +88,19 @@ export function HierarchyLevelView({
     return INITIAL_EMPLOYEES.filter((emp) => {
       if (node.level === 'process') return emp.processId === node.entityId;
       if (node.level === 'line') return emp.lineId === node.entityId;
+      if (node.level === 'customer') {
+        const customerLineIds = new Set(
+          INITIAL_HIERARCHY_DATA.lines
+            .filter(
+              (l) =>
+                l.customerIds.includes(node.entityId) &&
+                (!node.contextIds.subDepartmentId ||
+                  l.subDepartmentId === node.contextIds.subDepartmentId)
+            )
+            .map((l) => l.id)
+        );
+        return customerLineIds.has(emp.lineId);
+      }
       if (node.level === 'sub-department')
         return emp.subDepartmentId === node.entityId;
       if (node.level === 'department')
@@ -175,10 +189,7 @@ export function HierarchyLevelView({
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {paginatedRows.map((row) => {
                 const BadgeIcon = row.badgeIcon;
-                const canDrill = Boolean(row.drillTo);
-                const leafEmployeesCount = !canDrill
-                  ? getEmployeesForNode(row.node).length
-                  : 0;
+                const nodeEmployeesCount = getEmployeesForNode(row.node).length;
 
                 const handleCardActivate = () => {
                   if (row.drillTo) {
@@ -245,7 +256,7 @@ export function HierarchyLevelView({
                       </div>
                     </div>
 
-                    {/* Card Footer: Child Count Pill + Drill-Down Button */}
+                    {/* Card Footer: Child Count Pill + Employee View + Drill-Down Button */}
                     <div
                       className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3.5"
                       onClick={(e) => e.stopPropagation()}
@@ -255,26 +266,27 @@ export function HierarchyLevelView({
                         <span>{row.badgeText}</span>
                       </span>
 
-                      {row.drillButtonLabel && row.drillTo ? (
-                        <button
-                          type="button"
-                          onClick={() => navigate(row.drillTo!)}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-blue-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-blue-700 transition-colors hover:border-blue-300 hover:bg-blue-50"
-                        >
-                          <span>{row.drillButtonLabel}</span>
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </button>
-                      ) : (
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => setSelectedLeafRow(row)}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-blue-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-blue-700 transition-colors hover:border-blue-300 hover:bg-blue-50"
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-navy-900 transition-colors hover:border-slate-300 hover:bg-slate-100"
                         >
-                          <Users className="h-3.5 w-3.5" />
-                          <span>Employees ({leafEmployeesCount})</span>
-                          <ArrowRight className="h-3.5 w-3.5" />
+                          <Users className="h-3.5 w-3.5 text-brand-600" />
+                          <span>Employees ({nodeEmployeesCount})</span>
                         </button>
-                      )}
+
+                        {row.drillButtonLabel && row.drillTo && (
+                          <button
+                            type="button"
+                            onClick={() => navigate(row.drillTo!)}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-blue-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-blue-700 transition-colors hover:border-blue-300 hover:bg-blue-50"
+                          >
+                            <span>{row.drillButtonLabel}</span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 );

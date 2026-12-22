@@ -10,6 +10,7 @@ import { DefectEntryPage } from '../pages/defects/DefectEntryPage';
 import { DefectRecordsPage } from '../pages/defects/DefectRecordsPage';
 import { DefectReportsPage } from '../pages/defects/DefectReportsPage';
 import { AttendancePage } from '../pages/lms/Attendance/AttendancePage';
+import { BatchEditTraineesPage } from '../pages/lms/Attendance/BatchEditTraineesPage';
 import { BatchTraineesPage } from '../pages/lms/Attendance/BatchTraineesPage';
 import { TraineeDetailPage } from '../pages/lms/Attendance/TraineeDetailPage';
 import { EmployeeManagementPage } from '../pages/lms/EmployeeManagement/EmployeeManagementPage';
@@ -70,6 +71,10 @@ export function AppRoutes() {
           <Route
             path="barcode/batch/:batchCode"
             element={<BatchTraineesPage />}
+          />
+          <Route
+            path="barcode/batch/:batchCode/edit"
+            element={<BatchEditTraineesPage />}
           />
           <Route
             path="initial-training"

@@ -3,23 +3,23 @@ import type { PortalPermissionConfig, RoleConfig } from './types';
 export const PORTAL_PERMISSIONS: PortalPermissionConfig[] = [
   {
     id: 'lms',
-    name: 'LMS Portal',
-    tabLabel: 'LMS Portal',
+    name: 'Learning Center',
+    tabLabel: 'Learning Center',
     description:
-      'DOJO training operations, barcode attendance, initial training, regional units, and user access control',
+      'Trainee onboarding, barcode batches, 3-day / 8-day / 15-day OJT training, assignments, regional units, and access control',
     pages: [
       {
         id: 'lms-overview',
-        name: 'LMS Overview',
+        name: 'Overview',
         route: '/lms/overview',
         description:
-          'Plant-wide DOJO training status, active trainee batches, audits, and compliance KPIs',
+          'Centralized overview of DOJO training operations, active trainee batches, audits, and compliance reports',
         actions: [
           {
             id: 'lms.overview.view',
             label: 'View Overview & Graphs',
             description:
-              'Allow viewing DOJO training overview, batch metrics, and real-time KPI graphs',
+              'Allow viewing DOJO training overview, batch metrics, audits, and real-time compliance KPIs',
             kind: 'view',
           },
           {
@@ -33,112 +33,75 @@ export const PORTAL_PERMISSIONS: PortalPermissionConfig[] = [
       },
       {
         id: 'lms-attendance',
-        name: 'Attendance & Barcode',
+        name: 'Attendance Management',
         route: '/lms/attendance',
         description:
-          'Shift trainee barcode assignments, daily attendance scanning, and presence registers',
+          'View and manage daily trainee and employee attendance registers synced from external scanning software',
         actions: [
           {
             id: 'lms.attendance.view',
-            label: 'View Attendance Logs',
+            label: 'View Attendance Registers',
             description:
-              'Allow viewing trainee shift attendance logs, barcode scans, and check-in times',
+              'Allow viewing daily trainee and employee attendance logs and check-in times',
             kind: 'view',
           },
           {
             id: 'lms.attendance.create',
-            label: 'Mark & Scan Attendance',
+            label: 'Sync & Record Attendance',
             description:
-              'Allow scanning trainee barcodes and recording daily classroom presence',
+              'Allow syncing scanner logs and recording daily classroom or shift presence',
             kind: 'create',
           },
           {
             id: 'lms.attendance.update',
-            label: 'Edit Attendance Records',
+            label: 'Edit Attendance Exceptions',
             description:
-              'Allow correcting missed check-ins and updating shift attendance exceptions',
+              'Allow correcting missed check-ins and updating attendance remarks',
             kind: 'update',
           },
           {
             id: 'lms.attendance.export',
-            label: 'Export Attendance Records',
+            label: 'Export Attendance Logs',
             description:
-              'Allow exporting trainee attendance registers to Excel spreadsheets',
+              'Allow exporting trainee and employee attendance registers to Excel',
             kind: 'export',
           },
         ],
       },
       {
-        id: 'lms-initial-training',
-        name: 'Initial Dojo Training',
-        route: '/lms/initial-training',
+        id: 'lms-barcode',
+        name: 'Batch and Barcode',
+        route: '/lms/barcode',
         description:
-          'Day 1–3 induction training, medical checks, live assessments, and instructor approvals',
+          'Upload training batches, generate unique trainee barcodes, and print barcode labels',
         actions: [
           {
-            id: 'lms.training.view',
-            label: 'View Training Batches',
+            id: 'lms.barcode.view',
+            label: 'View Batches & Barcodes',
             description:
-              'Allow viewing Day 1–3 training schedules, curriculum, and trainee progress',
+              'Allow viewing uploaded trainee batches and assigned trainee barcode details',
             kind: 'view',
           },
           {
-            id: 'lms.training.create',
-            label: 'Create Training Sessions',
+            id: 'lms.barcode.create',
+            label: 'Upload Batches & Generate',
             description:
-              'Allow scheduling new DOJO batches and assigning trainees to modules',
+              'Allow uploading new hiring batches and generating unique trainee barcodes',
             kind: 'create',
           },
           {
-            id: 'lms.training.update',
-            label: 'Conduct Live Assessments',
+            id: 'lms.barcode.update',
+            label: 'Manage Batch Trainees',
             description:
-              'Allow launching projector mode, administering tests, and updating scores',
+              'Allow editing batch metadata and updating trainee barcode assignments',
             kind: 'update',
           },
           {
-            id: 'lms.training.approve',
-            label: 'Approve L0 Certification',
+            id: 'lms.barcode.export',
+            label: 'Print Barcode Labels',
             description:
-              'Allow signing off on completed induction training and L0 promotion',
-            kind: 'approve',
-          },
-        ],
-      },
-      {
-        id: 'lms-regional-hierarchy',
-        name: 'Regional Units',
-        route: '/lms/regional-hierarchy',
-        description:
-          'Organizational hierarchy of regional units, manufacturing plants, departments, and lines',
-        actions: [
-          {
-            id: 'lms.hierarchy.view',
-            label: 'View Regional Hierarchy',
-            description:
-              'Allow browsing regional units, plant structures, and production line trees',
-            kind: 'view',
-          },
-          {
-            id: 'lms.hierarchy.create',
-            label: 'Add Units & Plants',
-            description:
-              'Allow creating new regional units, plants, departments, and stations',
-            kind: 'create',
-          },
-          {
-            id: 'lms.hierarchy.update',
-            label: 'Edit Structure Details',
-            description:
-              'Allow updating plant codes, department leads, and line configurations',
-            kind: 'update',
-          },
-          {
-            id: 'lms.hierarchy.delete',
-            label: 'Remove Hierarchy Nodes',
-            description:
-              'Allow archiving or deleting inactive sub-departments and lines',
-            kind: 'delete',
+              'Allow printing and exporting trainee barcode label sheets for badges',
+            kind: 'export',
           },
         ],
       },
@@ -147,7 +110,7 @@ export const PORTAL_PERMISSIONS: PortalPermissionConfig[] = [
         name: 'User Management',
         route: '/lms/users',
         description:
-          'Enterprise user directory, role assignments, plant scope mapping, and account status',
+          'Manage system users, roles, plant scope mapping, and organizational access',
         actions: [
           {
             id: 'lms.users.view',
@@ -160,14 +123,14 @@ export const PORTAL_PERMISSIONS: PortalPermissionConfig[] = [
             id: 'lms.users.create',
             label: 'Create System Users',
             description:
-              'Allow onboarding new staff accounts and assigning initial role templates',
+              'Allow onboarding new staff accounts and assigning role templates',
             kind: 'create',
           },
           {
             id: 'lms.users.update',
-            label: 'Manage User Access',
+            label: 'Edit Users & Access Scope',
             description:
-              'Allow editing user profiles, organizational scopes, and account status',
+              'Allow editing user profiles, plant/department scopes, and account status',
             kind: 'update',
           },
           {
@@ -180,11 +143,277 @@ export const PORTAL_PERMISSIONS: PortalPermissionConfig[] = [
         ],
       },
       {
+        id: 'lms-employees',
+        name: 'Employee Management',
+        route: '/lms/employees',
+        description:
+          'Manage converted employees, linked trainee records, work assignments, and employment status',
+        actions: [
+          {
+            id: 'lms.employees.view',
+            label: 'View Employee Directory',
+            description:
+              'Allow viewing converted employee profiles, linked trainee history, and skill status',
+            kind: 'view',
+          },
+          {
+            id: 'lms.employees.create',
+            label: 'Convert Trainees',
+            description:
+              'Allow converting qualified DOJO trainees into permanent or contract employees',
+            kind: 'create',
+          },
+          {
+            id: 'lms.employees.update',
+            label: 'Update Employee Profiles',
+            description:
+              'Allow editing employee assignments, shift details, and active status',
+            kind: 'update',
+          },
+          {
+            id: 'lms.employees.export',
+            label: 'Export Employee Records',
+            description:
+              'Allow exporting employee rosters and linked training profiles',
+            kind: 'export',
+          },
+        ],
+      },
+      {
+        id: 'lms-foundation-training',
+        name: '3-Days Training',
+        route: '/lms/foundation-training',
+        description:
+          'Day 1 aptitude test (25Q remotes), color blindness & doctor health sheets, Day 2 modules, and Day 3 final L0 assessment',
+        actions: [
+          {
+            id: 'lms.foundation.view',
+            label: 'View 3-Day Training',
+            description:
+              'Allow viewing Day 1–3 induction batches, schedules, and trainee assessment status',
+            kind: 'view',
+          },
+          {
+            id: 'lms.foundation.aptitude',
+            label: 'Conduct Aptitude & Tests',
+            description:
+              'Allow running Day 1 remote aptitude tests, projector mode, and Day 2–3 assessments',
+            kind: 'create',
+          },
+          {
+            id: 'lms.foundation.colorblind',
+            label: 'Fill Color Blindness Sheet',
+            description:
+              'Allow instructors to record batch Ishihara color blindness results and training logs',
+            kind: 'update',
+          },
+          {
+            id: 'lms.foundation.health',
+            label: 'Fill Doctor Health Sheet',
+            description:
+              'Allow OHC doctors to complete individual medical checkup sheets and Fit/Unfit status',
+            kind: 'update',
+          },
+          {
+            id: 'lms.foundation.approve',
+            label: 'Approve Final & L0',
+            description:
+              'Allow signing off on Day 3 final assessment results and L0 progression',
+            kind: 'approve',
+          },
+        ],
+      },
+      {
+        id: 'lms-safety-quality-training',
+        name: '8-Day Safety & Quality Training',
+        route: '/lms/safety-quality-training',
+        description:
+          'Manage the 8-day safety & quality learning stage, daily assessments, and L1 eligibility',
+        actions: [
+          {
+            id: 'lms.safety.view',
+            label: 'View 8-Day Progress',
+            description:
+              'Allow viewing 8-day safety & quality batches, daily modules, and trainee scores',
+            kind: 'view',
+          },
+          {
+            id: 'lms.safety.create',
+            label: 'Record Daily Assessments',
+            description:
+              'Allow logging daily safety, quality, and classroom evaluation scores',
+            kind: 'create',
+          },
+          {
+            id: 'lms.safety.update',
+            label: 'Update Trainee Status',
+            description:
+              'Allow updating daily module completion, re-tests, and evaluation remarks',
+            kind: 'update',
+          },
+          {
+            id: 'lms.safety.approve',
+            label: 'Approve L1 Eligibility',
+            description:
+              'Allow certifying 8-day completion and approving L1 progression for OJT',
+            kind: 'approve',
+          },
+        ],
+      },
+      {
+        id: 'lms-ojt-training',
+        name: '15 Days OJT Training',
+        route: '/lms/ojt-training',
+        description:
+          'Track 15-day theoretical and practical on-the-job training, daily station evaluations, and L2 progression',
+        actions: [
+          {
+            id: 'lms.ojt.view',
+            label: 'View OJT Trainees',
+            description:
+              'Allow viewing 15-day OJT batches, assigned stations, and daily evaluation progress',
+            kind: 'view',
+          },
+          {
+            id: 'lms.ojt.create',
+            label: 'Log Station Evaluations',
+            description:
+              'Allow recording daily practical station checks and theory assessment scores',
+            kind: 'create',
+          },
+          {
+            id: 'lms.ojt.update',
+            label: 'Update OJT Progress',
+            description:
+              'Allow modifying OJT attendance days, mentor feedback, and appraisal readiness',
+            kind: 'update',
+          },
+          {
+            id: 'lms.ojt.approve',
+            label: 'Approve L2 Progression',
+            description:
+              'Allow signing off on completed 15-day OJT and promoting trainees to L2',
+            kind: 'approve',
+          },
+        ],
+      },
+      {
+        id: 'lms-instructor-assignment',
+        name: 'Instructor Assignment',
+        route: '/lms/instructor-assignment',
+        description:
+          'Assign qualified Grade 1 & Grade 2 instructors to training batches, stages, and assessment sessions',
+        actions: [
+          {
+            id: 'lms.instructors.view',
+            label: 'View Assignments',
+            description:
+              'Allow viewing instructor roster, batch allocations, and capacity utilization',
+            kind: 'view',
+          },
+          {
+            id: 'lms.instructors.create',
+            label: 'Assign Instructors',
+            description:
+              'Allow assigning Grade 1 and Grade 2 instructors to active DOJO batches',
+            kind: 'create',
+          },
+          {
+            id: 'lms.instructors.update',
+            label: 'Update Schedules',
+            description:
+              'Allow reassigning instructors, updating shift schedules, and editing remarks',
+            kind: 'update',
+          },
+          {
+            id: 'lms.instructors.delete',
+            label: 'End Assignments',
+            description:
+              'Allow ending or removing completed or cancelled instructor batch assignments',
+            kind: 'delete',
+          },
+        ],
+      },
+      {
+        id: 'lms-operator-assignment',
+        name: 'Operator Assignment',
+        route: '/lms/operator-assignment',
+        description:
+          'Manage certified employee deployment across plants, departments, lines, and workstations',
+        actions: [
+          {
+            id: 'lms.operators.view',
+            label: 'View Deployments',
+            description:
+              'Allow viewing operator workstation assignments, shift rosters, and skill qualifications',
+            kind: 'view',
+          },
+          {
+            id: 'lms.operators.create',
+            label: 'Assign to Workstations',
+            description:
+              'Allow deploying qualified operators to production lines and processes',
+            kind: 'create',
+          },
+          {
+            id: 'lms.operators.update',
+            label: 'Transfer & Rebalance',
+            description:
+              'Allow updating shift allocations and rebalancing operators across stations',
+            kind: 'update',
+          },
+          {
+            id: 'lms.operators.approve',
+            label: 'Approve Line Transfers',
+            description:
+              'Allow approving cross-line and inter-department operator transfers',
+            kind: 'approve',
+          },
+        ],
+      },
+      {
+        id: 'lms-regional-hierarchy',
+        name: 'Regional Units',
+        route: '/lms/regional-hierarchy',
+        description:
+          'Manage and view the 7-level organizational structure of regions, plants, departments, customers, lines, and processes',
+        actions: [
+          {
+            id: 'lms.hierarchy.view',
+            label: 'View Regional Hierarchy',
+            description:
+              'Allow browsing regional units, plants, departments, customers, lines, and processes',
+            kind: 'view',
+          },
+          {
+            id: 'lms.hierarchy.create',
+            label: 'Add Units & Lines',
+            description:
+              'Allow creating new regional units, plants, departments, lines, and processes',
+            kind: 'create',
+          },
+          {
+            id: 'lms.hierarchy.update',
+            label: 'Edit Structure Details',
+            description:
+              'Allow updating plant codes, department leads, customer mappings, and line configs',
+            kind: 'update',
+          },
+          {
+            id: 'lms.hierarchy.delete',
+            label: 'Remove Hierarchy Nodes',
+            description:
+              'Allow archiving or deleting inactive sub-departments, lines, or processes',
+            kind: 'delete',
+          },
+        ],
+      },
+      {
         id: 'lms-roles-permissions',
         name: 'Roles & Permissions',
         route: '/lms/roles-permissions',
         description:
-          'Role-based access control directory, portal visibility toggles, and granular action policies',
+          'Control system access, role assignments, portal visibility, and granular action policies',
         actions: [
           {
             id: 'lms.rbac.view',
@@ -213,173 +442,141 @@ export const PORTAL_PERMISSIONS: PortalPermissionConfig[] = [
   },
   {
     id: 'manpower',
-    name: 'Manpower Portal',
-    tabLabel: 'Manpower Portal',
+    name: 'Manpower Management',
+    tabLabel: 'Manpower Management',
     description:
-      'Real-time plant headcount, line manpower requirements, operator allocation, and shift deployment',
+      'Real-time manpower trends, staffing requirements, monthly DOJO L0 intake planning, and CTQ station monitoring',
     pages: [
       {
-        id: 'manpower-dashboard',
-        name: 'Manpower Dashboard',
-        route: '/manpower/dashboard',
+        id: 'manpower-overview',
+        name: 'Overview',
+        route: '/manpower/overview',
         description:
-          'Real-time overview of plant headcount, shift coverage, line readiness, and staffing gaps',
+          'Real-time manpower trends, absenteeism, weekly attrition, DOJO pipeline, L1–L4 readiness, and skill distribution',
         actions: [
           {
-            id: 'mp.dashboard.view',
+            id: 'mp.overview.view',
             label: 'View Manpower KPIs',
             description:
-              'Allow viewing real-time headcount, shift fulfillment, and line readiness metrics',
+              'Allow viewing headcount KPIs, L1–L4 availability, absenteeism, attrition, and skill charts',
             kind: 'view',
           },
           {
-            id: 'mp.dashboard.export',
-            label: 'Export Shift Summary',
+            id: 'mp.overview.export',
+            label: 'Export Manpower Summary',
             description:
-              'Allow exporting daily shift coverage and staffing gap summaries',
+              'Allow exporting manpower trends and shift readiness summaries',
             kind: 'export',
           },
         ],
       },
       {
         id: 'manpower-requirements',
-        name: 'Requirements & Capacity',
+        name: 'Manpower Requirements',
         route: '/manpower/requirements',
         description:
-          'Line manpower requirement targets, skill-grade demand, and workstation quotas',
+          'Define plant, department, line, shift, and skill-level (L0–L4) manpower requirement targets',
         actions: [
           {
             id: 'mp.req.view',
             label: 'View Staffing Targets',
             description:
-              'Allow viewing station-wise headcount plans and required skill levels',
+              'Allow viewing plant, line, shift, and skill-level manpower requirement entries',
             kind: 'view',
           },
           {
             id: 'mp.req.create',
-            label: 'Create Requisitions',
+            label: 'Add Requirement Targets',
             description:
-              'Allow raising new manpower requisitions and line quota targets',
+              'Allow creating new monthly manpower requirement targets by hierarchy and skill level',
             kind: 'create',
           },
           {
             id: 'mp.req.update',
-            label: 'Adjust Line Quotas',
+            label: 'Edit Staffing Targets',
             description:
-              'Allow modifying station staffing targets and shift capacity thresholds',
+              'Allow modifying station headcount quotas, shifts, and skill-level targets',
             kind: 'update',
           },
           {
-            id: 'mp.req.approve',
-            label: 'Approve Headcount Plans',
+            id: 'mp.req.delete',
+            label: 'Delete Requirements',
             description:
-              'Allow approving department manpower requisitions for hiring',
-            kind: 'approve',
-          },
-        ],
-      },
-      {
-        id: 'manpower-allocation',
-        name: 'Employee Allocation',
-        route: '/manpower/allocation',
-        description:
-          'Assign certified operators to production lines and workstations based on skill levels',
-        actions: [
-          {
-            id: 'mp.alloc.view',
-            label: 'View Line Allocations',
-            description:
-              'Allow viewing operator workstation assignments and skill match status',
-            kind: 'view',
+              'Allow removing obsolete or duplicate manpower requirement records',
+            kind: 'delete',
           },
           {
-            id: 'mp.alloc.update',
-            label: 'Assign & Rebalance Lines',
+            id: 'mp.req.export',
+            label: 'Export Requirements',
             description:
-              'Allow allocating certified operators and updating workstation rosters',
-            kind: 'update',
-          },
-          {
-            id: 'mp.alloc.approve',
-            label: 'Approve Line Transfers',
-            description:
-              'Allow approving cross-line and inter-department operator transfers',
-            kind: 'approve',
-          },
-        ],
-      },
-      {
-        id: 'manpower-shift-deployment',
-        name: 'Shift Deployment',
-        route: '/manpower/shift-deployment',
-        description:
-          'Shift rosters, line balancing, relief operator coverage, and daily deployment sheets',
-        actions: [
-          {
-            id: 'mp.shift.view',
-            label: 'View Shift Rosters',
-            description:
-              'Allow viewing daily shift deployment schedules and relief pools',
-            kind: 'view',
-          },
-          {
-            id: 'mp.shift.create',
-            label: 'Publish Deployment Sheets',
-            description:
-              'Allow generating and publishing shift deployment sheets for supervisors',
-            kind: 'create',
-          },
-          {
-            id: 'mp.shift.export',
-            label: 'Export Shift Rosters',
-            description:
-              'Allow exporting shift deployment rosters to Excel or PDF',
+              'Allow exporting filtered manpower requirement sheets to Excel',
             kind: 'export',
           },
         ],
       },
       {
-        id: 'manpower-workforce',
-        name: 'Workforce Availability',
-        route: '/manpower/workforce',
+        id: 'manpower-dojo-requirements',
+        name: 'DOJO Requirements',
+        route: '/manpower/dojo-requirements',
         description:
-          'Daily operator availability, absenteeism tracking, and standby buffer pools',
+          'Plan and track monthly DOJO L0 trainee intake requirements and hiring pipeline targets',
         actions: [
           {
-            id: 'mp.workforce.view',
-            label: 'View Availability Pools',
+            id: 'mp.dojo.view',
+            label: 'View DOJO Targets',
             description:
-              'Allow viewing present operators, absenteeism alerts, and buffer headcount',
+              'Allow viewing monthly DOJO L0–L2 trainee intake plans and pipeline summaries',
             kind: 'view',
           },
           {
-            id: 'mp.workforce.update',
-            label: 'Update Buffer Assignments',
+            id: 'mp.dojo.create',
+            label: 'Create DOJO Plans',
             description:
-              'Allow dispatching standby buffer operators to cover shift absences',
+              'Allow adding new monthly DOJO trainee intake requirement entries',
+            kind: 'create',
+          },
+          {
+            id: 'mp.dojo.update',
+            label: 'Update Intake Targets',
+            description:
+              'Allow editing monthly DOJO planned trainee counts and target months',
             kind: 'update',
+          },
+          {
+            id: 'mp.dojo.delete',
+            label: 'Delete DOJO Entries',
+            description:
+              'Allow deleting cancelled or superseded DOJO intake plan entries',
+            kind: 'delete',
           },
         ],
       },
       {
-        id: 'manpower-reports',
-        name: 'Manpower Reports',
-        route: '/manpower/reports',
+        id: 'manpower-ctq-monitoring',
+        name: 'CTQ Monitoring',
+        route: '/manpower/ctq-monitoring',
         description:
-          'Workforce utilization analytics, shift fulfillment rates, and deployment trends',
+          'Monitor daily CTQ operator presence, absenteeism, buffer coverage, and attrition across critical stations',
         actions: [
           {
-            id: 'mp.reports.view',
-            label: 'View Utilization Analytics',
+            id: 'mp.ctq.view',
+            label: 'View CTQ Monitoring',
             description:
-              'Allow viewing historical manpower utilization and fulfillment charts',
+              'Allow viewing daily CTQ station presence, absenteeism alerts, and attrition status',
             kind: 'view',
           },
           {
-            id: 'mp.reports.export',
-            label: 'Export Analytics Reports',
+            id: 'mp.ctq.update',
+            label: 'Update CTQ Coverage',
             description:
-              'Allow downloading monthly manpower KPI and shift compliance reports',
+              'Allow logging CTQ operator substitutions, buffer coverage, and station remarks',
+            kind: 'update',
+          },
+          {
+            id: 'mp.ctq.export',
+            label: 'Export CTQ Report',
+            description:
+              'Allow exporting daily and monthly CTQ station monitoring reports',
             kind: 'export',
           },
         ],
@@ -388,17 +585,17 @@ export const PORTAL_PERMISSIONS: PortalPermissionConfig[] = [
   },
   {
     id: 'defects',
-    name: 'Defect Portal',
-    tabLabel: 'Defect Portal',
+    name: 'Defect Management',
+    tabLabel: 'Defect Management',
     description:
-      'Manufacturing defect logging, Pareto root-cause analysis, CAPA tracking, and quality reports',
+      'Manufacturing defect logging, Pareto root-cause analysis, CAPA tracking, and quality audit reports',
     pages: [
       {
         id: 'defects-dashboard',
         name: 'Defect Dashboard',
         route: '/defects/dashboard',
         description:
-          'Executive summary of manufacturing defect rates, CTQ quality alerts, and line PPM trends',
+          'Executive summary of manufacturing defect rates, critical quality alerts, and line PPM trends',
         actions: [
           {
             id: 'df.dashboard.view',
@@ -444,7 +641,7 @@ export const PORTAL_PERMISSIONS: PortalPermissionConfig[] = [
         name: 'Defect Records',
         route: '/defects/records',
         description:
-          'Browse, filter, and review logged manufacturing defect entries across lines and shifts',
+          'Browse, filter, and review logged manufacturing defect entries across lines, shifts, and operators',
         actions: [
           {
             id: 'df.records.view',
@@ -481,7 +678,7 @@ export const PORTAL_PERMISSIONS: PortalPermissionConfig[] = [
         name: 'Defect Analysis',
         route: '/defects/analysis',
         description:
-          'Pareto distributions, root-cause patterns, and correlation with operator skill levels',
+          'Investigate Pareto distributions, root-cause patterns, and defect correlation with operator skill levels',
         actions: [
           {
             id: 'df.analysis.view',
@@ -500,11 +697,11 @@ export const PORTAL_PERMISSIONS: PortalPermissionConfig[] = [
         ],
       },
       {
-        id: 'defects-capa',
+        id: 'defects-corrective-actions',
         name: 'Corrective Actions',
         route: '/defects/corrective-actions',
         description:
-          'Containment plans, corrective and preventive actions (CAPA), and retraining triggers',
+          'Track containment plans, corrective and preventive actions (CAPA), and retraining triggers',
         actions: [
           {
             id: 'df.capa.view',
@@ -521,6 +718,13 @@ export const PORTAL_PERMISSIONS: PortalPermissionConfig[] = [
             kind: 'create',
           },
           {
+            id: 'df.capa.update',
+            label: 'Update Containment Plans',
+            description:
+              'Allow updating CAPA milestones, owners, and retraining completion notes',
+            kind: 'update',
+          },
+          {
             id: 'df.capa.approve',
             label: 'Verify & Close CAPA',
             description:
@@ -531,10 +735,10 @@ export const PORTAL_PERMISSIONS: PortalPermissionConfig[] = [
       },
       {
         id: 'defects-reports',
-        name: 'Quality Reports',
+        name: 'Reports & Analytics',
         route: '/defects/reports',
         description:
-          'Quality performance reports, defect trend summaries, and CAPA closure metrics',
+          'Export quality performance reports, defect trend summaries, and corrective action closure metrics',
         actions: [
           {
             id: 'df.reports.view',
@@ -575,60 +779,68 @@ export const INITIAL_ROLES: RoleConfig[] = [
     name: 'SUPER ADMIN',
     group: 'staff',
     description:
-      'Complete view and read-only access across all 3 portals and modules with no editing or deleting permissions.',
+      'Enterprise-wide administrative authority across all regions, plants, portals, users, and RBAC policies.',
     userCount: 1,
-    visiblePortals: { lms: true, manpower: true, defects: true },
-    enabledPermissions: [...READ_ONLY_PERMISSION_IDS],
-  },
-  {
-    id: 'role-admin',
-    name: 'ADMIN',
-    group: 'staff',
-    description:
-      'Root access across all 3 portals, regional hierarchies, user management, and security policies.',
-    userCount: 3,
     visiblePortals: { lms: true, manpower: true, defects: true },
     enabledPermissions: [...ALL_PERMISSION_IDS],
   },
   {
-    id: 'role-manager',
-    name: 'MANAGER',
+    id: 'role-plant-admin',
+    name: 'PLANT ADMIN',
     group: 'staff',
     description:
-      'Oversees line quotas, CTQ audits, workforce allocation, and defect analytics across assigned plants.',
-    userCount: 1,
+      'Full operational administration within assigned plant covering users, hierarchy, batches, and reporting.',
+    userCount: 2,
     visiblePortals: { lms: true, manpower: true, defects: true },
     enabledPermissions: [
       'lms.overview.view',
       'lms.overview.export',
       'lms.attendance.view',
+      'lms.attendance.create',
+      'lms.attendance.update',
       'lms.attendance.export',
-      'lms.training.view',
-      'lms.training.approve',
-      'lms.hierarchy.view',
+      'lms.barcode.view',
+      'lms.barcode.create',
+      'lms.barcode.update',
+      'lms.barcode.export',
       'lms.users.view',
-      'mp.dashboard.view',
-      'mp.dashboard.export',
+      'lms.users.create',
+      'lms.users.update',
+      'lms.employees.view',
+      'lms.employees.create',
+      'lms.employees.update',
+      'lms.employees.export',
+      'lms.foundation.view',
+      'lms.safety.view',
+      'lms.ojt.view',
+      'lms.instructors.view',
+      'lms.instructors.create',
+      'lms.instructors.update',
+      'lms.operators.view',
+      'lms.operators.create',
+      'lms.operators.update',
+      'lms.hierarchy.view',
+      'lms.hierarchy.create',
+      'lms.hierarchy.update',
+      'lms.rbac.view',
+      'mp.overview.view',
+      'mp.overview.export',
       'mp.req.view',
       'mp.req.create',
       'mp.req.update',
-      'mp.req.approve',
-      'mp.alloc.view',
-      'mp.alloc.update',
-      'mp.alloc.approve',
-      'mp.shift.view',
-      'mp.shift.create',
-      'mp.shift.export',
-      'mp.workforce.view',
-      'mp.workforce.update',
-      'mp.reports.view',
-      'mp.reports.export',
+      'mp.req.export',
+      'mp.dojo.view',
+      'mp.dojo.create',
+      'mp.dojo.update',
+      'mp.ctq.view',
+      'mp.ctq.update',
+      'mp.ctq.export',
       'df.dashboard.view',
       'df.dashboard.export',
       'df.records.view',
+      'df.records.export',
       'df.analysis.view',
       'df.capa.view',
-      'df.capa.approve',
       'df.reports.view',
       'df.reports.export',
     ],
@@ -638,7 +850,7 @@ export const INITIAL_ROLES: RoleConfig[] = [
     name: 'INSTRUCTOR',
     group: 'staff',
     description:
-      'DOJO training delivery, course curriculum, barcode attendance, live assessments, and evaluations.',
+      'DOJO classroom instruction, attendance, remote aptitude tests, color blindness screening, 8-day & 15-day OJT evaluations, and L0/L1/L2 approvals.',
     userCount: 4,
     visiblePortals: { lms: true, manpower: false, defects: false },
     enabledPermissions: [
@@ -647,47 +859,87 @@ export const INITIAL_ROLES: RoleConfig[] = [
       'lms.attendance.create',
       'lms.attendance.update',
       'lms.attendance.export',
-      'lms.training.view',
-      'lms.training.create',
-      'lms.training.update',
-      'lms.training.approve',
+      'lms.barcode.view',
+      'lms.barcode.export',
+      'lms.employees.view',
+      'lms.foundation.view',
+      'lms.foundation.aptitude',
+      'lms.foundation.colorblind',
+      'lms.foundation.approve',
+      'lms.safety.view',
+      'lms.safety.create',
+      'lms.safety.update',
+      'lms.safety.approve',
+      'lms.ojt.view',
+      'lms.ojt.create',
+      'lms.ojt.update',
+      'lms.ojt.approve',
+      'lms.instructors.view',
+      'lms.operators.view',
       'lms.hierarchy.view',
     ],
   },
   {
-    id: 'role-operator',
-    name: 'OPERATOR',
-    group: 'operator',
+    id: 'role-doctor',
+    name: 'DOCTOR',
+    group: 'staff',
     description:
-      'Shop-floor operator access to own DOJO training schedules, SOP guides, and shift rosters.',
-    userCount: 6,
-    visiblePortals: { lms: true, manpower: true, defects: false },
+      'Occupational Health Centre (OHC) medical screening, individual trainee health checkups, and fitness clearance.',
+    userCount: 1,
+    visiblePortals: { lms: true, manpower: false, defects: false },
     enabledPermissions: [
-      'lms.overview.view',
-      'lms.training.view',
-      'mp.shift.view',
+      'lms.attendance.view',
+      'lms.foundation.view',
+      'lms.foundation.health',
     ],
   },
   {
-    id: 'role-quality-lead',
-    name: 'QUALITY LEAD',
+    id: 'role-hr-manager',
+    name: 'HR/MANAGER',
     group: 'staff',
     description:
-      'Manages defect logging, Pareto root-cause investigations, CAPA workflows, and quality audits.',
+      'Workforce onboarding, hiring batches, employee conversion, manpower targets, DOJO intake planning, CTQ monitoring, and operational oversight.',
     userCount: 2,
-    visiblePortals: { lms: false, manpower: false, defects: true },
+    visiblePortals: { lms: true, manpower: true, defects: true },
     enabledPermissions: [
+      'lms.overview.view',
+      'lms.overview.export',
+      'lms.attendance.view',
+      'lms.attendance.create',
+      'lms.attendance.update',
+      'lms.attendance.export',
+      'lms.barcode.view',
+      'lms.barcode.create',
+      'lms.barcode.update',
+      'lms.barcode.export',
+      'lms.employees.view',
+      'lms.employees.create',
+      'lms.employees.update',
+      'lms.employees.export',
+      'lms.operators.view',
+      'lms.operators.create',
+      'lms.operators.update',
+      'lms.operators.approve',
+      'lms.hierarchy.view',
+      'mp.overview.view',
+      'mp.overview.export',
+      'mp.req.view',
+      'mp.req.create',
+      'mp.req.update',
+      'mp.req.delete',
+      'mp.req.export',
+      'mp.dojo.view',
+      'mp.dojo.create',
+      'mp.dojo.update',
+      'mp.dojo.delete',
+      'mp.ctq.view',
+      'mp.ctq.update',
+      'mp.ctq.export',
       'df.dashboard.view',
       'df.dashboard.export',
-      'df.entry.view',
-      'df.entry.create',
       'df.records.view',
-      'df.records.update',
-      'df.records.export',
       'df.analysis.view',
-      'df.analysis.export',
       'df.capa.view',
-      'df.capa.create',
       'df.capa.approve',
       'df.reports.view',
       'df.reports.export',

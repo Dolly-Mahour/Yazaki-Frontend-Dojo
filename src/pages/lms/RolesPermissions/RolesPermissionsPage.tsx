@@ -2,6 +2,7 @@ import {
   Activity,
   Check,
   CheckCircle2,
+  Download,
   Eye,
   GraduationCap,
   Pencil,
@@ -45,8 +46,9 @@ function getActionIcon(kind: PermissionActionKind) {
     case 'view':
       return Eye;
     case 'create':
-    case 'export':
       return Plus;
+    case 'export':
+      return Download;
     case 'update':
       return Pencil;
     case 'approve':
@@ -263,7 +265,7 @@ export function RolesPermissionsPage() {
       {/* Top Page Header */}
       <PageHeader
         title="Roles & Permissions"
-        description="Configure role-based access control (RBAC), portal visibility, and granular permissions across LMS, Manpower, and Defect Management."
+        description="Configure role-based access control (RBAC), portal visibility, and granular permissions across Learning Center, Manpower Management, and Defect Management."
         actions={
           <button
             type="button"

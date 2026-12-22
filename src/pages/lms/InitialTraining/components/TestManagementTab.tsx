@@ -1,18 +1,21 @@
-import * as Dialog from '@radix-ui/react-dialog';
 import {
+  ArrowRight,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Eye,
+  ClipboardCheck,
+  Cpu,
   Monitor,
   Play,
   Radio,
   RefreshCw,
-  ScanLine,
-  Settings2,
+  Search,
   Square,
   Unlink,
-  X,
+  Usb,
+  Users,
+  Wand2,
+  Wifi,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -41,11 +44,11 @@ interface TestManagementTabProps {
   batchIds: string[];
   initialBatchId: string;
   initialDay: TrainingDayNumber;
-  initialSubSection?: 'config' | 'pairing' | 'live';
-  onUpdateTestConfig: (
-    id: string,
-    updater: (c: TestConfigItem) => TestConfigItem
-  ) => void;
+  initialSubSection?: 'pairing' | 'live';
+  hideSubSectionTabs?: boolean;
+  onSelectBatchId?: (batchId: string) => void;
+  onNavigateToLiveTest?: (batchId: string) => void;
+  onNavigateToPairing?: () => void;
   onUpdateRemotePairings: (
     updater: (prev: RemotePairingRecord[]) => RemotePairingRecord[]
   ) => void;
@@ -60,6 +63,33 @@ interface TestManagementTabProps {
 }
 
 const OPTION_LABELS = ['A', 'B', 'C', 'D'] as const;
+const FIXED_ASSESSMENT_NAME = 'Aptitude & Introduction Assessment';
+const TOTAL_RECEIVER_REMOTES = 120;
+const REMOTES_PER_PAGE = 15;
+
+interface DetectedHardwareRemote {
+  slot: number;
+  hardwareId: string;
+  remoteCode: string;
+  signalStrength: 'Strong' | 'Good';
+  batteryPct: number;
+}
+
+const ALL_120_HARDWARE_REMOTES: DetectedHardwareRemote[] = Array.from(
+  { length: TOTAL_RECEIVER_REMOTES },
+  (_, idx) => {
+    const slot = idx + 1;
+    const padded3 = String(slot).padStart(3, '0');
+    const padded4 = String(slot).padStart(4, '0');
+    return {
+      slot,
+      hardwareId: `HW-YZK-${padded4}`,
+      remoteCode: `REM-${padded3}`,
+      signalStrength: slot % 7 === 0 ? 'Good' : 'Strong',
+      batteryPct: 86 + ((slot * 7) % 15),
+    };
+  }
+);
 
 export function TestManagementTab({
   trainees,
@@ -70,26 +100,37 @@ export function TestManagementTab({
   initialBatchId,
   initialDay,
   initialSubSection = 'live',
-  onUpdateTestConfig,
+  hideSubSectionTabs = false,
+  onSelectBatchId,
+  onNavigateToLiveTest,
+  onNavigateToPairing,
   onUpdateRemotePairings,
   onCompleteLiveTest,
 }: TestManagementTabProps) {
-  const [subSection, setSubSection] = useState<'config' | 'pairing' | 'live'>(
+  const [subSection, setSubSection] = useState<'pairing' | 'live'>(
     initialSubSection
   );
 
   useEffect(() => {
     setSubSection(initialSubSection);
   }, [initialSubSection]);
-  const [previewConfigId, setPreviewConfigId] = useState<string | null>(null);
 
-  // Remote Pairing form state
-  const [scanTraineeInput, setScanTraineeInput] = useState('');
-  const [scanRemoteInput, setScanRemoteInput] = useState('');
+  // Receiver & 120-Remote Detection state
+  const [receiverStatus, setReceiverStatus] = useState<
+    'disconnected' | 'scanning' | 'connected'
+  >('disconnected');
+  const [detectedRemotes, setDetectedRemotes] = useState<
+    DetectedHardwareRemote[]
+  >([]);
+  const [remoteSearch, setRemoteSearch] = useState('');
+  const [mappingFilter, setMappingFilter] = useState<
+    'all' | 'mapped' | 'unmapped'
+  >('all');
+  const [remotePage, setRemotePage] = useState(1);
 
   // Live Test Console state
   const [liveBatchId, setLiveBatchId] = useState<string>(initialBatchId);
-  const [liveDay, setLiveDay] = useState<TrainingDayNumber>(initialDay);
+  const [liveDay] = useState<TrainingDayNumber>(initialDay);
   const [testRunning, setTestRunning] = useState<boolean>(false);
   const [currentQuestionIdx, setCurrentQuestionIdx] = useState<number>(0);
 
@@ -102,10 +143,6 @@ export function TestManagementTab({
   useEffect(() => {
     setLiveBatchId(initialBatchId);
   }, [initialBatchId]);
-
-  useEffect(() => {
-    setLiveDay(initialDay);
-  }, [initialDay]);
 
   const activeConfig = useMemo(
     () =>
@@ -149,7 +186,7 @@ export function TestManagementTab({
 
     const payload: ProjectorState = {
       isActive: testRunning,
-      testName: activeConfig?.testName ?? 'DOJO Assessment',
+      testName: FIXED_ASSESSMENT_NAME,
       batchId: liveBatchId,
       trainingDay: liveDay,
       currentQuestionIndex: currentQuestionIdx,
@@ -192,94 +229,233 @@ export function TestManagementTab({
     batchTrainees.length - responsesReceivedForCurrent
   );
 
-  const handleConfirmPairing = () => {
-    const tKey = scanTraineeInput.trim().toUpperCase();
-    const rKey = scanRemoteInput.trim().toUpperCase();
-    if (!tKey || !rKey) {
-      toast.warning('Scan both Trainee Barcode/ID and Remote Barcode first.');
-      return;
-    }
-
-    const matchedTrainee = trainees.find(
-      (t) =>
-        t.traineeId.toUpperCase() === tKey || t.barcode.toUpperCase() === tKey
-    );
-    if (!matchedTrainee) {
-      toast.error(`Trainee "${tKey}" not found.`);
-      return;
-    }
-
-    onUpdateRemotePairings((prev) => {
-      const existing = prev.find(
-        (p) => p.traineeId === matchedTrainee.traineeId
+  const handleConnectAndDetectRemotes = () => {
+    setReceiverStatus('scanning');
+    setRemotePage(1);
+    window.setTimeout(() => {
+      setDetectedRemotes(ALL_120_HARDWARE_REMOTES);
+      setReceiverStatus('connected');
+      toast.success(
+        `Receiver connected — ${TOTAL_RECEIVER_REMOTES} unique hardware remotes detected for ${liveBatchId}.`
       );
-      if (existing) {
-        return prev.map((p) =>
-          p.traineeId === matchedTrainee.traineeId
+    }, 500);
+  };
+
+  // Lookup maps for the currently selected active batch
+  const batchPairings = useMemo(
+    () => remotePairings.filter((p) => p.batchId === liveBatchId && p.remoteId),
+    [remotePairings, liveBatchId]
+  );
+
+  // Map remote hardwareId (or legacy remoteCode) -> RemotePairingRecord
+  const remoteToPairingMap = useMemo(() => {
+    const map = new Map<string, RemotePairingRecord>();
+    for (const rp of batchPairings) {
+      if (rp.remoteId) {
+        map.set(rp.remoteId, rp);
+      }
+    }
+    return map;
+  }, [batchPairings]);
+
+  // Map traineeId -> hardwareId/remoteId for quick duplicate prevention
+  const traineeToRemoteMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const rp of batchPairings) {
+      if (rp.remoteId) {
+        map.set(rp.traineeId, rp.remoteId);
+      }
+    }
+    return map;
+  }, [batchPairings]);
+
+  const handleMapRemoteToTrainee = (
+    remote: DetectedHardwareRemote,
+    traineeId: string
+  ) => {
+    if (!traineeId) {
+      // Unmap this hardware remote
+      onUpdateRemotePairings((prev) =>
+        prev.map((p) =>
+          p.remoteId === remote.hardwareId || p.remoteId === remote.remoteCode
             ? {
                 ...p,
-                remoteId: rKey,
+                remoteId: null,
+                pairingStatus: 'Not Paired',
+                lastConnectionStatus: 'Unmapped',
+              }
+            : p
+        )
+      );
+      toast.info(`Unmapped hardware remote ${remote.hardwareId}.`);
+      return;
+    }
+
+    const trainee = batchTrainees.find((t) => t.traineeId === traineeId);
+    if (!trainee) return;
+
+    onUpdateRemotePairings((prev) => {
+      // Clear any previous student mapped to this exact hardwareId
+      const cleaned = prev.map((p) =>
+        p.remoteId === remote.hardwareId || p.remoteId === remote.remoteCode
+          ? {
+              ...p,
+              remoteId: null,
+              pairingStatus: 'Not Paired' as const,
+              lastConnectionStatus: 'Reassigned',
+            }
+          : p
+      );
+
+      const existingIdx = cleaned.findIndex(
+        (p) => p.traineeId === trainee.traineeId
+      );
+      if (existingIdx >= 0) {
+        return cleaned.map((p, idx) =>
+          idx === existingIdx
+            ? {
+                ...p,
+                batchId: liveBatchId,
+                remoteId: remote.hardwareId,
                 pairingStatus: 'Paired',
-                lastConnectionStatus: 'Online · Signal Strong',
+                lastConnectionStatus: `Online · Signal ${remote.signalStrength}`,
               }
             : p
         );
       }
+
       return [
         {
-          id: `rp-${Date.now()}`,
-          traineeId: matchedTrainee.traineeId,
-          traineeName: matchedTrainee.name,
-          batchId: matchedTrainee.batchId,
-          remoteId: rKey,
+          id: `rp-${trainee.traineeId}-${Date.now()}`,
+          traineeId: trainee.traineeId,
+          traineeName: trainee.name,
+          batchId: liveBatchId,
+          remoteId: remote.hardwareId,
           pairingStatus: 'Paired',
-          lastConnectionStatus: 'Online · Signal Strong',
+          lastConnectionStatus: `Online · Signal ${remote.signalStrength}`,
         },
-        ...prev,
+        ...cleaned,
       ];
     });
 
-    setScanTraineeInput('');
-    setScanRemoteInput('');
     toast.success(
-      `Paired remote ${rKey} to ${matchedTrainee.name} (${matchedTrainee.traineeId}). Previous responses preserved.`
+      `Mapped ${remote.hardwareId} → ${trainee.name} (${trainee.traineeId}).`
     );
   };
 
-  const handleReplaceRemote = (traineeId: string) => {
-    const replacementId = `REM-${Math.floor(300 + Math.random() * 600)}`;
-    onUpdateRemotePairings((prev) =>
-      prev.map((p) =>
-        p.traineeId === traineeId
-          ? {
-              ...p,
-              remoteId: replacementId,
-              pairingStatus: 'Paired',
-              lastConnectionStatus: 'Replaced · Online',
-            }
-          : p
-      )
+  const handleAutoMapBatch = () => {
+    if (detectedRemotes.length === 0) {
+      toast.warning('Connect receiver and detect remotes first.');
+      return;
+    }
+    const unmappedTrainees = batchTrainees.filter(
+      (t) => !traineeToRemoteMap.has(t.traineeId)
     );
+    if (unmappedTrainees.length === 0) {
+      toast.info(`All trainees in ${liveBatchId} are already mapped.`);
+      return;
+    }
+    const availableRemotes = detectedRemotes.filter(
+      (r) =>
+        !remoteToPairingMap.has(r.hardwareId) &&
+        !remoteToPairingMap.has(r.remoteCode)
+    );
+
+    const pairsToAssign = Math.min(
+      unmappedTrainees.length,
+      availableRemotes.length
+    );
+
+    onUpdateRemotePairings((prev) => {
+      const next = [...prev];
+      for (let i = 0; i < pairsToAssign; i++) {
+        const trainee = unmappedTrainees[i];
+        const remote = availableRemotes[i];
+        const idx = next.findIndex((p) => p.traineeId === trainee.traineeId);
+        if (idx >= 0) {
+          next[idx] = {
+            ...next[idx],
+            batchId: liveBatchId,
+            remoteId: remote.hardwareId,
+            pairingStatus: 'Paired',
+            lastConnectionStatus: `Online · Signal ${remote.signalStrength}`,
+          };
+        } else {
+          next.unshift({
+            id: `rp-${trainee.traineeId}-${Date.now()}-${i}`,
+            traineeId: trainee.traineeId,
+            traineeName: trainee.name,
+            batchId: liveBatchId,
+            remoteId: remote.hardwareId,
+            pairingStatus: 'Paired',
+            lastConnectionStatus: `Online · Signal ${remote.signalStrength}`,
+          });
+        }
+      }
+      return next;
+    });
+
     toast.success(
-      `Replaced remote for ${traineeId} with ${replacementId}. All previously saved test responses preserved.`
+      `Auto-mapped ${pairsToAssign} student(s) in ${liveBatchId} to detected hardware remotes.`
     );
   };
 
-  const handleUnpairRemote = (traineeId: string) => {
-    onUpdateRemotePairings((prev) =>
-      prev.map((p) =>
-        p.traineeId === traineeId
-          ? {
-              ...p,
-              remoteId: null,
-              pairingStatus: 'Not Paired',
-              lastConnectionStatus: 'Unpaired',
-            }
-          : p
-      )
-    );
-    toast.info(`Unpaired remote from ${traineeId}`);
-  };
+  const filteredDetectedRemotes = useMemo(() => {
+    const q = remoteSearch.trim().toLowerCase();
+    return detectedRemotes.filter((remote) => {
+      const mapped =
+        remoteToPairingMap.get(remote.hardwareId) ??
+        remoteToPairingMap.get(remote.remoteCode);
+      if (mappingFilter === 'mapped' && !mapped) return false;
+      if (mappingFilter === 'unmapped' && mapped) return false;
+      if (!q) return true;
+      return (
+        remote.hardwareId.toLowerCase().includes(q) ||
+        remote.remoteCode.toLowerCase().includes(q) ||
+        (mapped?.traineeName.toLowerCase().includes(q) ?? false) ||
+        (mapped?.traineeId.toLowerCase().includes(q) ?? false)
+      );
+    });
+  }, [detectedRemotes, remoteToPairingMap, mappingFilter, remoteSearch]);
+
+  const totalRemotePages = Math.max(
+    1,
+    Math.ceil(filteredDetectedRemotes.length / REMOTES_PER_PAGE)
+  );
+  const safeRemotePage = Math.min(remotePage, totalRemotePages);
+  const paginatedDetectedRemotes = useMemo(() => {
+    const start = (safeRemotePage - 1) * REMOTES_PER_PAGE;
+    return filteredDetectedRemotes.slice(start, start + REMOTES_PER_PAGE);
+  }, [filteredDetectedRemotes, safeRemotePage]);
+
+  const mappedStudentsCount = useMemo(
+    () =>
+      batchTrainees.filter((t) => traineeToRemoteMap.has(t.traineeId)).length,
+    [batchTrainees, traineeToRemoteMap]
+  );
+
+  const allStudentsAssigned =
+    batchTrainees.length > 0 && mappedStudentsCount >= batchTrainees.length;
+
+  // Determine the batch with paired remotes for Conduct Aptitude Test (25Q)
+  const pairedBatchId = useMemo(() => {
+    if (batchPairings.length > 0) return liveBatchId;
+    const anyPaired = remotePairings.find((p) => Boolean(p.remoteId));
+    return anyPaired?.batchId ?? null;
+  }, [batchPairings.length, liveBatchId, remotePairings]);
+
+  const hasPairedRemotes = Boolean(pairedBatchId);
+
+  useEffect(() => {
+    if (
+      subSection === 'live' &&
+      pairedBatchId &&
+      pairedBatchId !== liveBatchId
+    ) {
+      setLiveBatchId(pairedBatchId);
+      onSelectBatchId?.(pairedBatchId);
+    }
+  }, [subSection, pairedBatchId, liveBatchId, onSelectBatchId]);
 
   const handleSimulateRemoteResponse = (
     traineeId: string,
@@ -312,7 +488,7 @@ export function TestManagementTab({
     onCompleteLiveTest({
       batchId: liveBatchId,
       trainingDay: liveDay,
-      testName: activeConfig?.testName ?? `Day ${liveDay} Assessment`,
+      testName: FIXED_ASSESSMENT_NAME,
       totalQuestions: activeQuestions.length,
       responsesByTrainee: savedResponses,
     });
@@ -323,353 +499,587 @@ export function TestManagementTab({
     window.open('/lms/initial-training/projector', '_blank');
   };
 
-  const previewConfig = testConfigs.find((c) => c.id === previewConfigId);
-
   return (
     <div className="space-y-5">
-      {/* Sub-Section Switcher */}
-      <div className="dojo-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3">
-        <div className="flex flex-wrap gap-1.5">
-          {[
-            { id: 'config' as const, label: 'A. Test Configuration', icon: Settings2 },
-            { id: 'pairing' as const, label: 'B. Remote Pairing', icon: Radio },
-            { id: 'live' as const, label: 'C. Live Test Console & Projector', icon: Monitor },
-          ].map((item) => {
-            const Icon = item.icon;
-            const active = subSection === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setSubSection(item.id)}
-                className={cn(
-                  'inline-flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all',
-                  active
-                    ? 'bg-navy-900 text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-navy-900'
-                )}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <Button
-          variant="secondary"
-          size="sm"
-          leftIcon={<Monitor className="h-3.5 w-3.5 text-brand-600" />}
-          onClick={handleOpenProjectorWindow}
-        >
-          Open Projector Display
-        </Button>
-      </div>
-
-      {/* A. TEST CONFIGURATION */}
-      {subSection === 'config' && (
-        <div className="dojo-card overflow-hidden rounded-2xl">
-          <div className="border-b border-slate-100 px-5 py-4">
-            <h2 className="text-sm font-bold text-navy-900">
-              Test Configuration &amp; Batch Assignment
-            </h2>
-            <p className="text-xs text-slate-500">
-              Day 1 Aptitude supports 25 MCQs. Day 2 &amp; Day 3 question counts
-              and durations remain configurable via the question bank.
-            </p>
+      {/* Sub-Section Switcher (hidden when parent already provides top tabs) */}
+      {!hideSubSectionTabs && (
+        <div className="dojo-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3">
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              { id: 'pairing' as const, label: 'A. Remote Pairing', icon: Radio },
+              { id: 'live' as const, label: 'B. Live Test Console & Projector', icon: Monitor },
+            ].map((item) => {
+              const Icon = item.icon;
+              const active = subSection === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSubSection(item.id)}
+                  className={cn(
+                    'inline-flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all',
+                    active
+                      ? 'bg-navy-900 text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-navy-900'
+                  )}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {item.label}
+                </button>
+              );
+            })}
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[920px] border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                  <th className="px-4 py-3">Test Name</th>
-                  <th className="px-3 py-3">Training Day</th>
-                  <th className="px-4 py-3">Question Bank</th>
-                  <th className="px-3 py-3">Total Questions</th>
-                  <th className="px-3 py-3">Duration (Min)</th>
-                  <th className="px-3 py-3">Pass % / Attempts</th>
-                  <th className="px-4 py-3">Assigned Batch</th>
-                  <th className="px-3 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {testConfigs.map((cfg) => (
-                  <tr key={cfg.id} className="hover:bg-slate-50/80">
-                    <td className="px-4 py-3.5 font-semibold text-navy-900">
-                      {cfg.testName}
-                    </td>
-                    <td className="px-3 py-3.5 font-semibold text-slate-700">
-                      Day {cfg.trainingDay}
-                    </td>
-                    <td className="px-4 py-3.5 font-mono text-[11px] text-slate-600">
-                      {cfg.questionBank}
-                    </td>
-                    <td className="px-3 py-3.5">
-                      {cfg.trainingDay === 1 ? (
-                        <span className="font-bold text-navy-900">25 MCQs</span>
-                      ) : (
-                        <input
-                          type="number"
-                          min={5}
-                          max={25}
-                          placeholder="Config"
-                          value={cfg.totalQuestions ?? ''}
-                          onChange={(e) => {
-                            const val = e.target.value
-                              ? Number(e.target.value)
-                              : null;
-                            onUpdateTestConfig(cfg.id, (c) => ({
-                              ...c,
-                              totalQuestions: val,
-                            }));
-                          }}
-                          className="h-8 w-20 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-semibold text-navy-900"
-                        />
-                      )}
-                    </td>
-                    <td className="px-3 py-3.5">
-                      <input
-                        type="number"
-                        min={5}
-                        max={120}
-                        placeholder="Optional"
-                        value={cfg.durationMinutes ?? ''}
-                        onChange={(e) => {
-                          const val = e.target.value
-                            ? Number(e.target.value)
-                            : null;
-                          onUpdateTestConfig(cfg.id, (c) => ({
-                            ...c,
-                            durationMinutes: val,
-                          }));
-                        }}
-                        className="h-8 w-20 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs text-navy-900"
-                      />
-                    </td>
-                    <td className="px-3 py-3.5 font-semibold text-slate-700">
-                      {cfg.passingPercentage}% · {cfg.attemptLimit} Attempt
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <select
-                        value={cfg.assignedBatchId}
-                        onChange={(e) => {
-                          onUpdateTestConfig(cfg.id, (c) => ({
-                            ...c,
-                            assignedBatchId: e.target.value,
-                          }));
-                          toast.info(`Assigned ${cfg.testName} to ${e.target.value}`);
-                        }}
-                        className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-medium text-navy-900"
-                      >
-                        {batchIds.map((b) => (
-                          <option key={b} value={b}>
-                            {b}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="px-3 py-3.5">
-                      <StatusBadge status={cfg.status} />
-                    </td>
-                    <td className="px-4 py-3.5 text-right">
-                      <div className="inline-flex items-center gap-1.5">
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          leftIcon={<Eye className="h-3.5 w-3.5" />}
-                          onClick={() => setPreviewConfigId(cfg.id)}
-                        >
-                          Preview
-                        </Button>
-                        <Button
-                          variant={cfg.status === 'Active' ? 'secondary' : 'navy'}
-                          size="sm"
-                          onClick={() => {
-                            onUpdateTestConfig(cfg.id, (c) => ({
-                              ...c,
-                              status: c.status === 'Active' ? 'Draft' : 'Active',
-                            }));
-                            toast.success(
-                              `${cfg.testName} ${cfg.status === 'Active' ? 'set to Draft' : 'Activated'}`
-                            );
-                          }}
-                        >
-                          {cfg.status === 'Active' ? 'Deactivate' : 'Activate'}
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            leftIcon={<Monitor className="h-3.5 w-3.5 text-brand-600" />}
+            onClick={handleOpenProjectorWindow}
+          >
+            Open Projector Display
+          </Button>
         </div>
       )}
 
-      {/* B. REMOTE PAIRING */}
+      {/* A. REMOTE PAIRING (6-Step Hardware Receiver & Student Mapping Flow) */}
       {subSection === 'pairing' && (
-        <div className="space-y-5">
-          {/* Pairing Scanner Bar */}
+        <div className="space-y-4">
+          {/* Stepper + Batch Selection + 120-Remote Receiver Detection Card */}
           <div className="dojo-card rounded-2xl p-5">
-            <h2 className="text-sm font-bold text-navy-900">
-              Wireless Trainee Remote Pairing
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Map one wireless remote per trainee. Authorised remote replacement
-              preserves all previously saved test responses.
-            </p>
-
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="relative">
-                <ScanLine className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  value={scanTraineeInput}
-                  onChange={(e) => setScanTraineeInput(e.target.value)}
-                  placeholder="Scan Trainee Barcode / ID (e.g. YZ-1815)"
-                  className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 font-mono text-xs text-navy-900 focus:border-navy-800 focus:bg-white focus:outline-none"
-                />
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+              <div>
+                <h2 className="text-sm font-bold text-navy-900">
+                  Wireless Remote Receiver &amp; Student Mapping
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Select an active DOJO batch, connect the RF receiver to detect
+                  all {TOTAL_RECEIVER_REMOTES} hardware remotes, and map each
+                  unique hardware ID to a student.
+                </p>
               </div>
 
-              <div className="relative">
-                <Radio className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  value={scanRemoteInput}
-                  onChange={(e) => setScanRemoteInput(e.target.value)}
-                  placeholder="Scan Remote Barcode (e.g. REM-205)"
-                  className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 font-mono text-xs text-navy-900 focus:border-navy-800 focus:bg-white focus:outline-none"
+              {/* Receiver Status Pill */}
+              <div
+                className={cn(
+                  'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold',
+                  receiverStatus === 'connected'
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                    : receiverStatus === 'scanning'
+                      ? 'border-amber-200 bg-amber-50 text-amber-700'
+                      : 'border-slate-200 bg-slate-50 text-slate-600'
+                )}
+              >
+                <span
+                  className={cn(
+                    'h-2 w-2 rounded-full',
+                    receiverStatus === 'connected'
+                      ? 'bg-emerald-500'
+                      : receiverStatus === 'scanning'
+                        ? 'animate-pulse bg-amber-500'
+                        : 'bg-slate-400'
+                  )}
                 />
+                {receiverStatus === 'connected'
+                  ? `Receiver Connected · ${detectedRemotes.length} Remotes Online`
+                  : receiverStatus === 'scanning'
+                    ? 'Scanning 120 RF Channels...'
+                    : 'Receiver Disconnected'}
+              </div>
+            </div>
+
+            {/* 3-Step Visual Workflow Strip */}
+            <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-3">
+              {/* Step 1: Select Active DOJO Batch */}
+              <div className="rounded-xl border border-slate-200/90 bg-slate-50/70 p-3.5">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-navy-900 text-[10px] font-bold text-white">
+                    1
+                  </span>
+                  <span className="text-xs font-bold text-navy-900">
+                    Select Active DOJO Batch
+                  </span>
+                </div>
+                <div className="mt-2.5 flex items-center gap-2">
+                  <select
+                    aria-label="Select Active DOJO Batch"
+                    value={liveBatchId}
+                    onChange={(e) => {
+                      setLiveBatchId(e.target.value);
+                      onSelectBatchId?.(e.target.value);
+                      setRemotePage(1);
+                    }}
+                    className="h-9 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-navy-900 focus:border-navy-800 focus:outline-none"
+                  >
+                    {batchIds.map((b) => (
+                      <option key={b} value={b}>
+                        {b}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-semibold text-slate-600">
+                    <Users className="h-3.5 w-3.5 text-brand-600" />
+                    {batchTrainees.length} Students
+                  </span>
+                </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              {/* Step 2: Connect 120 Remotes & Detect */}
+              <div className="rounded-xl border border-slate-200/90 bg-slate-50/70 p-3.5">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={cn(
+                      'flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white',
+                      receiverStatus === 'connected'
+                        ? 'bg-emerald-600'
+                        : 'bg-navy-900'
+                    )}
+                  >
+                    2
+                  </span>
+                  <span className="text-xs font-bold text-navy-900">
+                    Connect Receiver &amp; Detect ({TOTAL_RECEIVER_REMOTES}{' '}
+                    Remotes)
+                  </span>
+                </div>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <Button
+                    variant={receiverStatus === 'connected' ? 'secondary' : 'navy'}
+                    size="sm"
+                    disabled={receiverStatus === 'scanning'}
+                    leftIcon={
+                      receiverStatus === 'connected' ? (
+                        <RefreshCw className="h-3.5 w-3.5" />
+                      ) : (
+                        <Usb className="h-3.5 w-3.5" />
+                      )
+                    }
+                    onClick={handleConnectAndDetectRemotes}
+                  >
+                    {receiverStatus === 'scanning'
+                      ? 'Detecting Remotes...'
+                      : receiverStatus === 'connected'
+                        ? 'Re-Scan 120 Remotes'
+                        : 'Connect & Detect 120 Remotes'}
+                  </Button>
+                </div>
+              </div>
+
+              {/* Step 3: Map Detected Hardware IDs to Students */}
+              <div className="rounded-xl border border-slate-200/90 bg-slate-50/70 p-3.5">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={cn(
+                      'flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white',
+                      mappedStudentsCount > 0 ? 'bg-emerald-600' : 'bg-navy-900'
+                    )}
+                  >
+                    3
+                  </span>
+                  <span className="text-xs font-bold text-navy-900">
+                    Map Hardware IDs to Students
+                  </span>
+                </div>
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-[11px] font-semibold">
+                    <span className="rounded-md bg-emerald-50 px-2 py-1 text-emerald-700">
+                      Mapped: {mappedStudentsCount}/{batchTrainees.length}
+                    </span>
+                    <span className="rounded-md bg-slate-200/70 px-2 py-1 text-slate-600">
+                      Free:{' '}
+                      {Math.max(0, detectedRemotes.length - mappedStudentsCount)}
+                    </span>
+                  </div>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={receiverStatus !== 'connected'}
+                    leftIcon={<Wand2 className="h-3.5 w-3.5 text-brand-600" />}
+                    onClick={handleAutoMapBatch}
+                  >
+                    Auto-Map Batch
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            {/* Ready Banner: Show Select QP & Start Test once all students have remotes assigned */}
+            {allStudentsAssigned && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+                    <CheckCircle2 className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-emerald-950">
+                      All {batchTrainees.length} students in {liveBatchId} have
+                      remotes assigned!
+                    </p>
+                    <p className="text-[11px] text-emerald-800/80">
+                      Proceed to Conduct Aptitude Test (25Q) to start the{' '}
+                      {FIXED_ASSESSMENT_NAME}.
+                    </p>
+                  </div>
+                </div>
                 <Button
-                  variant="secondary"
+                  variant="primary"
                   size="sm"
+                  rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
                   onClick={() => {
-                    setScanTraineeInput('YZ-1815');
-                    setScanRemoteInput('REM-205');
+                    onSelectBatchId?.(liveBatchId);
+                    if (onNavigateToLiveTest) {
+                      onNavigateToLiveTest(liveBatchId);
+                    } else {
+                      setSubSection('live');
+                    }
                   }}
                 >
-                  Simulate Scan
-                </Button>
-                <Button
-                  variant="navy"
-                  size="sm"
-                  leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
-                  onClick={handleConfirmPairing}
-                >
-                  Confirm Pairing
+                  Select QP &amp; Start Test
                 </Button>
               </div>
-            </div>
+            )}
           </div>
 
-          {/* Pairing Table */}
+          {/* Detected Remotes Table */}
           <div className="dojo-card overflow-hidden rounded-2xl">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[780px] border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-slate-100 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    <th className="px-4 py-3">Trainee Name</th>
-                    <th className="px-4 py-3">Trainee ID</th>
-                    <th className="px-4 py-3">Batch</th>
-                    <th className="px-4 py-3">Remote ID</th>
-                    <th className="px-4 py-3">Pairing Status</th>
-                    <th className="px-4 py-3">Last Connection Status</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {remotePairings.map((rp) => (
-                    <tr key={rp.id} className="hover:bg-slate-50/80">
-                      <td className="px-4 py-3.5 font-semibold text-navy-900">
-                        {rp.traineeName}
-                      </td>
-                      <td className="px-4 py-3.5 font-bold text-navy-900">
-                        {rp.traineeId}
-                      </td>
-                      <td className="px-4 py-3.5 text-slate-600">{rp.batchId}</td>
-                      <td className="px-4 py-3.5 font-mono font-semibold text-navy-900">
-                        {rp.remoteId ?? '—'}
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <StatusBadge status={rp.pairingStatus} />
-                      </td>
-                      <td className="px-4 py-3.5 text-slate-600">
-                        {rp.lastConnectionStatus}
-                      </td>
-                      <td className="px-4 py-3.5 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
-                            onClick={() => handleReplaceRemote(rp.traineeId)}
-                          >
-                            Replace Remote
-                          </Button>
-                          {rp.remoteId && (
-                            <Button
-                              variant="danger"
-                              size="sm"
-                              leftIcon={<Unlink className="h-3.5 w-3.5" />}
-                              onClick={() => handleUnpairRemote(rp.traineeId)}
-                            >
-                              Unpair
-                            </Button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-navy-900">
+                  <Cpu className="h-4 w-4" />
+                </div>
+                <div>
+                  <h3 className="text-xs font-bold text-navy-900">
+                    Detected Hardware Remotes ({detectedRemotes.length})
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    Each remote displays its unique hardware ID. Select a
+                    student from <strong>{liveBatchId}</strong> to map.
+                  </p>
+                </div>
+              </div>
+
+              {receiverStatus === 'connected' && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="text"
+                      value={remoteSearch}
+                      onChange={(e) => {
+                        setRemoteSearch(e.target.value);
+                        setRemotePage(1);
+                      }}
+                      placeholder="Search Hardware ID or Student..."
+                      className="h-8 w-56 rounded-full border border-slate-200 bg-slate-50 pl-8 pr-3 text-xs text-navy-900 focus:border-navy-800 focus:bg-white focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="inline-flex rounded-full border border-slate-200 bg-slate-100/80 p-0.5 text-[11px] font-semibold">
+                    {(
+                      [
+                        { id: 'all', label: `All (${detectedRemotes.length})` },
+                        { id: 'mapped', label: `Mapped (${mappedStudentsCount})` },
+                        {
+                          id: 'unmapped',
+                          label: `Unmapped (${Math.max(0, detectedRemotes.length - mappedStudentsCount)})`,
+                        },
+                      ] as const
+                    ).map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => {
+                          setMappingFilter(f.id);
+                          setRemotePage(1);
+                        }}
+                        className={cn(
+                          'cursor-pointer rounded-full px-2.5 py-1 transition-all',
+                          mappingFilter === f.id
+                            ? 'bg-white text-navy-900 shadow-2xs'
+                            : 'text-slate-500 hover:text-navy-900'
+                        )}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
+
+            {receiverStatus !== 'connected' ? (
+              <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-navy-900">
+                  <Radio
+                    className={cn(
+                      'h-5 w-5',
+                      receiverStatus === 'scanning' && 'animate-spin text-brand-600'
+                    )}
+                  />
+                </div>
+                <p className="mt-3 text-sm font-bold text-navy-900">
+                  {receiverStatus === 'scanning'
+                    ? 'Detecting all 120 wireless remotes...'
+                    : 'No Remotes Detected Yet'}
+                </p>
+                <p className="mt-1 max-w-md text-xs text-slate-500">
+                  Connect all 120 remotes to the RF receiver and click{' '}
+                  <strong>Connect &amp; Detect 120 Remotes</strong> above to
+                  populate unique hardware IDs and map them to{' '}
+                  <strong>{liveBatchId}</strong> students.
+                </p>
+                {receiverStatus === 'disconnected' && (
+                  <Button
+                    variant="navy"
+                    size="sm"
+                    className="mt-4"
+                    leftIcon={<Usb className="h-3.5 w-3.5" />}
+                    onClick={handleConnectAndDetectRemotes}
+                  >
+                    Connect &amp; Detect 120 Remotes
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[820px] border-collapse text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-slate-100 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        <th className="px-4 py-3">Slot #</th>
+                        <th className="px-4 py-3">Hardware ID</th>
+                        <th className="px-4 py-3">Remote Code</th>
+                        <th className="px-4 py-3">Receiver Signal</th>
+                        <th className="px-4 py-3">
+                          Map to Student ({liveBatchId})
+                        </th>
+                        <th className="px-4 py-3">Status</th>
+                        <th className="px-4 py-3 text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {paginatedDetectedRemotes.map((remote) => {
+                        const mappedRecord =
+                          remoteToPairingMap.get(remote.hardwareId) ??
+                          remoteToPairingMap.get(remote.remoteCode);
+
+                        return (
+                          <tr
+                            key={remote.hardwareId}
+                            className={cn(
+                              'transition-colors hover:bg-slate-50/80',
+                              mappedRecord && 'bg-emerald-50/20'
+                            )}
+                          >
+                            <td className="px-4 py-2.5 font-mono text-slate-500">
+                              #{String(remote.slot).padStart(3, '0')}
+                            </td>
+                            <td className="px-4 py-2.5">
+                              <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-bold text-navy-900">
+                                <Cpu className="h-3 w-3 text-brand-600" />
+                                {remote.hardwareId}
+                              </span>
+                            </td>
+                            <td className="px-4 py-2.5 font-mono font-semibold text-slate-600">
+                              {remote.remoteCode}
+                            </td>
+                            <td className="px-4 py-2.5">
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700">
+                                <Wifi className="h-3.5 w-3.5" />
+                                {remote.signalStrength} · {remote.batteryPct}%
+                              </span>
+                            </td>
+                            <td className="px-4 py-2.5">
+                              <select
+                                aria-label={`Map ${remote.hardwareId} to student`}
+                                value={mappedRecord?.traineeId ?? ''}
+                                onChange={(e) =>
+                                  handleMapRemoteToTrainee(
+                                    remote,
+                                    e.target.value
+                                  )
+                                }
+                                className={cn(
+                                  'h-8 w-full max-w-[260px] rounded-lg border px-2.5 text-xs font-medium focus:border-navy-800 focus:outline-none',
+                                  mappedRecord
+                                    ? 'border-emerald-200 bg-emerald-50/60 font-semibold text-navy-900'
+                                    : 'border-slate-200 bg-white text-slate-600'
+                                )}
+                              >
+                                <option value="">— Unassigned —</option>
+                                {batchTrainees.map((t) => {
+                                  const existingRemote =
+                                    traineeToRemoteMap.get(t.traineeId);
+                                  const mappedElsewhere =
+                                    Boolean(existingRemote) &&
+                                    existingRemote !== remote.hardwareId &&
+                                    existingRemote !== remote.remoteCode;
+                                  return (
+                                    <option
+                                      key={t.traineeId}
+                                      value={t.traineeId}
+                                    >
+                                      {t.name} ({t.traineeId})
+                                      {mappedElsewhere
+                                        ? ` [Mapped: ${existingRemote}]`
+                                        : ''}
+                                    </option>
+                                  );
+                                })}
+                              </select>
+                            </td>
+                            <td className="px-4 py-2.5">
+                              <StatusBadge
+                                status={
+                                  mappedRecord ? 'Paired' : 'Not Paired'
+                                }
+                              />
+                            </td>
+                            <td className="px-4 py-2.5 text-right">
+                              {mappedRecord ? (
+                                <Button
+                                  variant="danger"
+                                  size="sm"
+                                  leftIcon={<Unlink className="h-3 w-3" />}
+                                  onClick={() =>
+                                    handleMapRemoteToTrainee(remote, '')
+                                  }
+                                >
+                                  Unmap
+                                </Button>
+                              ) : (
+                                <span className="text-[11px] text-slate-400">
+                                  Ready
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Pagination Footer */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/50 px-5 py-3 text-xs text-slate-600">
+                  <span>
+                    Showing{' '}
+                    <strong>
+                      {filteredDetectedRemotes.length === 0
+                        ? 0
+                        : (safeRemotePage - 1) * REMOTES_PER_PAGE + 1}
+                    </strong>
+                    –
+                    <strong>
+                      {Math.min(
+                        safeRemotePage * REMOTES_PER_PAGE,
+                        filteredDetectedRemotes.length
+                      )}
+                    </strong>{' '}
+                    of <strong>{filteredDetectedRemotes.length}</strong>{' '}
+                    detected remotes
+                  </span>
+
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={safeRemotePage <= 1}
+                      leftIcon={<ChevronLeft className="h-3.5 w-3.5" />}
+                      onClick={() =>
+                        setRemotePage((p) => Math.max(1, p - 1))
+                      }
+                    >
+                      Prev
+                    </Button>
+                    <span className="px-2 font-semibold text-navy-900">
+                      Page {safeRemotePage} / {totalRemotePages}
+                    </span>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={safeRemotePage >= totalRemotePages}
+                      rightIcon={<ChevronRight className="h-3.5 w-3.5" />}
+                      onClick={() =>
+                        setRemotePage((p) =>
+                          Math.min(totalRemotePages, p + 1)
+                        )
+                      }
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
 
       {/* C. LIVE TEST CONSOLE */}
-      {subSection === 'live' && (
+      {subSection === 'live' && !hasPairedRemotes && (
+        <div className="dojo-card flex flex-col items-center justify-center rounded-2xl px-6 py-16 text-center">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-400">
+            <Radio className="h-6 w-6" />
+          </div>
+          <h3 className="mt-4 text-base font-bold text-navy-900">
+            No batch remotes are paired yet
+          </h3>
+          <p className="mt-1.5 max-w-md text-xs leading-relaxed text-slate-500">
+            Connect the RF receiver and map hardware remotes to all students in
+            an active DOJO batch before conducting the{' '}
+            <strong>{FIXED_ASSESSMENT_NAME}</strong>.
+          </p>
+          <Button
+            variant="navy"
+            size="sm"
+            className="mt-5"
+            leftIcon={<Radio className="h-3.5 w-3.5" />}
+            onClick={() => {
+              if (onNavigateToPairing) {
+                onNavigateToPairing();
+              } else {
+                setSubSection('pairing');
+              }
+            }}
+          >
+            Go to Remote Connection
+          </Button>
+        </div>
+      )}
+
+      {subSection === 'live' && hasPairedRemotes && (
         <div className="space-y-5">
           {/* Console Top Status Bar */}
           <div className="dojo-card rounded-2xl p-5">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-              <div className="flex flex-wrap items-center gap-3">
-                <select
-                  aria-label="Select Live Batch"
-                  value={liveBatchId}
-                  onChange={(e) => setLiveBatchId(e.target.value)}
-                  className="h-9 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-navy-900"
-                >
-                  {batchIds.map((b) => (
-                    <option key={b} value={b}>
-                      Batch: {b}
-                    </option>
-                  ))}
-                </select>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2 text-xs font-bold text-navy-900">
+                  <Users className="h-3.5 w-3.5 text-emerald-600" />
+                  <span>Paired Batch: {liveBatchId}</span>
+                  <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                    {mappedStudentsCount}/{batchTrainees.length} Paired
+                  </span>
+                </div>
 
-                <select
-                  aria-label="Select Training Day"
-                  value={liveDay}
-                  onChange={(e) => {
-                    setLiveDay(Number(e.target.value) as TrainingDayNumber);
-                    setCurrentQuestionIdx(0);
-                  }}
-                  className="h-9 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-navy-900"
-                >
-                  <option value={1}>Day 1 — Aptitude (25 MCQs)</option>
-                  <option value={2}>Day 2 — Configured Assessment</option>
-                  <option value={3}>Day 3 — Final Initial Assessment</option>
-                </select>
+                <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-navy-900">
+                  <ClipboardCheck className="h-3.5 w-3.5 text-brand-600" />
+                  <span>{FIXED_ASSESSMENT_NAME} (25 MCQs)</span>
+                </div>
 
                 <StatusBadge status={testRunning ? 'Active' : 'Draft'} />
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                {hideSubSectionTabs && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    leftIcon={<Monitor className="h-3.5 w-3.5 text-brand-600" />}
+                    onClick={handleOpenProjectorWindow}
+                  >
+                    Open Projector Display
+                  </Button>
+                )}
                 {!testRunning ? (
                   <Button
                     variant="navy"
@@ -712,7 +1122,7 @@ export function TestManagementTab({
                   Test Name
                 </p>
                 <p className="mt-0.5 truncate text-xs font-bold text-navy-900">
-                  {activeConfig?.testName}
+                  {FIXED_ASSESSMENT_NAME}
                 </p>
               </div>
               <div className="rounded-xl bg-slate-50 p-3">
@@ -875,58 +1285,6 @@ export function TestManagementTab({
           </div>
         </div>
       )}
-
-      {/* Preview Questions Modal */}
-      <Dialog.Root
-        open={Boolean(previewConfig)}
-        onOpenChange={(open) => {
-          if (!open) setPreviewConfigId(null);
-        }}
-      >
-        <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-navy-950/50 backdrop-blur-[2px]" />
-          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex max-h-[82vh] w-[92vw] max-w-xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl focus:outline-none">
-            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-              <div>
-                <Dialog.Title className="text-base font-bold text-navy-900">
-                  Question Bank Preview
-                </Dialog.Title>
-                <Dialog.Description className="text-xs text-slate-500">
-                  {previewConfig?.testName} · {previewConfig?.questionBank}
-                </Dialog.Description>
-              </div>
-              <Dialog.Close asChild>
-                <button
-                  type="button"
-                  aria-label="Close preview"
-                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </Dialog.Close>
-            </div>
-            <div className="flex-1 space-y-3 overflow-y-auto p-6">
-              {day1QuestionPool.slice(0, 5).map((q) => (
-                <div
-                  key={q.id}
-                  className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs"
-                >
-                  <p className="font-bold text-navy-900">
-                    Q{q.questionNumber}. {q.prompt}
-                  </p>
-                  <ul className="mt-2 grid grid-cols-1 gap-1 text-[11px] text-slate-600 sm:grid-cols-2">
-                    {q.options.map((opt, idx) => (
-                      <li key={idx}>
-                        <strong>{OPTION_LABELS[idx]}.</strong> {opt}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
     </div>
   );
 }

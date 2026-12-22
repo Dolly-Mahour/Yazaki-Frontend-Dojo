@@ -447,10 +447,7 @@ export function EmployeeManagementPage() {
               {processedEmployees.length === 1 ? '' : 's'}
             </span>
           </div>
-          <p className="text-[11px] text-slate-500">
-            Original Trainee IDs remain permanently linked after employee
-            conversion
-          </p>
+
         </div>
 
         <div className="overflow-x-auto">

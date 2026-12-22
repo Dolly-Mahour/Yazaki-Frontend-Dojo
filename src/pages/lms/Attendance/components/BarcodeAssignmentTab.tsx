@@ -18,6 +18,7 @@ import { BarcodePreviewModal } from './BarcodePreviewModal';
 
 interface BarcodeAssignmentTabProps {
   trainees: TraineeRecord[];
+  canGenerateBarcodes?: boolean;
   onGenerateBarcode: (traineeId: string) => void;
   onGenerateAllPending: (traineeIds: string[]) => void;
   onMarkPrinted: (traineeIds: string[]) => void;
@@ -31,6 +32,7 @@ const STATUS_BADGE_CLASS: Record<BarcodeStatus, string> = {
 
 export function BarcodeAssignmentTab({
   trainees,
+  canGenerateBarcodes = true,
   onGenerateBarcode,
   onGenerateAllPending,
   onMarkPrinted,
@@ -97,6 +99,12 @@ export function BarcodeAssignmentTab({
   };
 
   const handleGenerateAll = () => {
+    if (!canGenerateBarcodes) {
+      toast.warning(
+        'Assign an instructor to this batch before generating barcodes.'
+      );
+      return;
+    }
     const pendingVisible = filteredTrainees
       .filter((t) => t.barcodeStatus === 'Pending')
       .map((t) => t.traineeId);
@@ -186,6 +194,12 @@ export function BarcodeAssignmentTab({
             <Button
               variant="primary"
               size="sm"
+              disabled={!canGenerateBarcodes}
+              title={
+                canGenerateBarcodes
+                  ? 'Generate unique barcodes for all pending trainees'
+                  : 'Assign an instructor first to generate barcodes'
+              }
               leftIcon={<Barcode className="h-3.5 w-3.5" />}
               onClick={handleGenerateAll}
             >
@@ -380,8 +394,20 @@ export function BarcodeAssignmentTab({
                             <Button
                               variant="navy"
                               size="sm"
+                              disabled={!canGenerateBarcodes}
+                              title={
+                                canGenerateBarcodes
+                                  ? `Generate barcode for ${t.name}`
+                                  : 'Assign an instructor first to generate barcodes'
+                              }
                               leftIcon={<QrCode className="h-3.5 w-3.5" />}
                               onClick={() => {
+                                if (!canGenerateBarcodes) {
+                                  toast.warning(
+                                    'Assign an instructor first to generate barcodes.'
+                                  );
+                                  return;
+                                }
                                 onGenerateBarcode(t.traineeId);
                                 toast.success(
                                   `Permanent barcode generated for ${t.name}`
