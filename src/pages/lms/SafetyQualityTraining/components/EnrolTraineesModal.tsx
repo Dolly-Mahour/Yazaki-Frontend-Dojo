@@ -9,17 +9,24 @@ import type {
   InstructorRecord,
 } from '../../shared/types';
 
+interface DepartmentOption {
+  id: string;
+  name: string;
+}
+
 interface EnrolTraineesModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   candidates: EligibleEightDayCandidate[];
   enrolledTrainees: EightDayTraineeRecord[];
   instructors: InstructorRecord[];
+  departments: DepartmentOption[];
   onEnrol: (params: {
     traineeIds: string[];
     instructorId: string;
     startDate: string;
     scheduleLabel: string;
+    departmentByTraineeId: Record<string, string>;
   }) => void;
 }
 
@@ -29,9 +36,13 @@ export function EnrolTraineesModal({
   candidates,
   enrolledTrainees,
   instructors,
+  departments,
   onEnrol,
 }: EnrolTraineesModalProps) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [departmentByTraineeId, setDepartmentByTraineeId] = useState<
+    Record<string, string>
+  >({});
   const [instructorId, setInstructorId] = useState(
     instructors[1]?.instructorId ?? instructors[0]?.instructorId ?? ''
   );
@@ -54,11 +65,21 @@ export function EnrolTraineesModal({
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (selectedIds.size === 0) return;
+    const assignedDepartments: Record<string, string> = {};
+    for (const id of selectedIds) {
+      const candidate = candidates.find((c) => c.traineeId === id);
+      assignedDepartments[id] =
+        departmentByTraineeId[id] ||
+        candidate?.departmentId ||
+        departments[0]?.id ||
+        '';
+    }
     onEnrol({
       traineeIds: Array.from(selectedIds),
       instructorId,
       startDate,
       scheduleLabel: scheduleLabel.trim() || '8-Day Safety & Quality',
+      departmentByTraineeId: assignedDepartments,
     });
     setSelectedIds(new Set());
     onOpenChange(false);
@@ -68,7 +89,7 @@ export function EnrolTraineesModal({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-navy-950/40 backdrop-blur-[2px]" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[95vw] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl focus:outline-none">
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[95vw] max-w-4xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl focus:outline-none">
           <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-navy-900">
@@ -137,7 +158,7 @@ export function EnrolTraineesModal({
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-xl border border-slate-200">
+            <div className="overflow-x-auto rounded-xl border border-slate-200">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
@@ -146,6 +167,7 @@ export function EnrolTraineesModal({
                     <th className="px-3 py-2.5">Name</th>
                     <th className="px-3 py-2.5">Batch</th>
                     <th className="px-3 py-2.5">Foundation Result</th>
+                    <th className="px-3 py-2.5">Assign Department</th>
                     <th className="px-3 py-2.5">L0 Approval</th>
                   </tr>
                 </thead>
@@ -197,6 +219,31 @@ export function EnrolTraineesModal({
                           >
                             {c.foundationResult}
                           </span>
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <select
+                            aria-label={`Assign department for ${c.name}`}
+                            disabled={!isEligible}
+                            value={
+                              departmentByTraineeId[c.traineeId] ??
+                              c.departmentId ??
+                              departments[0]?.id ??
+                              ''
+                            }
+                            onChange={(e) =>
+                              setDepartmentByTraineeId((prev) => ({
+                                ...prev,
+                                [c.traineeId]: e.target.value,
+                              }))
+                            }
+                            className="h-8 w-44 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-navy-900 focus:border-navy-700 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
+                          >
+                            {departments.map((d) => (
+                              <option key={d.id} value={d.id}>
+                                {d.name}
+                              </option>
+                            ))}
+                          </select>
                         </td>
                         <td className="px-3 py-2.5">
                           {isAlready ? (

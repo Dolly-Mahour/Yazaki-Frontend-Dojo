@@ -29,7 +29,6 @@ const EMP_STATUS_BADGE: Record<EmployeeAttendanceStatus, string> = {
 export function EmployeeAttendanceTab({ records }: EmployeeAttendanceTabProps) {
   const [plantFilter, setPlantFilter] = useState('ALL');
   const [departmentFilter, setDepartmentFilter] = useState('ALL');
-  const [shiftFilter, setShiftFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState<
     'ALL' | EmployeeAttendanceStatus
   >('ALL');
@@ -47,10 +46,6 @@ export function EmployeeAttendanceTab({ records }: EmployeeAttendanceTabProps) {
     () => Array.from(new Set(records.map((r) => r.department))),
     [records]
   );
-  const shiftOptions = useMemo(
-    () => Array.from(new Set(records.map((r) => r.shift))),
-    [records]
-  );
 
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -59,7 +54,6 @@ export function EmployeeAttendanceTab({ records }: EmployeeAttendanceTabProps) {
         if (plantFilter !== 'ALL' && r.plant !== plantFilter) return false;
         if (departmentFilter !== 'ALL' && r.department !== departmentFilter)
           return false;
-        if (shiftFilter !== 'ALL' && r.shift !== shiftFilter) return false;
         if (statusFilter !== 'ALL' && r.status !== statusFilter) return false;
         if (fromDate && r.date < fromDate) return false;
         if (toDate && r.date > toDate) return false;
@@ -78,7 +72,6 @@ export function EmployeeAttendanceTab({ records }: EmployeeAttendanceTabProps) {
     records,
     plantFilter,
     departmentFilter,
-    shiftFilter,
     statusFilter,
     fromDate,
     toDate,
@@ -90,7 +83,6 @@ export function EmployeeAttendanceTab({ records }: EmployeeAttendanceTabProps) {
   }, [
     plantFilter,
     departmentFilter,
-    shiftFilter,
     statusFilter,
     fromDate,
     toDate,
@@ -205,7 +197,10 @@ export function EmployeeAttendanceTab({ records }: EmployeeAttendanceTabProps) {
 
         <select
           value={plantFilter}
-          onChange={(e) => setPlantFilter(e.target.value)}
+          onChange={(e) => {
+            setPlantFilter(e.target.value);
+            setDepartmentFilter('ALL');
+          }}
           className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
         >
           <option value="ALL">All Plants</option>
@@ -217,27 +212,15 @@ export function EmployeeAttendanceTab({ records }: EmployeeAttendanceTabProps) {
         </select>
 
         <select
+          disabled={plantFilter === 'ALL'}
           value={departmentFilter}
           onChange={(e) => setDepartmentFilter(e.target.value)}
-          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
         >
           <option value="ALL">All Depts</option>
           {departmentOptions.map((d) => (
             <option key={d} value={d}>
               {d}
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={shiftFilter}
-          onChange={(e) => setShiftFilter(e.target.value)}
-          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
-        >
-          <option value="ALL">All Shifts</option>
-          {shiftOptions.map((s) => (
-            <option key={s} value={s}>
-              {s}
             </option>
           ))}
         </select>

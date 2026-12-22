@@ -215,12 +215,13 @@ export function InstructorAssignmentPage() {
 
           <select
             aria-label="Plant"
+            disabled={regionFilter === 'ALL'}
             value={plantFilter}
             onChange={(e) => {
               setPlantFilter(e.target.value);
               setDeptFilter('ALL');
             }}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
           >
             <option value="ALL">All Plants</option>
             {plantOptions.map((p) => (
@@ -232,9 +233,10 @@ export function InstructorAssignmentPage() {
 
           <select
             aria-label="Department"
+            disabled={plantFilter === 'ALL'}
             value={deptFilter}
             onChange={(e) => setDeptFilter(e.target.value)}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
           >
             <option value="ALL">All Departments</option>
             {deptOptions.map((d) => (

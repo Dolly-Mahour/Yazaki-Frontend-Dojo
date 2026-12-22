@@ -63,6 +63,7 @@ interface LmsDemoContextValue {
     instructorId: string;
     startDate: string;
     scheduleLabel: string;
+    departmentByTraineeId?: Record<string, string>;
   }) => void;
   updateEightDayTopicTitle: (day: number, title: string) => void;
   updateEightDayTraineeDay: (
@@ -214,11 +215,13 @@ export function LmsDemoProvider({ children }: { children: ReactNode }) {
       instructorId,
       startDate,
       scheduleLabel,
+      departmentByTraineeId,
     }: {
       traineeIds: string[];
       instructorId: string;
       startDate: string;
       scheduleLabel: string;
+      departmentByTraineeId?: Record<string, string>;
     }) => {
       const idSet = new Set(traineeIds);
       const selected = eligibleCandidates.filter(
@@ -240,7 +243,8 @@ export function LmsDemoProvider({ children }: { children: ReactNode }) {
             batchCode: c.batchCode,
             regionalUnitId: 'reg-north',
             plantId: c.plantId,
-            departmentId: c.departmentId,
+            departmentId:
+              departmentByTraineeId?.[c.traineeId] || c.departmentId,
             assignedInstructorId: instructorId,
             startDate,
             scheduleLabel,

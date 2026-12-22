@@ -34,14 +34,12 @@ import {
   getInitials,
   INITIAL_SKILL_HISTORY,
   INITIAL_SKILL_RECORDS,
-  SHIFT_OPTIONS,
   SKILL_LEVEL_CONFIGS,
   SKILL_LEVEL_ORDER,
 } from './mockData';
 import type {
   ApprovalStatus,
   ProcessSkillRecord,
-  ShiftCode,
   SkillEvaluationHistoryItem,
   SkillLevel,
   SkillStatus,
@@ -86,7 +84,6 @@ export function SkillManagementPage() {
   const [customerFilter, setCustomerFilter] = useState('ALL');
   const [lineFilter, setLineFilter] = useState('ALL');
   const [processFilter, setProcessFilter] = useState('ALL');
-  const [shiftFilter, setShiftFilter] = useState<'ALL' | ShiftCode>('ALL');
   const [skillLevelFilter, setSkillLevelFilter] = useState<'ALL' | SkillLevel>(
     'ALL'
   );
@@ -200,7 +197,6 @@ export function SkillManagementPage() {
       if (lineFilter !== 'ALL' && rec.lineId !== lineFilter) return false;
       if (processFilter !== 'ALL' && rec.processId !== processFilter)
         return false;
-      if (shiftFilter !== 'ALL' && rec.shift !== shiftFilter) return false;
       if (skillLevelFilter !== 'ALL' && rec.currentLevel !== skillLevelFilter)
         return false;
 
@@ -229,7 +225,6 @@ export function SkillManagementPage() {
     customerFilter,
     lineFilter,
     processFilter,
-    shiftFilter,
     skillLevelFilter,
     sortField,
     sortDir,
@@ -299,7 +294,6 @@ export function SkillManagementPage() {
     customerFilter !== 'ALL' ||
     lineFilter !== 'ALL' ||
     processFilter !== 'ALL' ||
-    shiftFilter !== 'ALL' ||
     skillLevelFilter !== 'ALL';
 
   const handleSort = (field: SortField) => {
@@ -320,7 +314,6 @@ export function SkillManagementPage() {
     setCustomerFilter('ALL');
     setLineFilter('ALL');
     setProcessFilter('ALL');
-    setShiftFilter('ALL');
     setSkillLevelFilter('ALL');
     setCurrentPage(1);
   };
@@ -542,6 +535,7 @@ export function SkillManagementPage() {
               setPlantFilter('ALL');
               setDepartmentFilter('ALL');
               setSubDepartmentFilter('ALL');
+              setCustomerFilter('ALL');
               setLineFilter('ALL');
               setProcessFilter('ALL');
               setCurrentPage(1);
@@ -558,16 +552,18 @@ export function SkillManagementPage() {
 
           <select
             aria-label="Filter by Plant"
+            disabled={regionFilter === 'ALL'}
             value={plantFilter}
             onChange={(e) => {
               setPlantFilter(e.target.value);
               setDepartmentFilter('ALL');
               setSubDepartmentFilter('ALL');
+              setCustomerFilter('ALL');
               setLineFilter('ALL');
               setProcessFilter('ALL');
               setCurrentPage(1);
             }}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
           >
             <option value="ALL">All Plants</option>
             {plantOptions.map((p) => (
@@ -579,15 +575,17 @@ export function SkillManagementPage() {
 
           <select
             aria-label="Filter by Department"
+            disabled={plantFilter === 'ALL'}
             value={departmentFilter}
             onChange={(e) => {
               setDepartmentFilter(e.target.value);
               setSubDepartmentFilter('ALL');
+              setCustomerFilter('ALL');
               setLineFilter('ALL');
               setProcessFilter('ALL');
               setCurrentPage(1);
             }}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
           >
             <option value="ALL">All Departments</option>
             {departmentOptions.map((d) => (
@@ -599,14 +597,16 @@ export function SkillManagementPage() {
 
           <select
             aria-label="Filter by Sub-department"
+            disabled={departmentFilter === 'ALL'}
             value={subDepartmentFilter}
             onChange={(e) => {
               setSubDepartmentFilter(e.target.value);
+              setCustomerFilter('ALL');
               setLineFilter('ALL');
               setProcessFilter('ALL');
               setCurrentPage(1);
             }}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
           >
             <option value="ALL">All Sub-departments</option>
             {subDepartmentOptions.map((s) => (
@@ -618,6 +618,7 @@ export function SkillManagementPage() {
 
           <select
             aria-label="Filter by Customer"
+            disabled={subDepartmentFilter === 'ALL'}
             value={customerFilter}
             onChange={(e) => {
               setCustomerFilter(e.target.value);
@@ -625,7 +626,7 @@ export function SkillManagementPage() {
               setProcessFilter('ALL');
               setCurrentPage(1);
             }}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
           >
             <option value="ALL">All Customers</option>
             {customers.map((c) => (
@@ -637,13 +638,14 @@ export function SkillManagementPage() {
 
           <select
             aria-label="Filter by Line"
+            disabled={subDepartmentFilter === 'ALL'}
             value={lineFilter}
             onChange={(e) => {
               setLineFilter(e.target.value);
               setProcessFilter('ALL');
               setCurrentPage(1);
             }}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
           >
             <option value="ALL">All Lines</option>
             {lineOptions.map((l) => (
@@ -655,34 +657,18 @@ export function SkillManagementPage() {
 
           <select
             aria-label="Filter by Process"
+            disabled={lineFilter === 'ALL'}
             value={processFilter}
             onChange={(e) => {
               setProcessFilter(e.target.value);
               setCurrentPage(1);
             }}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
           >
             <option value="ALL">All Processes</option>
             {processOptions.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
-              </option>
-            ))}
-          </select>
-
-          <select
-            aria-label="Filter by Shift"
-            value={shiftFilter}
-            onChange={(e) => {
-              setShiftFilter(e.target.value as 'ALL' | ShiftCode);
-              setCurrentPage(1);
-            }}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
-          >
-            <option value="ALL">All Shifts</option>
-            {SHIFT_OPTIONS.map((s) => (
-              <option key={s} value={s}>
-                Shift {s}
               </option>
             ))}
           </select>

@@ -45,7 +45,6 @@ export const OjtTrainingPage: React.FC = () => {
   const [customerFilter, setCustomerFilter] = useState('ALL');
   const [lineFilter, setLineFilter] = useState('ALL');
   const [processFilter, setProcessFilter] = useState('ALL');
-  const [shiftFilter, setShiftFilter] = useState('ALL');
   const [instructorFilter, setInstructorFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
 
@@ -127,7 +126,6 @@ export const OjtTrainingPage: React.FC = () => {
       if (lineFilter !== 'ALL' && t.lineId !== lineFilter) return false;
       if (processFilter !== 'ALL' && t.processId !== processFilter)
         return false;
-      if (shiftFilter !== 'ALL' && t.shift !== shiftFilter) return false;
       if (instructorFilter !== 'ALL' && t.instructorId !== instructorFilter)
         return false;
       if (statusFilter !== 'ALL' && t.status !== statusFilter) return false;
@@ -146,7 +144,6 @@ export const OjtTrainingPage: React.FC = () => {
     customerFilter,
     lineFilter,
     processFilter,
-    shiftFilter,
     instructorFilter,
     statusFilter,
   ]);
@@ -158,7 +155,6 @@ export const OjtTrainingPage: React.FC = () => {
     customerFilter !== 'ALL' ||
     lineFilter !== 'ALL' ||
     processFilter !== 'ALL' ||
-    shiftFilter !== 'ALL' ||
     instructorFilter !== 'ALL' ||
     statusFilter !== 'ALL';
 
@@ -169,7 +165,6 @@ export const OjtTrainingPage: React.FC = () => {
     setCustomerFilter('ALL');
     setLineFilter('ALL');
     setProcessFilter('ALL');
-    setShiftFilter('ALL');
     setInstructorFilter('ALL');
     setStatusFilter('ALL');
   };
@@ -326,6 +321,9 @@ export const OjtTrainingPage: React.FC = () => {
           onChange={(e) => {
             setPlantFilter(e.target.value);
             setDepartmentFilter('ALL');
+            setCustomerFilter('ALL');
+            setLineFilter('ALL');
+            setProcessFilter('ALL');
           }}
           className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
         >
@@ -338,9 +336,15 @@ export const OjtTrainingPage: React.FC = () => {
         </select>
 
         <select
+          disabled={plantFilter === 'ALL'}
           value={departmentFilter}
-          onChange={(e) => setDepartmentFilter(e.target.value)}
-          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+          onChange={(e) => {
+            setDepartmentFilter(e.target.value);
+            setCustomerFilter('ALL');
+            setLineFilter('ALL');
+            setProcessFilter('ALL');
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
         >
           <option value="ALL">All Depts</option>
           {departmentOptions.map((d) => (
@@ -351,13 +355,14 @@ export const OjtTrainingPage: React.FC = () => {
         </select>
 
         <select
+          disabled={departmentFilter === 'ALL'}
           value={customerFilter}
           onChange={(e) => {
             setCustomerFilter(e.target.value);
             setLineFilter('ALL');
             setProcessFilter('ALL');
           }}
-          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
         >
           <option value="ALL">All Customers</option>
           {customerOptions.map((c) => (
@@ -368,12 +373,13 @@ export const OjtTrainingPage: React.FC = () => {
         </select>
 
         <select
+          disabled={departmentFilter === 'ALL'}
           value={lineFilter}
           onChange={(e) => {
             setLineFilter(e.target.value);
             setProcessFilter('ALL');
           }}
-          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
         >
           <option value="ALL">All Lines</option>
           {lineOptions.map((l) => (
@@ -384,9 +390,10 @@ export const OjtTrainingPage: React.FC = () => {
         </select>
 
         <select
+          disabled={lineFilter === 'ALL'}
           value={processFilter}
           onChange={(e) => setProcessFilter(e.target.value)}
-          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
         >
           <option value="ALL">All Processes</option>
           {processOptions.map((p) => (
@@ -394,17 +401,6 @@ export const OjtTrainingPage: React.FC = () => {
               {p.name}
             </option>
           ))}
-        </select>
-
-        <select
-          value={shiftFilter}
-          onChange={(e) => setShiftFilter(e.target.value)}
-          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
-        >
-          <option value="ALL">All Shifts</option>
-          <option value="A">Shift A</option>
-          <option value="B">Shift B</option>
-          <option value="C">Shift C</option>
         </select>
 
         <select

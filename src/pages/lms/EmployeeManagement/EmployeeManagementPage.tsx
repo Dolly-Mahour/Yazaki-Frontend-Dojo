@@ -31,13 +31,11 @@ import {
 import {
   EMPLOYEE_STATUSES,
   getEmployeeInitials,
-  SHIFTS,
   SKILL_LEVELS,
 } from './mockData';
 import type {
   EmployeeRecord,
   EmployeeStatus,
-  ShiftCode,
   SkillLevel,
 } from './types';
 
@@ -66,7 +64,6 @@ export function EmployeeManagementPage() {
   const [plantFilter, setPlantFilter] = useState('ALL');
   const [departmentFilter, setDepartmentFilter] = useState('ALL');
   const [skillFilter, setSkillFilter] = useState<'ALL' | SkillLevel>('ALL');
-  const [shiftFilter, setShiftFilter] = useState<'ALL' | ShiftCode>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | EmployeeStatus>(
     'ALL'
   );
@@ -135,7 +132,6 @@ export function EmployeeManagementPage() {
       if (departmentFilter !== 'ALL' && emp.departmentId !== departmentFilter)
         return false;
       if (skillFilter !== 'ALL' && emp.skillLevel !== skillFilter) return false;
-      if (shiftFilter !== 'ALL' && emp.shift !== shiftFilter) return false;
       if (statusFilter !== 'ALL' && emp.status !== statusFilter) return false;
 
       if (q) {
@@ -171,7 +167,6 @@ export function EmployeeManagementPage() {
     plantFilter,
     departmentFilter,
     skillFilter,
-    shiftFilter,
     statusFilter,
     sortField,
     sortDir,
@@ -195,7 +190,6 @@ export function EmployeeManagementPage() {
     plantFilter !== 'ALL' ||
     departmentFilter !== 'ALL' ||
     skillFilter !== 'ALL' ||
-    shiftFilter !== 'ALL' ||
     statusFilter !== 'ALL';
 
   const handleSort = (field: SortField) => {
@@ -213,7 +207,6 @@ export function EmployeeManagementPage() {
     setPlantFilter('ALL');
     setDepartmentFilter('ALL');
     setSkillFilter('ALL');
-    setShiftFilter('ALL');
     setStatusFilter('ALL');
     setCurrentPage(1);
   };
@@ -360,13 +353,14 @@ export function EmployeeManagementPage() {
 
         <select
           aria-label="Filter by Plant"
+          disabled={regionFilter === 'ALL'}
           value={plantFilter}
           onChange={(e) => {
             setPlantFilter(e.target.value);
             setDepartmentFilter('ALL');
             setCurrentPage(1);
           }}
-          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
         >
           <option value="ALL">All Plants</option>
           {plantFilterOptions.map((p) => (
@@ -378,12 +372,13 @@ export function EmployeeManagementPage() {
 
         <select
           aria-label="Filter by Department"
+          disabled={plantFilter === 'ALL'}
           value={departmentFilter}
           onChange={(e) => {
             setDepartmentFilter(e.target.value);
             setCurrentPage(1);
           }}
-          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
         >
           <option value="ALL">All Departments</option>
           {departmentFilterOptions.map((d) => (
@@ -406,23 +401,6 @@ export function EmployeeManagementPage() {
           {SKILL_LEVELS.map((lvl) => (
             <option key={lvl} value={lvl}>
               Skill {lvl}
-            </option>
-          ))}
-        </select>
-
-        <select
-          aria-label="Filter by Shift"
-          value={shiftFilter}
-          onChange={(e) => {
-            setShiftFilter(e.target.value as 'ALL' | ShiftCode);
-            setCurrentPage(1);
-          }}
-          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
-        >
-          <option value="ALL">All Shifts</option>
-          {SHIFTS.map((s) => (
-            <option key={s} value={s}>
-              {s}
             </option>
           ))}
         </select>

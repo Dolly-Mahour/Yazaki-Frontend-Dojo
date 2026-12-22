@@ -71,7 +71,6 @@ export function OperatorAssignmentPage() {
   const [customerFilter, setCustomerFilter] = useState('ALL');
   const [lineFilter, setLineFilter] = useState('ALL');
   const [processFilter, setProcessFilter] = useState('ALL');
-  const [shiftFilter, setShiftFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [skillFilter, setSkillFilter] = useState('ALL');
 
@@ -139,7 +138,6 @@ export function OperatorAssignmentPage() {
       if (lineFilter !== 'ALL' && op.lineId !== lineFilter) return false;
       if (processFilter !== 'ALL' && op.processId !== processFilter)
         return false;
-      if (shiftFilter !== 'ALL' && op.shift !== shiftFilter) return false;
       if (statusFilter !== 'ALL' && op.assignmentStatus !== statusFilter)
         return false;
       if (skillFilter !== 'ALL' && op.overallSkillLevel !== skillFilter)
@@ -165,7 +163,6 @@ export function OperatorAssignmentPage() {
     customerFilter,
     lineFilter,
     processFilter,
-    shiftFilter,
     statusFilter,
     skillFilter,
   ]);
@@ -179,7 +176,6 @@ export function OperatorAssignmentPage() {
     customerFilter !== 'ALL' ||
     lineFilter !== 'ALL' ||
     processFilter !== 'ALL' ||
-    shiftFilter !== 'ALL' ||
     statusFilter !== 'ALL' ||
     skillFilter !== 'ALL';
 
@@ -192,7 +188,6 @@ export function OperatorAssignmentPage() {
     setCustomerFilter('ALL');
     setLineFilter('ALL');
     setProcessFilter('ALL');
-    setShiftFilter('ALL');
     setStatusFilter('ALL');
     setSkillFilter('ALL');
   };
@@ -305,6 +300,7 @@ export function OperatorAssignmentPage() {
               setPlantFilter('ALL');
               setDeptFilter('ALL');
               setSubDeptFilter('ALL');
+              setCustomerFilter('ALL');
               setLineFilter('ALL');
               setProcessFilter('ALL');
             }}
@@ -320,15 +316,17 @@ export function OperatorAssignmentPage() {
 
           <select
             aria-label="Plant"
+            disabled={regionFilter === 'ALL'}
             value={plantFilter}
             onChange={(e) => {
               setPlantFilter(e.target.value);
               setDeptFilter('ALL');
               setSubDeptFilter('ALL');
+              setCustomerFilter('ALL');
               setLineFilter('ALL');
               setProcessFilter('ALL');
             }}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
           >
             <option value="ALL">All Plants</option>
             {plantOptions.map((p) => (
@@ -340,14 +338,16 @@ export function OperatorAssignmentPage() {
 
           <select
             aria-label="Department"
+            disabled={plantFilter === 'ALL'}
             value={deptFilter}
             onChange={(e) => {
               setDeptFilter(e.target.value);
               setSubDeptFilter('ALL');
+              setCustomerFilter('ALL');
               setLineFilter('ALL');
               setProcessFilter('ALL');
             }}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
           >
             <option value="ALL">All Departments</option>
             {deptOptions.map((d) => (
@@ -359,13 +359,15 @@ export function OperatorAssignmentPage() {
 
           <select
             aria-label="Sub-department"
+            disabled={deptFilter === 'ALL'}
             value={subDeptFilter}
             onChange={(e) => {
               setSubDeptFilter(e.target.value);
+              setCustomerFilter('ALL');
               setLineFilter('ALL');
               setProcessFilter('ALL');
             }}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
           >
             <option value="ALL">All Sub-depts</option>
             {subDeptOptions.map((s) => (
@@ -377,13 +379,14 @@ export function OperatorAssignmentPage() {
 
           <select
             aria-label="Customer"
+            disabled={subDeptFilter === 'ALL'}
             value={customerFilter}
             onChange={(e) => {
               setCustomerFilter(e.target.value);
               setLineFilter('ALL');
               setProcessFilter('ALL');
             }}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
           >
             <option value="ALL">All Customers</option>
             {customers.map((c) => (
@@ -395,12 +398,13 @@ export function OperatorAssignmentPage() {
 
           <select
             aria-label="Line"
+            disabled={subDeptFilter === 'ALL'}
             value={lineFilter}
             onChange={(e) => {
               setLineFilter(e.target.value);
               setProcessFilter('ALL');
             }}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
           >
             <option value="ALL">All Lines</option>
             {lineOptions.map((l) => (
@@ -412,9 +416,10 @@ export function OperatorAssignmentPage() {
 
           <select
             aria-label="Process"
+            disabled={lineFilter === 'ALL'}
             value={processFilter}
             onChange={(e) => setProcessFilter(e.target.value)}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
           >
             <option value="ALL">All Processes</option>
             {processOptions.map((p) => (
@@ -422,18 +427,6 @@ export function OperatorAssignmentPage() {
                 {p.name}
               </option>
             ))}
-          </select>
-
-          <select
-            aria-label="Shift"
-            value={shiftFilter}
-            onChange={(e) => setShiftFilter(e.target.value)}
-            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
-          >
-            <option value="ALL">All Shifts</option>
-            <option value="A">Shift A</option>
-            <option value="B">Shift B</option>
-            <option value="C">Shift C</option>
           </select>
 
           <select

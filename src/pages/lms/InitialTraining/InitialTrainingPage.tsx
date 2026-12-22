@@ -553,7 +553,10 @@ export function InitialTrainingPage() {
             <select
               aria-label="Filter by Plant"
               value={plantFilter}
-              onChange={(e) => setPlantFilter(e.target.value)}
+              onChange={(e) => {
+                setPlantFilter(e.target.value);
+                setDepartmentFilter('ALL');
+              }}
               className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
             >
               <option value="ALL">All Plants</option>
@@ -566,9 +569,10 @@ export function InitialTrainingPage() {
 
             <select
               aria-label="Filter by Department"
+              disabled={plantFilter === 'ALL'}
               value={departmentFilter}
               onChange={(e) => setDepartmentFilter(e.target.value)}
-              className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+              className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
             >
               <option value="ALL">All Depts</option>
               {DEPARTMENTS.map((d) => (
