@@ -31,7 +31,7 @@ export type OjtDocumentCategory =
   | 'Practical Training Checklist';
 
 export interface OjtDayRecord {
-  day: number; // 1..15
+  day: number; // 1..6
   status: OjtDayStatus;
   // Theory Evaluation
   topicCovered: string;
@@ -93,7 +93,7 @@ export interface OjtTraineeRecord {
   instructorName: string;
   startDate: string;
   expectedEndDate: string;
-  currentDay: number; // 1..15
+  currentDay: number; // 1..6
   status: OjtOverallStatus;
   skillLevel: 'L1' | 'L2';
   days: OjtDayRecord[];

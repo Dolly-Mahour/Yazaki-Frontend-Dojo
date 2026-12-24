@@ -31,7 +31,7 @@ interface BatchEditLocationState {
   trainees?: TraineeRecord[];
 }
 
-const SHIFTS = ['Shift A', 'Shift B', 'Shift C', 'General'] as const;
+const SHIFTS = ['Shift A', 'General', 'Shift B', 'Shift C'] as const;
 const GENDERS = ['Male', 'Female', 'Other'] as const;
 
 const STATUS_BADGE_CLASS: Record<BarcodeStatus, string> = {
@@ -344,7 +344,7 @@ export function BatchEditTraineesPage() {
               <option value="ALL">All Shifts</option>
               {SHIFTS.map((s) => (
                 <option key={s} value={s}>
-                  {s}
+                  {s.replace(/^Shift\s+/i, '')}
                 </option>
               ))}
             </select>

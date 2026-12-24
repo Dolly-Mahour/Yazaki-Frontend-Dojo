@@ -63,6 +63,7 @@ export function EmployeeManagementPage() {
   const [regionFilter, setRegionFilter] = useState('ALL');
   const [plantFilter, setPlantFilter] = useState('ALL');
   const [departmentFilter, setDepartmentFilter] = useState('ALL');
+  const [shiftFilter, setShiftFilter] = useState('ALL');
   const [skillFilter, setSkillFilter] = useState<'ALL' | SkillLevel>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | EmployeeStatus>(
     'ALL'
@@ -124,12 +125,15 @@ export function EmployeeManagementPage() {
   // Filtered + sorted list
   const processedEmployees = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const normalizeShift = (s: string) => s.replace(/^Shift\s+/i, '');
 
     const filtered = employees.filter((emp) => {
       if (regionFilter !== 'ALL' && emp.regionalUnitId !== regionFilter)
         return false;
       if (plantFilter !== 'ALL' && emp.plantId !== plantFilter) return false;
       if (departmentFilter !== 'ALL' && emp.departmentId !== departmentFilter)
+        return false;
+      if (shiftFilter !== 'ALL' && normalizeShift(emp.shift) !== shiftFilter)
         return false;
       if (skillFilter !== 'ALL' && emp.skillLevel !== skillFilter) return false;
       if (statusFilter !== 'ALL' && emp.status !== statusFilter) return false;
@@ -166,6 +170,7 @@ export function EmployeeManagementPage() {
     regionFilter,
     plantFilter,
     departmentFilter,
+    shiftFilter,
     skillFilter,
     statusFilter,
     sortField,
@@ -189,6 +194,7 @@ export function EmployeeManagementPage() {
     regionFilter !== 'ALL' ||
     plantFilter !== 'ALL' ||
     departmentFilter !== 'ALL' ||
+    shiftFilter !== 'ALL' ||
     skillFilter !== 'ALL' ||
     statusFilter !== 'ALL';
 
@@ -206,6 +212,7 @@ export function EmployeeManagementPage() {
     setRegionFilter('ALL');
     setPlantFilter('ALL');
     setDepartmentFilter('ALL');
+    setShiftFilter('ALL');
     setSkillFilter('ALL');
     setStatusFilter('ALL');
     setCurrentPage(1);
@@ -386,6 +393,22 @@ export function EmployeeManagementPage() {
               {d.name}
             </option>
           ))}
+        </select>
+
+        <select
+          aria-label="Filter by Shift"
+          value={shiftFilter}
+          onChange={(e) => {
+            setShiftFilter(e.target.value);
+            setCurrentPage(1);
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Shifts</option>
+          <option value="A">A</option>
+          <option value="General">General</option>
+          <option value="B">B</option>
+          <option value="C">C</option>
         </select>
 
         <select

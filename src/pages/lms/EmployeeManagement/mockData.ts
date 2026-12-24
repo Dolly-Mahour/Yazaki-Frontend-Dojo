@@ -15,7 +15,7 @@ export const EMPLOYEE_STATUSES: EmployeeStatus[] = [
 
 export const SKILL_LEVELS: SkillLevel[] = ['L0', 'L1', 'L2', 'L3'];
 
-export const SHIFTS: ShiftCode[] = ['Shift A', 'Shift B', 'Shift C', 'General'];
+export const SHIFTS: ShiftCode[] = ['Shift A', 'General', 'Shift B', 'Shift C'];
 
 export const LICENSE_STATUSES: OperatorLicenseStatus[] = [
   'Not Issued',

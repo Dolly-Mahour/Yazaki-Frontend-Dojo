@@ -41,14 +41,6 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
           'Centralized overview of DOJO training operations, active trainee batches, audits, and compliance reports.',
       },
       {
-        id: 'lms-attendance',
-        label: 'Attendance Management',
-        path: '/lms/attendance',
-        icon: ClipboardList,
-        description:
-          'View and manage daily trainee and employee attendance registers synced from external scanning software.',
-      },
-      {
         id: 'lms-barcode',
         label: 'Batch and Barcode',
         path: '/lms/barcode',
@@ -74,11 +66,11 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
       },
       {
         id: 'lms-foundation-training',
-        label: '3-Days Training',
+        label: '5-Days Training',
         path: '/lms/foundation-training',
         icon: BookOpen,
         description:
-          'Manage initial trainee induction, medical clearance, aptitude and foundation assessments.',
+          'Manage 5-day initial trainee induction, medical clearance, aptitude and foundation assessments.',
         children: [
           {
             id: 'lms-foundation-day-1',
@@ -118,28 +110,31 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
           },
           {
             id: 'lms-foundation-day-3',
-            label: 'Day 3 — Final & L0',
+            label: 'Day 3 — Training & Test',
             path: '/lms/foundation-training/day-3',
-            description: 'Day 3 final assessment and L0 progression.',
+            description: 'Day 3 foundation training modules and assessment.',
+          },
+          {
+            id: 'lms-foundation-day-4',
+            label: 'Day 4 — Training & Test',
+            path: '/lms/foundation-training/day-4',
+            description: 'Day 4 foundation training modules and assessment.',
+          },
+          {
+            id: 'lms-foundation-day-5',
+            label: 'Day 5 — Final & L0',
+            path: '/lms/foundation-training/day-5',
+            description: 'Day 5 final assessment and L0 progression.',
           },
         ],
       },
-
-      {
-        id: 'lms-safety-quality-training',
-        label: '8-Day Safety & Quality Training',
-        path: '/lms/safety-quality-training',
-        icon: ClipboardCheck,
-        description:
-          'Manage the 8-day safety & quality learning stage, daily assessments and L1 eligibility.',
-      },
       {
         id: 'lms-ojt-training',
-        label: '15 Days OJT Training',
+        label: '6 Days OJT Training',
         path: '/lms/ojt-training',
         icon: CalendarClock,
         description:
-          'Track 15-day theoretical and practical on-the-job training, daily station evaluations, and L2 progression.',
+          'Track 6-day theoretical and practical on-the-job training, daily station evaluations, and L2 progression.',
       },
       {
         id: 'lms-instructor-assignment',
@@ -208,6 +203,14 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
           'Real-time manpower trends, absenteeism, weekly attrition, DOJO pipeline, and skill distribution.',
       },
       {
+        id: 'manpower-attendance',
+        label: 'Attendance Management',
+        path: '/manpower/attendance',
+        icon: ClipboardList,
+        description:
+          'View and manage daily trainee and employee attendance registers synced from external scanning software.',
+      },
+      {
         id: 'manpower-requirements',
         label: 'Manpower Requirements',
         path: '/manpower/requirements',
@@ -225,8 +228,8 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
       },
       {
         id: 'manpower-ctq-monitoring',
-        label: 'CTQ Monitoring',
-        path: '/manpower/ctq-monitoring',
+        label: 'Crititical Station Monitoring',
+        path: '/manpower/critical-station-monitoring',
         icon: Activity,
         description:
           'Monitor daily CTQ operator presence, absenteeism, and attrition across critical stations.',

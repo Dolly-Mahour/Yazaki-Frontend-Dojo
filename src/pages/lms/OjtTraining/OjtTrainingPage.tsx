@@ -195,8 +195,8 @@ export const OjtTrainingPage: React.FC = () => {
           };
         });
 
-        // If submitted day was before day 15 and next day is Not Started, mark next day In Progress
-        if (mode === 'submit' && updatedDay.day < 15) {
+        // If submitted day was before day 6 and next day is Not Started, mark next day In Progress
+        if (mode === 'submit' && updatedDay.day < 6) {
           const nextIdx = nextDays.findIndex(
             (d) => d.day === updatedDay.day + 1
           );
@@ -214,13 +214,13 @@ export const OjtTrainingPage: React.FC = () => {
         const hasPendingEval = nextDays.some(
           (d) => d.status === 'Pending Evaluation'
         );
-        const nextCurrentDay = Math.min(15, Math.max(1, completedCount + (completedCount < 15 ? 1 : 0)));
+        const nextCurrentDay = Math.min(6, Math.max(1, completedCount + (completedCount < 6 ? 1 : 0)));
 
         let nextStatus: OjtOverallStatus = t.status;
         let nextFinalStatus = t.finalAssessment.status;
 
         if (t.finalAssessment.status !== 'Passed' && t.finalAssessment.status !== 'Failed') {
-          if (completedCount === 15) {
+          if (completedCount === 6) {
             nextStatus = 'Pending Evaluation';
             nextFinalStatus = 'Pending Review';
           } else if (hasPendingEval) {
@@ -233,7 +233,7 @@ export const OjtTrainingPage: React.FC = () => {
         return {
           ...t,
           days: nextDays,
-          currentDay: completedCount === 15 ? 15 : nextCurrentDay,
+          currentDay: completedCount === 6 ? 6 : nextCurrentDay,
           status: nextStatus,
           finalAssessment: {
             ...t.finalAssessment,
@@ -299,12 +299,12 @@ export const OjtTrainingPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="15 Days OJT Training"
-        description="Track 15-day theoretical and practical on-the-job training, daily station evaluations, and L1 to L2 skill progression."
+        title="6 Days OJT Training"
+        description="Track 6-day theoretical and practical on-the-job training, daily station evaluations, and L1 to L2 skill progression."
       />
 
       {/* Unified Filter Panel Card (Above KPIs so KPIs update dynamically) */}
-      <FilterPanelCard title="15 Days OJT Training">
+      <FilterPanelCard title="6 Days OJT Training">
         <div className="relative">
           <Search className="h-3 w-3 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
           <input
@@ -448,7 +448,7 @@ export const OjtTrainingPage: React.FC = () => {
               OJT Trainee Roster
             </h2>
             <p className="text-xs text-slate-500">
-              Click a trainee name or View Details to open their 15-day progress
+              Click a trainee name or View Details to open their 6-day progress
               tracker and daily evaluation workspace.
             </p>
           </div>
@@ -497,7 +497,7 @@ export const OjtTrainingPage: React.FC = () => {
                   const completedDays = t.days.filter(
                     (d) => d.status === 'Completed'
                   ).length;
-                  const pct = Math.round((completedDays / 15) * 100);
+                  const pct = Math.round((completedDays / 6) * 100);
                   return (
                     <tr
                       key={t.id}
@@ -549,7 +549,7 @@ export const OjtTrainingPage: React.FC = () => {
                         {t.expectedEndDate}
                       </td>
                       <td className="py-3 px-3 font-medium text-navy-900">
-                        Day {t.currentDay}/15
+                        Day {t.currentDay}/6
                       </td>
                       <td className="py-3 px-3">
                         <div className="flex items-center gap-2 min-w-[100px]">

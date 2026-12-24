@@ -1,15 +1,11 @@
 import {
   Briefcase,
-  CheckCircle2,
-  Clock,
   GraduationCap,
-  Lock,
   Pencil,
   Plus,
   QrCode,
   RefreshCw,
   Search,
-  UserCheck,
 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -151,11 +147,11 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
       const preparedTrainees = hasInstructor
         ? newTrainees
         : newTrainees.map((t) => ({
-            ...t,
-            barcode: null,
-            barcodeStatus: 'Pending' as const,
-            generatedAt: undefined,
-          }));
+          ...t,
+          barcode: null,
+          barcodeStatus: 'Pending' as const,
+          generatedAt: undefined,
+        }));
       setTrainees((prev) => [...preparedTrainees, ...prev]);
       toast.success(
         hasInstructor
@@ -177,11 +173,11 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
       const preparedTrainee = hasInstructor
         ? trainee
         : {
-            ...trainee,
-            barcode: null,
-            barcodeStatus: 'Pending' as const,
-            generatedAt: undefined,
-          };
+          ...trainee,
+          barcode: null,
+          barcodeStatus: 'Pending' as const,
+          generatedAt: undefined,
+        };
       setTrainees((prev) => [preparedTrainee, ...prev]);
       toast.success(
         hasInstructor
@@ -251,8 +247,8 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
         );
         const assignedInstructor = activeAssignment
           ? (instructors.find(
-              (i) => i.instructorId === activeAssignment.instructorId
-            ) ?? null)
+            (i) => i.instructorId === activeAssignment.instructorId
+          ) ?? null)
           : null;
 
         return {
@@ -298,7 +294,9 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
         // }
         showBreadcrumbs
         breadcrumbs={[
-          { label: 'Learning Center', path: '/lms/overview' },
+          isBarcodePage
+            ? { label: 'Learning Center', path: '/lms/overview' }
+            : { label: 'Manpower Portal', path: '/manpower/overview' },
           {
             label: isBarcodePage
               ? 'Batch and Barcode'
@@ -307,7 +305,7 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
         ]}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {!isBarcodePage && (
+            {/* {!isBarcodePage && (
               <Button
                 variant="secondary"
                 size="sm"
@@ -323,7 +321,7 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
               >
                 Sync ACsent / CLMS
               </Button>
-            )}
+            )} */}
             {isBarcodePage && (
               <Button
                 variant="primary"
@@ -347,8 +345,8 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
                 Training Batches Directory
               </h2>
               <p className="text-xs text-slate-500">
-                Barcodes can only be generated once an instructor is assigned to
-                the batch.
+                Manage training batches, edit trainee details, and generate or
+                print unique trainee barcodes.
               </p>
             </div>
             <div className="relative w-full sm:w-64">
@@ -372,9 +370,6 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
                   <th className="whitespace-nowrap px-3.5 py-3">Unit / Plant</th>
                   <th className="whitespace-nowrap px-3.5 py-3">Department</th>
                   <th className="whitespace-nowrap px-3.5 py-3">Joining Date</th>
-                  <th className="whitespace-nowrap px-3.5 py-3">
-                    Assigned Instructor
-                  </th>
                   <th className="whitespace-nowrap px-3 py-3 text-center">
                     Trainees
                   </th>
@@ -391,7 +386,7 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
                 {batchRows.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={10}
+                      colSpan={9}
                       className="px-6 py-10 text-center text-slate-500"
                     >
                       No batches match your search query.
@@ -422,22 +417,6 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
                       </td>
                       <td className="whitespace-nowrap px-3.5 py-3 text-slate-600">
                         {row.doj}
-                      </td>
-                      <td className="whitespace-nowrap px-3.5 py-3">
-                        {row.assignedInstructor ? (
-                          <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-                            <CheckCircle2 className="h-3 w-3 shrink-0" />
-                            <span>{row.assignedInstructor.name}</span>
-                            <span className="text-[10px] font-medium text-emerald-600/80">
-                              ({row.assignedInstructor.grade})
-                            </span>
-                          </div>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
-                            <Clock className="h-3 w-3 shrink-0" />
-                            <span>Not Assigned</span>
-                          </span>
-                        )}
                       </td>
                       <td className="whitespace-nowrap px-3 py-3 text-center font-bold text-navy-900">
                         {row.totalTrainees}
@@ -479,42 +458,11 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
                             Edit
                           </Button>
                           <Button
-                            variant={
-                              row.assignedInstructor ? 'secondary' : 'primary'
-                            }
-                            size="sm"
-                            leftIcon={<UserCheck className="h-3.5 w-3.5" />}
-                            onClick={() =>
-                              navigate('/lms/instructor-assignment')
-                            }
-                          >
-                            {row.assignedInstructor
-                              ? 'Reassign Instructor'
-                              : 'Assign Instructor'}
-                          </Button>
-                          <Button
                             variant="navy"
                             size="sm"
-                            disabled={!row.assignedInstructor}
-                            title={
-                              row.assignedInstructor
-                                ? `Manage barcodes as ${row.assignedInstructor.name}`
-                                : 'Assign an instructor first to generate barcodes'
-                            }
-                            leftIcon={
-                              row.assignedInstructor ? (
-                                <QrCode className="h-3.5 w-3.5" />
-                              ) : (
-                                <Lock className="h-3.5 w-3.5" />
-                              )
-                            }
+                            title={`Manage barcodes for ${row.batchCode}`}
+                            leftIcon={<QrCode className="h-3.5 w-3.5" />}
                             onClick={() => {
-                              if (!row.assignedInstructor) {
-                                toast.warning(
-                                  `Assign an instructor to ${row.batchCode} before generating barcodes.`
-                                );
-                                return;
-                              }
                               navigate(
                                 `/lms/barcode/batch/${encodeURIComponent(
                                   row.batchCode

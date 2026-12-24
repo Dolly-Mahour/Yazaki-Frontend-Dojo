@@ -30,9 +30,8 @@ interface AssignInstructorModalProps {
 }
 
 const TRAINING_STAGES: SharedTrainingStage[] = [
-  '3-Days Training',
-  '8-Day Safety & Quality Training',
-  '15-Day OJT Supervision',
+  '5-Days Training',
+  '6-Day OJT Supervision',
   '6-Day Appraisal',
 ];
 
@@ -54,17 +53,17 @@ export function AssignInstructorModal({
   const [plantId, setPlantId] = useState('plt-gujarat');
   const [departmentId, setDepartmentId] = useState('dept-gj-prod');
   const [trainingStage, setTrainingStage] = useState<SharedTrainingStage>(
-    '3-Days Training'
+    '5-Days Training'
   );
   const [batchCode, setBatchCode] = useState(batches[0]?.batchCode ?? '');
   const [courseModule, setCourseModule] = useState(
-    'Mandatory Day 1–3 Foundation Induction'
+    'Mandatory Day 1–5 Foundation Induction'
   );
   const [startDate, setStartDate] = useState(
     new Date().toISOString().slice(0, 10)
   );
   const [endDate, setEndDate] = useState('2026-12-20');
-  const [shift, setShift] = useState<'A' | 'B' | 'C'>('A');
+  const [shift, setShift] = useState<'A' | 'General' | 'B' | 'C'>('A');
   const [remarks, setRemarks] = useState('');
   const [previewMode, setPreviewMode] = useState(false);
 
@@ -114,8 +113,7 @@ export function AssignInstructorModal({
   const isCapacityFull = availableCapacity <= 0;
   const isGrade2RestrictedStage =
     selectedInstructor?.grade === 'Grade 2' &&
-    (trainingStage === '6-Day Appraisal' ||
-      trainingStage === '8-Day Safety & Quality Training');
+    trainingStage === '6-Day Appraisal';
 
   const plantOptions = useMemo(
     () => plants.filter((p) => p.regionalUnitId === regionalUnitId),
@@ -465,13 +463,14 @@ export function AssignInstructorModal({
                   <select
                     value={shift}
                     onChange={(e) =>
-                      setShift(e.target.value as 'A' | 'B' | 'C')
+                      setShift(e.target.value as 'A' | 'General' | 'B' | 'C')
                     }
                     className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none"
                   >
-                    <option value="A">Shift A</option>
-                    <option value="B">Shift B</option>
-                    <option value="C">Shift C</option>
+                    <option value="A">A</option>
+                    <option value="General">General</option>
+                    <option value="B">B</option>
+                    <option value="C">C</option>
                   </select>
                 </div>
 

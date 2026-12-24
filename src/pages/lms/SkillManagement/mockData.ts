@@ -45,7 +45,7 @@ export const SKILL_LEVEL_CONFIGS: Record<SkillLevel, SkillLevelConfig> = {
 
 export const SKILL_LEVEL_ORDER: SkillLevel[] = ['L0', 'L1', 'L2', 'L3'];
 
-export const SHIFT_OPTIONS: ShiftCode[] = ['A', 'B', 'C'];
+export const SHIFT_OPTIONS: ShiftCode[] = ['A', 'General', 'B', 'C'];
 
 export const AUTHORIZED_INSTRUCTORS: string[] = [
   'Rajesh Sharma (Senior DOJO Instructor)',

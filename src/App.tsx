@@ -2,6 +2,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { TooltipProvider } from './components/ui/Tooltip';
 import { AuthProvider } from './hooks/useAuth';
+import { LmsDemoProvider } from './pages/lms/shared/LmsDemoContext';
 import { AppRoutes } from './routes/AppRoutes';
 
 export function App() {
@@ -9,7 +10,9 @@ export function App() {
     <BrowserRouter>
       <TooltipProvider>
         <AuthProvider>
-          <AppRoutes />
+          <LmsDemoProvider>
+            <AppRoutes />
+          </LmsDemoProvider>
           <Toaster
             position="top-right"
             richColors

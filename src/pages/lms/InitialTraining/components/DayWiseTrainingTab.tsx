@@ -70,6 +70,16 @@ const DAY_TABS: Array<{
     label: 'Day 3 — Training & Assessment',
     subtitle: 'Day 3 question paper and assessment workspace',
   },
+  {
+    day: 4,
+    label: 'Day 4 — Training & Assessment',
+    subtitle: 'Day 4 question paper and assessment workspace',
+  },
+  {
+    day: 5,
+    label: 'Day 5 — Final & L0 Assessment',
+    subtitle: 'Day 5 question paper and assessment workspace',
+  },
 ];
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;

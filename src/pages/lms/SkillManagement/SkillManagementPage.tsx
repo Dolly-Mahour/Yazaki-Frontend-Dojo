@@ -81,9 +81,11 @@ export function SkillManagementPage() {
   const [plantFilter, setPlantFilter] = useState('ALL');
   const [departmentFilter, setDepartmentFilter] = useState('ALL');
   const [subDepartmentFilter, setSubDepartmentFilter] = useState('ALL');
+  const [ycCategoryFilter, setYcCategoryFilter] = useState('ALL');
   const [customerFilter, setCustomerFilter] = useState('ALL');
   const [lineFilter, setLineFilter] = useState('ALL');
   const [processFilter, setProcessFilter] = useState('ALL');
+  const [shiftFilter, setShiftFilter] = useState('ALL');
   const [skillLevelFilter, setSkillLevelFilter] = useState<'ALL' | SkillLevel>(
     'ALL'
   );
@@ -105,6 +107,7 @@ export function SkillManagementPage() {
     plants,
     departments,
     subDepartments,
+    ycCategories,
     customers,
     lines,
     processes,
@@ -156,6 +159,16 @@ export function SkillManagementPage() {
     return subDepartments.filter((s) => allowedDeptIds.has(s.departmentId));
   }, [subDepartments, departmentFilter, departmentOptions]);
 
+  const ycCategoryOptions = useMemo(() => {
+    if (subDepartmentFilter !== 'ALL') {
+      return ycCategories.filter(
+        (yc) => yc.subDepartmentId === subDepartmentFilter
+      );
+    }
+    const allowedSubIds = new Set(subDepartmentOptions.map((s) => s.id));
+    return ycCategories.filter((yc) => allowedSubIds.has(yc.subDepartmentId));
+  }, [ycCategories, subDepartmentFilter, subDepartmentOptions]);
+
   const lineOptions = useMemo(() => {
     const allowedSubIds = new Set(subDepartmentOptions.map((s) => s.id));
     return lines.filter((l) => {
@@ -163,11 +176,19 @@ export function SkillManagementPage() {
         return false;
       if (subDepartmentFilter === 'ALL' && !allowedSubIds.has(l.subDepartmentId))
         return false;
+      if (ycCategoryFilter !== 'ALL' && l.ycCategoryId !== ycCategoryFilter)
+        return false;
       if (customerFilter !== 'ALL' && !l.customerIds.includes(customerFilter))
         return false;
       return true;
     });
-  }, [lines, subDepartmentFilter, subDepartmentOptions, customerFilter]);
+  }, [
+    lines,
+    subDepartmentFilter,
+    subDepartmentOptions,
+    ycCategoryFilter,
+    customerFilter,
+  ]);
 
   const processOptions = useMemo(() => {
     if (lineFilter !== 'ALL') {
@@ -180,6 +201,7 @@ export function SkillManagementPage() {
   // Filtered + Sorted Skill Records
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const lineYcMap = new Map(lines.map((l) => [l.id, l.ycCategoryId]));
 
     const matched = records.filter((rec) => {
       if (regionFilter !== 'ALL' && rec.regionalUnitId !== regionFilter)
@@ -192,11 +214,17 @@ export function SkillManagementPage() {
         rec.subDepartmentId !== subDepartmentFilter
       )
         return false;
+      if (
+        ycCategoryFilter !== 'ALL' &&
+        lineYcMap.get(rec.lineId) !== ycCategoryFilter
+      )
+        return false;
       if (customerFilter !== 'ALL' && rec.customerId !== customerFilter)
         return false;
       if (lineFilter !== 'ALL' && rec.lineId !== lineFilter) return false;
       if (processFilter !== 'ALL' && rec.processId !== processFilter)
         return false;
+      if (shiftFilter !== 'ALL' && rec.shift !== shiftFilter) return false;
       if (skillLevelFilter !== 'ALL' && rec.currentLevel !== skillLevelFilter)
         return false;
 
@@ -217,14 +245,17 @@ export function SkillManagementPage() {
     });
   }, [
     records,
+    lines,
     searchQuery,
     regionFilter,
     plantFilter,
     departmentFilter,
     subDepartmentFilter,
+    ycCategoryFilter,
     customerFilter,
     lineFilter,
     processFilter,
+    shiftFilter,
     skillLevelFilter,
     sortField,
     sortDir,
@@ -291,9 +322,11 @@ export function SkillManagementPage() {
     plantFilter !== 'ALL' ||
     departmentFilter !== 'ALL' ||
     subDepartmentFilter !== 'ALL' ||
+    ycCategoryFilter !== 'ALL' ||
     customerFilter !== 'ALL' ||
     lineFilter !== 'ALL' ||
     processFilter !== 'ALL' ||
+    shiftFilter !== 'ALL' ||
     skillLevelFilter !== 'ALL';
 
   const handleSort = (field: SortField) => {
@@ -311,9 +344,11 @@ export function SkillManagementPage() {
     setPlantFilter('ALL');
     setDepartmentFilter('ALL');
     setSubDepartmentFilter('ALL');
+    setYcCategoryFilter('ALL');
     setCustomerFilter('ALL');
     setLineFilter('ALL');
     setProcessFilter('ALL');
+    setShiftFilter('ALL');
     setSkillLevelFilter('ALL');
     setCurrentPage(1);
   };
@@ -535,6 +570,7 @@ export function SkillManagementPage() {
               setPlantFilter('ALL');
               setDepartmentFilter('ALL');
               setSubDepartmentFilter('ALL');
+              setYcCategoryFilter('ALL');
               setCustomerFilter('ALL');
               setLineFilter('ALL');
               setProcessFilter('ALL');
@@ -558,6 +594,7 @@ export function SkillManagementPage() {
               setPlantFilter(e.target.value);
               setDepartmentFilter('ALL');
               setSubDepartmentFilter('ALL');
+              setYcCategoryFilter('ALL');
               setCustomerFilter('ALL');
               setLineFilter('ALL');
               setProcessFilter('ALL');
@@ -580,6 +617,7 @@ export function SkillManagementPage() {
             onChange={(e) => {
               setDepartmentFilter(e.target.value);
               setSubDepartmentFilter('ALL');
+              setYcCategoryFilter('ALL');
               setCustomerFilter('ALL');
               setLineFilter('ALL');
               setProcessFilter('ALL');
@@ -601,6 +639,7 @@ export function SkillManagementPage() {
             value={subDepartmentFilter}
             onChange={(e) => {
               setSubDepartmentFilter(e.target.value);
+              setYcCategoryFilter('ALL');
               setCustomerFilter('ALL');
               setLineFilter('ALL');
               setProcessFilter('ALL');
@@ -617,8 +656,29 @@ export function SkillManagementPage() {
           </select>
 
           <select
-            aria-label="Filter by Customer"
+            aria-label="Filter by YC Category"
             disabled={subDepartmentFilter === 'ALL'}
+            value={ycCategoryFilter}
+            onChange={(e) => {
+              setYcCategoryFilter(e.target.value);
+              setCustomerFilter('ALL');
+              setLineFilter('ALL');
+              setProcessFilter('ALL');
+              setCurrentPage(1);
+            }}
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
+          >
+            <option value="ALL">All YC Categories</option>
+            {ycCategoryOptions.map((yc) => (
+              <option key={yc.id} value={yc.id}>
+                {yc.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by Customer"
+            disabled={ycCategoryFilter === 'ALL'}
             value={customerFilter}
             onChange={(e) => {
               setCustomerFilter(e.target.value);
@@ -671,6 +731,22 @@ export function SkillManagementPage() {
                 {p.name}
               </option>
             ))}
+          </select>
+
+          <select
+            aria-label="Filter by Shift"
+            value={shiftFilter}
+            onChange={(e) => {
+              setShiftFilter(e.target.value);
+              setCurrentPage(1);
+            }}
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+          >
+            <option value="ALL">All Shifts</option>
+            <option value="A">A</option>
+            <option value="General">General</option>
+            <option value="B">B</option>
+            <option value="C">C</option>
           </select>
 
           <select

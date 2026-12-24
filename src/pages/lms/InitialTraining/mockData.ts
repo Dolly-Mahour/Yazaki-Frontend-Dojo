@@ -543,117 +543,117 @@ const DAY1_BASE_TEMPLATES: Array<{
   options: [string, string, string, string];
   correct: number;
 }> = [
-  {
-    section: 'Section A: Shop-Floor Safety & 5S',
-    prompt:
-      'What is the immediate action required when an operator notices a damaged wire insulation on the jig board?',
-    options: [
-      'Cover it with extra PVC tape and continue assembly',
-      'Stop, tag the defect, notify the Line Leader, and place in Red Bin',
-      'Send it to the next station for inspection',
-      'Ignore if copper strands are not visibly broken',
-    ],
-    correct: 1,
-  },
-  {
-    section: 'Section A: Shop-Floor Safety & 5S',
-    prompt:
-      'Which of the following correctly represents the 5S principle "Seiton" (Set in Order)?',
-    options: [
-      'A designated, clearly labelled place for every tool and component',
-      'Sweeping the assembly floor only at the end of the week',
-      'Increasing conveyor speed above standard tact time',
-      'Keeping personal belongings inside component bins',
-    ],
-    correct: 0,
-  },
-  {
-    section: 'Section B: Wire Harness & Crimping',
-    prompt:
-      'A "Click-Pull" check must be performed immediately after inserting a crimped terminal into a connector housing to verify what?',
-    options: [
-      'Proper terminal locking and zero back-out under pull tension',
-      'Wire insulation colour match only',
-      'Connector outer label font size',
-      'Harness tape overlap width',
-    ],
-    correct: 0,
-  },
-  {
-    section: 'Section C: Quality & Containment',
-    prompt:
-      'What color bin is strictly designated for suspected or confirmed defective wire harness components on the production line?',
-    options: ['Blue Bin', 'Green Bin', 'Red Bin', 'Yellow Bin'],
-    correct: 2,
-  },
-  {
-    section: 'Section A: Shop-Floor Safety & 5S',
-    prompt:
-      'Which PPE is mandatory before entering the active wire harness manufacturing zone?',
-    options: [
-      'Casual footwear with ID card only',
-      'Safety shoes and zone-mandated ESD / safety gear',
-      'Gloves without safety footwear',
-      'No PPE required during induction',
-    ],
-    correct: 1,
-  },
-  {
-    section: 'Section C: Quality & Containment',
-    prompt:
-      'What does the red Andon signal on an automotive harness assembly line indicate?',
-    options: [
-      'Normal production running smoothly',
-      'Scheduled shift tea break',
-      'Quality or safety abnormality requiring immediate Line Leader support',
-      'Shift handover completed',
-    ],
-    correct: 2,
-  },
-  {
-    section: 'Section B: Wire Harness & Crimping',
-    prompt:
-      'Before starting work at an ESD-sensitive workstation, what must the operator verify?',
-    options: [
-      'ESD wrist strap and ESD mat continuity check is passed',
-      'Only that the jig board lights are on',
-      'Only the shift attendance sheet',
-      'Nothing if wearing cotton clothes',
-    ],
-    correct: 0,
-  },
-  {
-    section: 'Section D: Aptitude & Standard Work',
-    prompt:
-      'If a production counter sequence shows 4, 8, 12, 16, __, what is the next number?',
-    options: ['18', '20', '22', '24'],
-    correct: 1,
-  },
-  {
-    section: 'Section C: Quality & Containment',
-    prompt:
-      'What is the purpose of a Poka-Yoke sensor on a continuity checker board?',
-    options: [
-      'To speed up operator hand movement',
-      'To mistake-proof assembly by preventing defective harnesses from passing',
-      'To measure room temperature',
-      'To replace standard work instructions',
-    ],
-    correct: 1,
-  },
-  {
-    section: 'Section D: Aptitude & Standard Work',
-    prompt:
-      'Under the Stop-Call-Wait rule, what should an operator do if a terminal jams inside a connector?',
-    options: [
-      'Force it in using a screwdriver',
-      'Stop work, call the Line Leader, and wait for authorized resolution',
-      'Cut the wire and splice it manually',
-      'Pass the harness to final inspection',
-    ],
-    correct: 1,
-  },
-];
+    {
+      section: 'Section A: Shop-Floor Safety & 5S',
+      prompt:
+        'What is the immediate action required when an operator notices a damaged wire insulation on the jig board?',
+      options: [
+        'Cover it with extra PVC tape and continue assembly',
+        'Stop, tag the defect, notify the Line Leader, and place in Red Bin',
+        'Send it to the next station for inspection',
+        'Ignore if copper strands are not visibly broken',
+      ],
+      correct: 1,
+    },
+    {
+      section: 'Section A: Shop-Floor Safety & 5S',
+      prompt:
+        'Which of the following correctly represents the 5S principle "Seiton" (Set in Order)?',
+      options: [
+        'A designated, clearly labelled place for every tool and component',
+        'Sweeping the assembly floor only at the end of the week',
+        'Increasing conveyor speed above standard tact time',
+        'Keeping personal belongings inside component bins',
+      ],
+      correct: 0,
+    },
+    {
+      section: 'Section B: Wire Harness & Crimping',
+      prompt:
+        'A "Click-Pull" check must be performed immediately after inserting a crimped terminal into a connector housing to verify what?',
+      options: [
+        'Proper terminal locking and zero back-out under pull tension',
+        'Wire insulation colour match only',
+        'Connector outer label font size',
+        'Harness tape overlap width',
+      ],
+      correct: 0,
+    },
+    {
+      section: 'Section C: Quality & Containment',
+      prompt:
+        'What color bin is strictly designated for suspected or confirmed defective wire harness components on the production line?',
+      options: ['Blue Bin', 'Green Bin', 'Red Bin', 'Yellow Bin'],
+      correct: 2,
+    },
+    {
+      section: 'Section A: Shop-Floor Safety & 5S',
+      prompt:
+        'Which PPE is mandatory before entering the active wire harness manufacturing zone?',
+      options: [
+        'Casual footwear with ID card only',
+        'Safety shoes and zone-mandated ESD / safety gear',
+        'Gloves without safety footwear',
+        'No PPE required during induction',
+      ],
+      correct: 1,
+    },
+    {
+      section: 'Section C: Quality & Containment',
+      prompt:
+        'What does the red Andon signal on an automotive harness assembly line indicate?',
+      options: [
+        'Normal production running smoothly',
+        'Scheduled shift tea break',
+        'Quality or safety abnormality requiring immediate Line Leader support',
+        'Shift handover completed',
+      ],
+      correct: 2,
+    },
+    {
+      section: 'Section B: Wire Harness & Crimping',
+      prompt:
+        'Before starting work at an ESD-sensitive workstation, what must the operator verify?',
+      options: [
+        'ESD wrist strap and ESD mat continuity check is passed',
+        'Only that the jig board lights are on',
+        'Only the shift attendance sheet',
+        'Nothing if wearing cotton clothes',
+      ],
+      correct: 0,
+    },
+    {
+      section: 'Section D: Aptitude & Standard Work',
+      prompt:
+        'If a production counter sequence shows 4, 8, 12, 16, __, what is the next number?',
+      options: ['18', '20', '22', '24'],
+      correct: 1,
+    },
+    {
+      section: 'Section C: Quality & Containment',
+      prompt:
+        'What is the purpose of a Poka-Yoke sensor on a continuity checker board?',
+      options: [
+        'To speed up operator hand movement',
+        'To mistake-proof assembly by preventing defective harnesses from passing',
+        'To measure room temperature',
+        'To replace standard work instructions',
+      ],
+      correct: 1,
+    },
+    {
+      section: 'Section D: Aptitude & Standard Work',
+      prompt:
+        'Under the Stop-Call-Wait rule, what should an operator do if a terminal jams inside a connector?',
+      options: [
+        'Force it in using a screwdriver',
+        'Stop work, call the Line Leader, and wait for authorized resolution',
+        'Cut the wire and splice it manually',
+        'Pass the harness to final inspection',
+      ],
+      correct: 1,
+    },
+  ];
 
 export const DAY1_QUESTION_POOL_50: QuestionItem[] = Array.from(
   { length: 50 },

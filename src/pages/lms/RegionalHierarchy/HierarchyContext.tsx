@@ -41,8 +41,15 @@ export function HierarchyProvider({ children }: { children: ReactNode }) {
             (s) => s.departmentId === entityId
           ).length;
         case 'sub-department':
-          return dataset.lines.filter((l) => l.subDepartmentId === entityId)
-            .length;
+          return dataset.ycCategories.filter(
+            (yc) => yc.subDepartmentId === entityId
+          ).length;
+        case 'yc-category': {
+          const ycLines = dataset.lines.filter(
+            (l) => l.ycCategoryId === entityId
+          );
+          return new Set(ycLines.flatMap((l) => l.customerIds)).size;
+        }
         case 'customer':
           return dataset.lines.filter((l) => l.customerIds.includes(entityId))
             .length;
@@ -118,6 +125,23 @@ export function HierarchyProvider({ children }: { children: ReactNode }) {
                 },
               ],
             };
+          case 'yc-category':
+            return {
+              ...prev,
+              ycCategories: [
+                ...prev.ycCategories,
+                {
+                  id: newId,
+                  plantId: payload.plantId,
+                  departmentId: payload.departmentId,
+                  subDepartmentId: payload.subDepartmentId,
+                  name: payload.name,
+                  code: payload.code || 'YC-NEW',
+                  description: payload.description,
+                  status: payload.status,
+                },
+              ],
+            };
           case 'customer':
             return {
               ...prev,
@@ -142,6 +166,7 @@ export function HierarchyProvider({ children }: { children: ReactNode }) {
                   plantId: payload.plantId,
                   departmentId: payload.departmentId,
                   subDepartmentId: payload.subDepartmentId,
+                  ycCategoryId: payload.ycCategoryId,
                   customerIds: payload.customerIds,
                   name: payload.name,
                   code: payload.code || 'LN-NEW',
@@ -239,6 +264,24 @@ export function HierarchyProvider({ children }: { children: ReactNode }) {
                 : s
             ),
           };
+        case 'yc-category':
+          return {
+            ...prev,
+            ycCategories: prev.ycCategories.map((yc) =>
+              yc.id === payload.entityId
+                ? {
+                    ...yc,
+                    plantId: payload.plantId,
+                    departmentId: payload.departmentId,
+                    subDepartmentId: payload.subDepartmentId,
+                    name: payload.name,
+                    code: payload.code,
+                    description: payload.description,
+                    status: payload.status,
+                  }
+                : yc
+            ),
+          };
         case 'customer':
           return {
             ...prev,
@@ -264,6 +307,7 @@ export function HierarchyProvider({ children }: { children: ReactNode }) {
                     plantId: payload.plantId,
                     departmentId: payload.departmentId,
                     subDepartmentId: payload.subDepartmentId,
+                    ycCategoryId: payload.ycCategoryId,
                     customerIds: payload.customerIds,
                     name: payload.name,
                     code: payload.code,
@@ -322,6 +366,13 @@ export function HierarchyProvider({ children }: { children: ReactNode }) {
               ...prev,
               subDepartments: prev.subDepartments.filter(
                 (s) => s.id !== entityId
+              ),
+            };
+          case 'yc-category':
+            return {
+              ...prev,
+              ycCategories: prev.ycCategories.filter(
+                (yc) => yc.id !== entityId
               ),
             };
           case 'customer':

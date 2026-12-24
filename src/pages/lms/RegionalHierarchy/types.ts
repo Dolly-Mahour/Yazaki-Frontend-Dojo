@@ -5,6 +5,7 @@ export type HierarchyLevel =
   | 'plant'
   | 'department'
   | 'sub-department'
+  | 'yc-category'
   | 'customer'
   | 'line'
   | 'process';
@@ -42,6 +43,17 @@ export interface SubDepartment {
   status: EntityStatus;
 }
 
+export interface YcCategory {
+  id: string;
+  plantId: string;
+  departmentId: string;
+  subDepartmentId: string;
+  name: string;
+  code: string;
+  description: string;
+  status: EntityStatus;
+}
+
 export interface Customer {
   id: string;
   name: string;
@@ -59,6 +71,7 @@ export interface Line {
   plantId: string;
   departmentId: string;
   subDepartmentId: string;
+  ycCategoryId: string;
   customerIds: string[];
   name: string;
   code: string;
@@ -82,6 +95,7 @@ export interface HierarchyDataset {
   plants: Plant[];
   departments: Department[];
   subDepartments: SubDepartment[];
+  ycCategories: YcCategory[];
   customers: Customer[];
   lines: Line[];
   processes: ProcessItem[];
@@ -107,6 +121,7 @@ export interface TreeNodeView {
     plantId?: string;
     departmentId?: string;
     subDepartmentId?: string;
+    ycCategoryId?: string;
     customerId?: string;
     lineId?: string;
   };

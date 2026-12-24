@@ -57,6 +57,7 @@ export function InstructorAssignmentPage() {
   const [deptFilter, setDeptFilter] = useState('ALL');
   const [gradeFilter, setGradeFilter] = useState('ALL');
   const [stageFilter, setStageFilter] = useState('ALL');
+  const [shiftFilter, setShiftFilter] = useState('ALL');
   const [batchFilter, setBatchFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
 
@@ -100,6 +101,7 @@ export function InstructorAssignmentPage() {
       if (gradeFilter !== 'ALL' && inst?.grade !== gradeFilter) return false;
       if (stageFilter !== 'ALL' && asg.trainingStage !== stageFilter)
         return false;
+      if (shiftFilter !== 'ALL' && asg.shift !== shiftFilter) return false;
       if (batchFilter !== 'ALL' && asg.batchCode !== batchFilter) return false;
       if (statusFilter !== 'ALL' && asg.status !== statusFilter) return false;
       if (
@@ -121,6 +123,7 @@ export function InstructorAssignmentPage() {
     deptFilter,
     gradeFilter,
     stageFilter,
+    shiftFilter,
     batchFilter,
     statusFilter,
   ]);
@@ -132,6 +135,7 @@ export function InstructorAssignmentPage() {
     deptFilter !== 'ALL' ||
     gradeFilter !== 'ALL' ||
     stageFilter !== 'ALL' ||
+    shiftFilter !== 'ALL' ||
     batchFilter !== 'ALL' ||
     statusFilter !== 'ALL';
 
@@ -142,6 +146,7 @@ export function InstructorAssignmentPage() {
     setDeptFilter('ALL');
     setGradeFilter('ALL');
     setStageFilter('ALL');
+    setShiftFilter('ALL');
     setBatchFilter('ALL');
     setStatusFilter('ALL');
   };
@@ -264,12 +269,22 @@ export function InstructorAssignmentPage() {
             className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
           >
             <option value="ALL">All Stages</option>
-            <option value="3-Days Training">3-Day Foundation</option>
-            <option value="8-Day Safety & Quality Training">
-              8-Day Safety &amp; Quality
-            </option>
-            <option value="15-Day OJT Supervision">15-Day OJT</option>
+            <option value="5-Days Training">5-Day Foundation</option>
+            <option value="6-Day OJT Supervision">6-Day OJT</option>
             <option value="6-Day Appraisal">6-Day Appraisal</option>
+          </select>
+
+          <select
+            aria-label="Shift"
+            value={shiftFilter}
+            onChange={(e) => setShiftFilter(e.target.value)}
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+          >
+            <option value="ALL">All Shifts</option>
+            <option value="A">A</option>
+            <option value="General">General</option>
+            <option value="B">B</option>
+            <option value="C">C</option>
           </select>
 
           <select

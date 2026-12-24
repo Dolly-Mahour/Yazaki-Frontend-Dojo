@@ -12,7 +12,7 @@ export type SkillCategory =
   | 'Skilled'
   | 'Highly skilled';
 
-export type ShiftCode = 'A' | 'B' | 'C';
+export type ShiftCode = 'A' | 'General' | 'B' | 'C';
 
 export type SkillStatus =
   | 'Certified'

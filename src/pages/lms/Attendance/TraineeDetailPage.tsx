@@ -81,7 +81,7 @@ export function TraineeDetailPage() {
               variant="secondary"
               size="sm"
               leftIcon={<ArrowLeft className="h-3.5 w-3.5" />}
-              onClick={() => navigate('/lms/attendance')}
+              onClick={() => navigate('/manpower/attendance')}
             >
               Back to Trainees Attendance
             </Button>
@@ -99,8 +99,8 @@ export function TraineeDetailPage() {
         description="Complete trainee profile, barcode assignment, and full attendance history."
         showBreadcrumbs
         breadcrumbs={[
-          { label: 'LMS', path: '/lms/overview' },
-          { label: 'Trainees Attendance', path: '/lms/attendance' },
+          { label: 'Manpower Portal', path: '/manpower/overview' },
+          { label: 'Attendance Management', path: '/manpower/attendance' },
           { label: trainee.traineeId },
         ]}
         actions={
@@ -108,7 +108,7 @@ export function TraineeDetailPage() {
             variant="secondary"
             size="sm"
             leftIcon={<ArrowLeft className="h-3.5 w-3.5" />}
-            onClick={() => navigate('/lms/attendance')}
+            onClick={() => navigate('/manpower/attendance')}
           >
             Back to Trainees Attendance
           </Button>

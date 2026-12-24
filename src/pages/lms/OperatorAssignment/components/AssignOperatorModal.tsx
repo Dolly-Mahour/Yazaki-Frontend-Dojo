@@ -29,7 +29,7 @@ interface AssignOperatorModalProps {
     lineId: string;
     processId: string;
     workstation: string;
-    shift: 'A' | 'B' | 'C';
+    shift: 'A' | 'General' | 'B' | 'C';
     startDate: string;
     supervisor: string;
     reason: string;
@@ -64,7 +64,7 @@ export function AssignOperatorModal({
   const [lineId, setLineId] = useState('line-gj-1');
   const [processId, setProcessId] = useState('proc-1');
   const [workstation, setWorkstation] = useState('WS-GJ-A1-07');
-  const [shift, setShift] = useState<'A' | 'B' | 'C'>('A');
+  const [shift, setShift] = useState<'A' | 'General' | 'B' | 'C'>('A');
   const [startDate, setStartDate] = useState(
     new Date().toISOString().slice(0, 10)
   );
@@ -614,18 +614,19 @@ export function AssignOperatorModal({
 
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-navy-900">
-                    12. Shift (A / B / C)
+                    12. Shift (A / General / B / C)
                   </label>
                   <select
                     value={shift}
                     onChange={(e) =>
-                      setShift(e.target.value as 'A' | 'B' | 'C')
+                      setShift(e.target.value as 'A' | 'General' | 'B' | 'C')
                     }
                     className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none"
                   >
-                    <option value="A">Shift A</option>
-                    <option value="B">Shift B</option>
-                    <option value="C">Shift C</option>
+                    <option value="A">A</option>
+                    <option value="General">General</option>
+                    <option value="B">B</option>
+                    <option value="C">C</option>
                   </select>
                 </div>
 

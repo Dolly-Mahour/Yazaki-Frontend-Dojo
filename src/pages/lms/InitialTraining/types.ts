@@ -19,7 +19,7 @@ export type ApprovalStatus =
   | 'Rejected'
   | 'Promoted to L0';
 
-export type TrainingDayNumber = 1 | 2 | 3;
+export type TrainingDayNumber = 1 | 2 | 3 | 4 | 5;
 
 export type InitialTrainingTabId =
   | 'overview'

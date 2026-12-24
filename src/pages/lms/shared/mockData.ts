@@ -1,8 +1,4 @@
 import type {
-  EightDayTopicConfig,
-  EightDayTraineeDayProgress,
-  EightDayTraineeRecord,
-  EligibleEightDayCandidate,
   InstructorAssignmentRecord,
   InstructorRecord,
   OperatorAssignmentHistoryItem,
@@ -19,7 +15,7 @@ export const SHARED_BATCHES: SharedBatchInfo[] = [
     departmentId: 'dept-gj-prod',
     joiningDate: '2026-12-08',
     size: 42,
-    stage: '3-Days Training',
+    stage: '5-Days Training',
   },
   {
     batchCode: 'DOJO-B26-02',
@@ -29,7 +25,7 @@ export const SHARED_BATCHES: SharedBatchInfo[] = [
     departmentId: 'dept-gj-qa',
     joiningDate: '2026-12-10',
     size: 36,
-    stage: '8-Day Safety & Quality Training',
+    stage: '6-Day OJT Supervision',
   },
   {
     batchCode: 'DOJO-B26-03',
@@ -39,7 +35,7 @@ export const SHARED_BATCHES: SharedBatchInfo[] = [
     departmentId: 'dept-pn-harness',
     joiningDate: '2026-12-12',
     size: 38,
-    stage: '3-Days Training',
+    stage: '5-Days Training',
   },
   {
     batchCode: 'DOJO-B26-04',
@@ -49,7 +45,7 @@ export const SHARED_BATCHES: SharedBatchInfo[] = [
     departmentId: 'dept-rj-molding',
     joiningDate: '2026-12-16',
     size: 45,
-    stage: '3-Days Training',
+    stage: '5-Days Training',
   },
 ];
 
@@ -65,23 +61,23 @@ export const INITIAL_INSTRUCTORS: InstructorRecord[] = [
     plantId: 'plt-gujarat',
     departmentId: 'dept-gj-prod',
     maxCapacityBatches: 3,
-    specializations: ['3-Day Foundation', '8-Day Safety & Quality', 'Live Test Administration'],
+    specializations: ['5-Day Foundation', '6-Day OJT', 'Live Test Administration'],
     evaluationResponsibilities: [
-      'Day 1–3 Foundation Assessment Approval',
-      '8-Day Safety & Quality Review',
+      'Day 1â€“5 Foundation Assessment Approval',
+      '6-Day OJT Review',
       'L0 & L1 Recommendation Sign-off',
     ],
     trainingHistory: [
       {
         batchCode: 'DOJO-B25-11',
-        stage: '3-Days Training',
+        stage: '5-Days Training',
         period: '2026-11-10 to 2026-11-12',
         traineesTrained: 40,
         passRate: '92.5%',
       },
       {
         batchCode: 'DOJO-B25-12',
-        stage: '8-Day Safety & Quality Training',
+        stage: '6-Day OJT Supervision',
         period: '2026-11-16 to 2026-11-25',
         traineesTrained: 37,
         passRate: '94.6%',
@@ -99,7 +95,7 @@ export const INITIAL_INSTRUCTORS: InstructorRecord[] = [
     plantId: 'plt-gujarat',
     departmentId: 'dept-gj-qa',
     maxCapacityBatches: 2,
-    specializations: ['Quality Inspection', '8-Day Safety & Quality', '6-Day Appraisal'],
+    specializations: ['Quality Inspection', '6-Day OJT', '6-Day Appraisal'],
     evaluationResponsibilities: [
       'CTQ & Visual Quality Assessment Approval',
       '6-Day Final Appraisal Sign-off',
@@ -107,7 +103,7 @@ export const INITIAL_INSTRUCTORS: InstructorRecord[] = [
     trainingHistory: [
       {
         batchCode: 'DOJO-B25-09',
-        stage: '8-Day Safety & Quality Training',
+        stage: '6-Day OJT Supervision',
         period: '2026-10-18 to 2026-10-27',
         traineesTrained: 34,
         passRate: '97.0%',
@@ -125,7 +121,7 @@ export const INITIAL_INSTRUCTORS: InstructorRecord[] = [
     plantId: 'plt-pune',
     departmentId: 'dept-pn-harness',
     maxCapacityBatches: 2,
-    specializations: ['Wire Harness Routing', '3-Day Foundation', '15-Day OJT'],
+    specializations: ['Wire Harness Routing', '5-Day Foundation', '6-Day OJT'],
     evaluationResponsibilities: [
       'Pune Plant Induction & Practical Assessment',
       'OJT Mentor Sign-off',
@@ -133,7 +129,7 @@ export const INITIAL_INSTRUCTORS: InstructorRecord[] = [
     trainingHistory: [
       {
         batchCode: 'DOJO-PN-08',
-        stage: '3-Days Training',
+        stage: '5-Days Training',
         period: '2026-11-02 to 2026-11-04',
         traineesTrained: 35,
         passRate: '91.4%',
@@ -159,7 +155,7 @@ export const INITIAL_INSTRUCTORS: InstructorRecord[] = [
     trainingHistory: [
       {
         batchCode: 'DOJO-RJ-06',
-        stage: '15-Day OJT Supervision',
+        stage: '6-Day OJT Supervision',
         period: '2026-11-01 to 2026-11-18',
         traineesTrained: 32,
         passRate: '90.6%',
@@ -177,7 +173,7 @@ export const INITIAL_INSTRUCTORS: InstructorRecord[] = [
     plantId: 'plt-chennai',
     departmentId: 'dept-tn-ev',
     maxCapacityBatches: 2,
-    specializations: ['EV High-Voltage Safety', '8-Day Safety & Quality'],
+    specializations: ['EV High-Voltage Safety', '6-Day OJT'],
     evaluationResponsibilities: [
       'HV Safety & Insulation Test Evaluation',
       'L1 & L2 Skill Sign-off',
@@ -195,7 +191,7 @@ export const INITIAL_INSTRUCTORS: InstructorRecord[] = [
     plantId: 'plt-gujarat',
     departmentId: 'dept-gj-prod',
     maxCapacityBatches: 2,
-    specializations: ['Assembly Line OJT', 'Day 2–3 Practical Drills'],
+    specializations: ['Assembly Line OJT', 'Day 2â€“3 Practical Drills'],
     evaluationResponsibilities: [
       'Floor Dexterity Coaching & Attendance Support',
     ],
@@ -213,8 +209,8 @@ export const INITIAL_INSTRUCTOR_ASSIGNMENTS: InstructorAssignmentRecord[] = [
     regionalUnitId: 'reg-north',
     plantId: 'plt-gujarat',
     departmentId: 'dept-gj-prod',
-    trainingStage: '3-Days Training',
-    courseModule: 'Mandatory Day 1–3 Foundation Induction',
+    trainingStage: '5-Days Training',
+    courseModule: 'Mandatory Day 1â€“5 Foundation Induction',
     startDate: '2026-12-08',
     endDate: '2026-12-10',
     shift: 'A',
@@ -230,8 +226,8 @@ export const INITIAL_INSTRUCTOR_ASSIGNMENTS: InstructorAssignmentRecord[] = [
     regionalUnitId: 'reg-north',
     plantId: 'plt-gujarat',
     departmentId: 'dept-gj-qa',
-    trainingStage: '8-Day Safety & Quality Training',
-    courseModule: '8-Day Safety, 5S & Defect Prevention',
+    trainingStage: '6-Day OJT Supervision',
+    courseModule: '6-Day OJT Station Training & Assessment',
     startDate: '2026-12-11',
     endDate: '2026-12-20',
     shift: 'A',
@@ -247,8 +243,8 @@ export const INITIAL_INSTRUCTOR_ASSIGNMENTS: InstructorAssignmentRecord[] = [
     regionalUnitId: 'reg-west',
     plantId: 'plt-pune',
     departmentId: 'dept-pn-harness',
-    trainingStage: '3-Days Training',
-    courseModule: 'Mandatory Day 1–3 Foundation Induction',
+    trainingStage: '5-Days Training',
+    courseModule: 'Mandatory Day 1â€“5 Foundation Induction',
     startDate: '2026-12-12',
     endDate: '2026-12-14',
     shift: 'B',
@@ -379,7 +375,7 @@ export const INITIAL_OPERATORS: OperatorRecord[] = [
     workstation: 'Unassigned (OJT Shadow)',
     shift: 'A',
     supervisor: 'Mahesh Solanki',
-    assignmentStartDate: '—',
+    assignmentStartDate: 'â€”',
     assignmentStatus: 'Under Training',
   },
   {
@@ -410,7 +406,7 @@ export const INITIAL_OPERATORS: OperatorRecord[] = [
     workstation: 'Unassigned',
     shift: 'A',
     supervisor: 'Prashant Bhosale',
-    assignmentStartDate: '—',
+    assignmentStartDate: 'â€”',
     assignmentStatus: 'Pending Deployment',
   },
   {
@@ -441,7 +437,7 @@ export const INITIAL_OPERATORS: OperatorRecord[] = [
     workstation: 'Unassigned',
     shift: 'B',
     supervisor: 'Suresh Chaudhary',
-    assignmentStartDate: '—',
+    assignmentStartDate: 'â€”',
     assignmentStatus: 'Unassigned',
   },
   {
@@ -461,10 +457,10 @@ export const INITIAL_OPERATORS: OperatorRecord[] = [
     customerId: 'cust-maruti',
     lineId: 'line-gj-2',
     processId: 'proc-3',
-    workstation: '—',
+    workstation: 'â€”',
     shift: 'C',
     supervisor: 'Kiran Jadeja',
-    assignmentStartDate: '—',
+    assignmentStartDate: 'â€”',
     assignmentStatus: 'Inactive',
   },
 ];
@@ -496,308 +492,7 @@ export const INITIAL_OPERATOR_HISTORY: OperatorAssignmentHistoryItem[] = [
     shift: 'B',
     assignmentDate: '2026-09-12',
     assignedBy: 'Kiran Jadeja (Line Supervisor)',
-    reason: 'Shift B line balancing — multi-station L3 certified operator.',
+    reason: 'Shift B line balancing â€” multi-station L3 certified operator.',
   },
 ];
 
-/**
- * Editable sample topics for 8-Day Safety & Quality Training.
- * Clearly marked as sample/configurable pending client confirmation.
- */
-export const INITIAL_EIGHT_DAY_TOPICS: EightDayTopicConfig[] = [
-  {
-    day: 1,
-    title: 'Shop-Floor Safety Rules, PPE & Emergency Drills (Sample)',
-    isSampleTopic: true,
-    objectives: [
-      'Identify mandatory PPE zones and machine lockout hazards',
-      'Demonstrate emergency stop and fire evacuation protocol',
-    ],
-    materialName: 'DOJO-SQ-Day1-Safety-Manual.pdf',
-    assessmentName: 'Day 1 Safety Fundamentals Quiz',
-    questionCount: 15,
-  },
-  {
-    day: 2,
-    title: '5S Workplace Organization & Visual Management (Sample)',
-    isSampleTopic: true,
-    objectives: [
-      'Apply Sort, Set in Order, Shine, Standardize, Sustain on harness jigs',
-      'Interpret shadow boards and red-tag containment areas',
-    ],
-    materialName: 'DOJO-SQ-Day2-5S-Guide.pdf',
-    assessmentName: 'Day 2 5S Competency Test',
-    questionCount: 15,
-  },
-  {
-    day: 3,
-    title: 'Wire Harness Anatomy, Terminal & Connector Care (Sample)',
-    isSampleTopic: true,
-    objectives: [
-      'Prevent terminal bending, backing-out, and seal damage',
-      'Verify click-sound locking on multi-pin OEM connectors',
-    ],
-    materialName: 'DOJO-SQ-Day3-Connector-SOP.pdf',
-    assessmentName: 'Day 3 Connector Quality Test',
-    questionCount: 20,
-  },
-  {
-    day: 4,
-    title: 'ESD Protection & High-Voltage Awareness (Sample)',
-    isSampleTopic: true,
-    objectives: [
-      'Follow wrist-strap and ESD mat verification procedures',
-      'Recognize orange HV harness isolation boundaries',
-    ],
-    materialName: 'DOJO-SQ-Day4-ESD-HV-Brief.pdf',
-    assessmentName: 'Day 4 ESD & Electrical Safety Test',
-    questionCount: 15,
-  },
-  {
-    day: 5,
-    title: 'Defect Identification & Red-Bin Containment Rules (Sample)',
-    isSampleTopic: true,
-    objectives: [
-      'Distinguish acceptable vs reject boundary samples',
-      'Follow Stop-Call-Wait protocol immediately upon abnormality',
-    ],
-    materialName: 'DOJO-SQ-Day5-Defect-Catalog.pdf',
-    assessmentName: 'Day 5 Defect Containment Test',
-    questionCount: 20,
-  },
-  {
-    day: 6,
-    title: 'Standard Work Instructions (SWI) & Tact Time Discipline (Sample)',
-    isSampleTopic: true,
-    objectives: [
-      'Read station Standard Work Sheets and CTQ callouts',
-      'Maintain repeatable sequence without shortcuts',
-    ],
-    materialName: 'DOJO-SQ-Day6-SWI-Handbook.pdf',
-    assessmentName: 'Day 6 Standard Work Assessment',
-    questionCount: 15,
-  },
-  {
-    day: 7,
-    title: 'Poka-Yoke, Continuity Checker & Traceability Labels (Sample)',
-    isSampleTopic: true,
-    objectives: [
-      'Verify jig board poka-yoke sensors before starting shift',
-      'Ensure barcode label match and zero mix-up',
-    ],
-    materialName: 'DOJO-SQ-Day7-PokaYoke-SOP.pdf',
-    assessmentName: 'Day 7 Traceability & Poka-Yoke Test',
-    questionCount: 15,
-  },
-  {
-    day: 8,
-    title: 'Integrated Safety & Quality Final Gate Evaluation (Sample)',
-    isSampleTopic: true,
-    objectives: [
-      'Complete comprehensive 8-day Safety & Quality assessment',
-      'Demonstrate readiness for L1 floor transition & OJT',
-    ],
-    materialName: 'DOJO-SQ-Day8-Final-Review.pdf',
-    assessmentName: 'Day 8 Final Safety & Quality Exam',
-    questionCount: 25,
-  },
-];
-
-export function buildEmptyEightDays(): EightDayTraineeDayProgress[] {
-  return Array.from({ length: 8 }, (_, idx) => ({
-    day: idx + 1,
-    status: 'Not Started',
-    attendance: 'Pending',
-    trainingCompleted: false,
-    assessmentAttempted: false,
-    score: null,
-    result: 'Pending',
-    submittedAt: null,
-    remarks: '',
-  }));
-}
-
-export const INITIAL_ELIGIBLE_EIGHT_DAY_CANDIDATES: EligibleEightDayCandidate[] = [
-  {
-    traineeId: 'YZ-1812',
-    name: 'Priya Deshmukh',
-    batchCode: 'DOJO-B26-01',
-    plantId: 'plt-gujarat',
-    departmentId: 'dept-gj-prod',
-    foundationResult: 'Passed',
-    l0Approval: 'Approved',
-    foundationScore: 92,
-  },
-  {
-    traineeId: 'YZ-1814',
-    name: 'Sneha Patil',
-    batchCode: 'DOJO-B26-02',
-    plantId: 'plt-gujarat',
-    departmentId: 'dept-gj-qa',
-    foundationResult: 'Passed',
-    l0Approval: 'Approved',
-    foundationScore: 88,
-  },
-  {
-    traineeId: 'YZ-1811',
-    name: 'Saurabh Yadav',
-    batchCode: 'DOJO-B26-01',
-    plantId: 'plt-gujarat',
-    departmentId: 'dept-gj-prod',
-    foundationResult: 'Terminated',
-    l0Approval: 'Rejected',
-    foundationScore: 0,
-  },
-];
-
-export const INITIAL_EIGHT_DAY_TRAINEES: EightDayTraineeRecord[] = [
-  {
-    id: 'ed-1',
-    traineeId: 'TRN-GJ-2601',
-    name: 'Komal Patel',
-    batchCode: 'DOJO-B26-02',
-    regionalUnitId: 'reg-north',
-    plantId: 'plt-gujarat',
-    departmentId: 'dept-gj-qa',
-    assignedInstructorId: 'INS-GJ-02',
-    startDate: '2026-12-08',
-    scheduleLabel: 'Dec 08 – Dec 16 (Shift A)',
-    days: Array.from({ length: 8 }, (_, idx) => ({
-      day: idx + 1,
-      status: 'Passed',
-      attendance: 'Present',
-      trainingCompleted: true,
-      assessmentAttempted: true,
-      score: 86 + (idx % 4) * 3,
-      result: 'Passed',
-      submittedAt: `2026-12-${String(8 + idx).padStart(2, '0')} 04:15 PM`,
-      remarks: 'Cleared daily assessment on first attempt.',
-    })),
-    overallStatus: 'Pending Review',
-    l1ApprovalStatus: 'Pending Review',
-    instructorRecommendation:
-      'Consistent 90%+ daily average with 100% attendance. Recommended for L1 approval & employee conversion.',
-  },
-  {
-    id: 'ed-2',
-    traineeId: 'TRN-GJ-2602',
-    name: 'Harish Chauhan',
-    batchCode: 'DOJO-B26-02',
-    regionalUnitId: 'reg-north',
-    plantId: 'plt-gujarat',
-    departmentId: 'dept-gj-qa',
-    assignedInstructorId: 'INS-GJ-02',
-    startDate: '2026-12-08',
-    scheduleLabel: 'Dec 08 – Dec 16 (Shift A)',
-    days: Array.from({ length: 8 }, (_, idx) => {
-      if (idx < 3) {
-        return {
-          day: idx + 1,
-          status: 'Passed',
-          attendance: 'Present',
-          trainingCompleted: true,
-          assessmentAttempted: true,
-          score: 84,
-          result: 'Passed',
-          submittedAt: `2026-12-${String(8 + idx).padStart(2, '0')} 04:00 PM`,
-          remarks: 'Completed.',
-        };
-      }
-      if (idx === 3) {
-        return {
-          day: 4,
-          status: 'Absent',
-          attendance: 'Absent',
-          trainingCompleted: false,
-          assessmentAttempted: false,
-          score: null,
-          result: 'Awaiting Policy Confirmation',
-          submittedAt: null,
-          remarks:
-            'Single permitted absence used (1/1). Make-up test policy awaiting client confirmation.',
-        };
-      }
-      if (idx === 4) {
-        return {
-          day: 5,
-          status: 'Assessment Pending',
-          attendance: 'Present',
-          trainingCompleted: true,
-          assessmentAttempted: false,
-          score: null,
-          result: 'Pending',
-          submittedAt: null,
-          remarks: 'Attended Day 5 classroom session; assessment pending.',
-        };
-      }
-      return {
-        day: idx + 1,
-        status: 'Not Started',
-        attendance: 'Pending',
-        trainingCompleted: false,
-        assessmentAttempted: false,
-        score: null,
-        result: 'Pending',
-        submittedAt: null,
-        remarks: '',
-      };
-    }),
-    overallStatus: 'In Progress',
-    l1ApprovalStatus: 'Not Ready',
-    instructorRecommendation: '',
-  },
-  {
-    id: 'ed-3',
-    traineeId: 'TRN-GJ-2603',
-    name: 'Rakesh Solanki',
-    batchCode: 'DOJO-B26-02',
-    regionalUnitId: 'reg-north',
-    plantId: 'plt-gujarat',
-    departmentId: 'dept-gj-qa',
-    assignedInstructorId: 'INS-GJ-02',
-    startDate: '2026-12-08',
-    scheduleLabel: 'Dec 08 – Dec 16 (Shift A)',
-    days: Array.from({ length: 8 }, (_, idx) => {
-      if (idx < 2) {
-        return {
-          day: idx + 1,
-          status: 'Passed',
-          attendance: 'Present',
-          trainingCompleted: true,
-          assessmentAttempted: true,
-          score: 82,
-          result: 'Passed',
-          submittedAt: `2026-12-${String(8 + idx).padStart(2, '0')} 03:45 PM`,
-          remarks: 'Passed.',
-        };
-      }
-      if (idx === 2) {
-        return {
-          day: 3,
-          status: 'Failed',
-          attendance: 'Present',
-          trainingCompleted: true,
-          assessmentAttempted: true,
-          score: 65,
-          result: 'Failed',
-          submittedAt: '2026-12-10 04:10 PM',
-          remarks: 'Scored 65% (<80% pass mark). Single attempt rule — training ended.',
-        };
-      }
-      return {
-        day: idx + 1,
-        status: 'Not Started',
-        attendance: 'Pending',
-        trainingCompleted: false,
-        assessmentAttempted: false,
-        score: null,
-        result: 'Pending',
-        submittedAt: null,
-        remarks: '',
-      };
-    }),
-    overallStatus: 'Failed / Terminated',
-    l1ApprovalStatus: 'Rejected',
-    instructorRecommendation: 'Terminated due to Day 3 assessment failure (no retest).',
-  },
-];

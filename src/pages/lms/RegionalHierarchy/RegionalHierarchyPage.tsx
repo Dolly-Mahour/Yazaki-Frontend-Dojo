@@ -6,6 +6,7 @@ import {
   GitBranch,
   Globe,
   Layers,
+  Tag,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Route, Routes, useParams } from 'react-router-dom';
@@ -22,8 +23,15 @@ import { LEVEL_META } from './mockData';
 import type { HierarchyLevel, TreeNodeView } from './types';
 
 function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
-  const { regionId, plantId, deptId, subDeptId, customerId, lineId } =
-    useParams();
+  const {
+    regionId,
+    plantId,
+    deptId,
+    subDeptId,
+    ycCategoryId,
+    customerId,
+    lineId,
+  } = useParams();
   const { dataset, submitRecord, deleteRecord, countChildren } = useHierarchy();
 
   const [detailsNode, setDetailsNode] = useState<TreeNodeView | null>(null);
@@ -47,6 +55,9 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
   const currentPlant = dataset.plants.find((p) => p.id === plantId);
   const currentDept = dataset.departments.find((d) => d.id === deptId);
   const currentSub = dataset.subDepartments.find((s) => s.id === subDeptId);
+  const currentYcCategory = dataset.ycCategories.find(
+    (yc) => yc.id === ycCategoryId
+  );
   const currentCustomer = dataset.customers.find((c) => c.id === customerId);
   const currentLine = dataset.lines.find((l) => l.id === lineId);
 
@@ -91,6 +102,7 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
     plantId,
     departmentId: deptId,
     subDepartmentId: subDeptId,
+    ycCategoryId,
     customerId,
     lineId,
   };
@@ -390,14 +402,14 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
     const deptCustCount = new Set(deptLines.flatMap((l) => l.customerIds)).size;
 
     title = 'Sub-departments';
-    subtitle = `Sub-departments under ${currentDept?.name ?? 'Department'} (${currentPlant?.name ?? ''}). Drill down to Customers.`;
+    subtitle = `Sub-departments under ${currentDept?.name ?? 'Department'} (${currentPlant?.name ?? ''}). Drill down to YC Categories (Yazaki Corporation).`;
     addButtonLabel = 'Add Sub-department';
     registryTitle = 'Sub-department Registry';
     registrySubtitle =
-      'Click any sub-department row to view details, or click "Customers →" to view associated OEM customers.';
+      'Click any sub-department row to view details, or click "YC Categories →" to drill down into Yazaki Corporation categories.';
     searchPlaceholder = 'Search by ID or sub-department...';
     nameColumnLabel = 'SUB-DEPARTMENT NAME';
-    childColumnLabel = 'CUSTOMERS';
+    childColumnLabel = 'YC CATEGORIES';
     itemPluralLabel = 'sub-departments';
     backPath = `${base}/${regionId}/units/${plantId}/departments`;
     breadcrumbs = [
@@ -449,16 +461,17 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
       },
     ];
     rows = deptSubs.map((s, idx) => {
-      const subLines = dataset.lines.filter((l) => l.subDepartmentId === s.id);
-      const custCount = new Set(subLines.flatMap((l) => l.customerIds)).size;
+      const ycCount = dataset.ycCategories.filter(
+        (yc) => yc.subDepartmentId === s.id
+      ).length;
       const node: TreeNodeView = {
         key: s.id,
         entityId: s.id,
         level: 'sub-department',
         name: s.name,
         status: s.status,
-        childCount: custCount,
-        childUnitLabel: custCount === 1 ? 'Customer' : 'Customers',
+        childCount: ycCount,
+        childUnitLabel: ycCount === 1 ? 'YC Category' : 'YC Categories',
         parentChain: [
           ...(currentRegion
             ? [{ level: 'regional-unit' as const, name: currentRegion.name }]
@@ -482,37 +495,35 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
         indexNumber: idx + 1,
         node,
         name: s.name,
-        badgeIcon: Briefcase,
-        badgeText: `${custCount} ${custCount === 1 ? 'Customer' : 'Customers'}`,
+        badgeIcon: Tag,
+        badgeText: `${ycCount} ${ycCount === 1 ? 'YC Category' : 'YC Categories'}`,
         status: s.status,
-        drillButtonLabel: 'Customers',
-        drillTo: `${base}/${regionId}/units/${plantId}/departments/${deptId}/sub-departments/${s.id}/customers`,
+        drillButtonLabel: 'YC Categories',
+        drillTo: `${base}/${regionId}/units/${plantId}/departments/${deptId}/sub-departments/${s.id}/yc-categories`,
       };
     });
-  } else if (level === 'customer') {
+  } else if (level === 'yc-category') {
+    const subYcCategories = dataset.ycCategories.filter(
+      (yc) => yc.subDepartmentId === subDeptId
+    );
     const subLines = dataset.lines.filter(
       (l) => l.subDepartmentId === subDeptId
-    );
-    const mappedCustomerIds = Array.from(
-      new Set(subLines.flatMap((l) => l.customerIds))
-    );
-    const subCustomers = dataset.customers.filter((c) =>
-      mappedCustomerIds.includes(c.id)
     );
     const subProcesses = dataset.processes.filter(
       (pr) => pr.subDepartmentId === subDeptId
     );
+    const subCustCount = new Set(subLines.flatMap((l) => l.customerIds)).size;
 
-    title = 'Customers';
-    subtitle = `OEM Customers associated with lines in ${currentSub?.name ?? 'Sub-department'} (flexible many-to-many mapping).`;
-    addButtonLabel = 'Add Customer';
-    registryTitle = 'Customer Mapping Registry';
+    title = 'YC Categories';
+    subtitle = `Yazaki Corporation (YC) Categories under ${currentSub?.name ?? 'Sub-department'} (${currentDept?.name ?? ''}). Drill down to Customers.`;
+    addButtonLabel = 'Add YC Category';
+    registryTitle = 'YC Category Registry';
     registrySubtitle =
-      'Click any customer row to view details, or click "Lines →" to drill down into mapped production lines.';
-    searchPlaceholder = 'Search by ID or customer...';
-    nameColumnLabel = 'CUSTOMER NAME';
-    childColumnLabel = 'MAPPED LINES';
-    itemPluralLabel = 'customers';
+      'Click any YC Category row to view details, or click "Customers →" to drill down into mapped OEM customers.';
+    searchPlaceholder = 'Search by ID or YC category...';
+    nameColumnLabel = 'YC CATEGORY NAME';
+    childColumnLabel = 'CUSTOMERS';
+    itemPluralLabel = 'YC categories';
     backPath = `${base}/${regionId}/units/${plantId}/departments/${deptId}/sub-departments`;
     breadcrumbs = [
       { label: 'Regional Units', path: base },
@@ -526,13 +537,145 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
         path: `${base}/${regionId}/units/${plantId}/departments/${deptId}/sub-departments`,
       },
       { label: currentSub?.name ?? 'Sub-department' },
+      { label: 'YC Categories' },
+    ];
+    kpis = [
+      {
+        label: 'YC CATEGORIES',
+        value: subYcCategories.length,
+        subtitle: 'Yazaki Corporation',
+        subtitleColor: 'text-slate-500',
+        topBarClass: 'border-t-brand-600',
+        icon: Tag,
+        iconBgClass: 'bg-red-50 text-brand-600',
+      },
+      {
+        label: 'CUSTOMERS',
+        value: subCustCount,
+        subtitle: 'Mapped OEMs',
+        subtitleColor: 'text-emerald-600',
+        topBarClass: 'border-t-emerald-500',
+        icon: Briefcase,
+        iconBgClass: 'bg-emerald-50 text-emerald-600',
+      },
+      {
+        label: 'PRODUCTION LINES',
+        value: subLines.length,
+        subtitle: 'Assigned lines',
+        subtitleColor: 'text-brand-600',
+        topBarClass: 'border-t-rose-500',
+        icon: Activity,
+        iconBgClass: 'bg-rose-50 text-rose-600',
+      },
+      {
+        label: 'TOTAL PROCESSES',
+        value: subProcesses.length,
+        subtitle: 'Station processes',
+        subtitleColor: 'text-purple-600',
+        topBarClass: 'border-t-purple-500',
+        icon: Cog,
+        iconBgClass: 'bg-purple-50 text-purple-600',
+      },
+    ];
+    rows = subYcCategories.map((yc, idx) => {
+      const ycLines = dataset.lines.filter((l) => l.ycCategoryId === yc.id);
+      const custCount = new Set(ycLines.flatMap((l) => l.customerIds)).size;
+      const node: TreeNodeView = {
+        key: yc.id,
+        entityId: yc.id,
+        level: 'yc-category',
+        name: yc.name,
+        code: yc.code,
+        description: yc.description,
+        status: yc.status,
+        childCount: custCount,
+        childUnitLabel: custCount === 1 ? 'Customer' : 'Customers',
+        parentChain: [
+          ...(currentRegion
+            ? [{ level: 'regional-unit' as const, name: currentRegion.name }]
+            : []),
+          ...(currentPlant
+            ? [{ level: 'plant' as const, name: currentPlant.name }]
+            : []),
+          ...(currentDept
+            ? [{ level: 'department' as const, name: currentDept.name }]
+            : []),
+          ...(currentSub
+            ? [{ level: 'sub-department' as const, name: currentSub.name }]
+            : []),
+        ],
+        children: [],
+        contextIds: {
+          regionalUnitId: regionId,
+          plantId,
+          departmentId: deptId,
+          subDepartmentId: subDeptId,
+          ycCategoryId: yc.id,
+        },
+      };
+      return {
+        indexNumber: idx + 1,
+        node,
+        name: yc.name,
+        subText: `${yc.code} · ${yc.description}`,
+        badgeIcon: Briefcase,
+        badgeText: `${custCount} ${custCount === 1 ? 'Customer' : 'Customers'}`,
+        status: yc.status,
+        drillButtonLabel: 'Customers',
+        drillTo: `${base}/${regionId}/units/${plantId}/departments/${deptId}/sub-departments/${subDeptId}/yc-categories/${yc.id}/customers`,
+      };
+    });
+  } else if (level === 'customer') {
+    const ycLines = dataset.lines.filter(
+      (l) =>
+        l.subDepartmentId === subDeptId &&
+        (!ycCategoryId || l.ycCategoryId === ycCategoryId)
+    );
+    const mappedCustomerIds = Array.from(
+      new Set(ycLines.flatMap((l) => l.customerIds))
+    );
+    const subCustomers = dataset.customers.filter((c) =>
+      mappedCustomerIds.includes(c.id)
+    );
+    const ycLineIdSet = new Set(ycLines.map((l) => l.id));
+    const subProcesses = dataset.processes.filter((pr) =>
+      ycLineIdSet.has(pr.lineId)
+    );
+
+    title = 'Customers';
+    subtitle = `OEM Customers associated with lines in ${currentYcCategory?.name ?? 'YC Category'} (flexible many-to-many mapping).`;
+    addButtonLabel = 'Add Customer';
+    registryTitle = 'Customer Mapping Registry';
+    registrySubtitle =
+      'Click any customer row to view details, or click "Lines →" to drill down into mapped production lines.';
+    searchPlaceholder = 'Search by ID or customer...';
+    nameColumnLabel = 'CUSTOMER NAME';
+    childColumnLabel = 'MAPPED LINES';
+    itemPluralLabel = 'customers';
+    backPath = `${base}/${regionId}/units/${plantId}/departments/${deptId}/sub-departments/${subDeptId}/yc-categories`;
+    breadcrumbs = [
+      { label: 'Regional Units', path: base },
+      { label: currentRegion?.name ?? 'Region', path: `${base}/${regionId}/units` },
+      {
+        label: currentPlant?.name ?? 'Unit',
+        path: `${base}/${regionId}/units/${plantId}/departments`,
+      },
+      {
+        label: currentDept?.name ?? 'Department',
+        path: `${base}/${regionId}/units/${plantId}/departments/${deptId}/sub-departments`,
+      },
+      {
+        label: currentSub?.name ?? 'Sub-department',
+        path: `${base}/${regionId}/units/${plantId}/departments/${deptId}/sub-departments/${subDeptId}/yc-categories`,
+      },
+      { label: currentYcCategory?.name ?? 'YC Category' },
       { label: 'Customers' },
     ];
     kpis = [
       {
         label: 'MAPPED CUSTOMERS',
         value: subCustomers.length,
-        subtitle: currentSub?.name ?? 'Sub-department',
+        subtitle: currentYcCategory?.name ?? 'YC Category',
         subtitleColor: 'text-slate-500',
         topBarClass: 'border-t-brand-600',
         icon: Briefcase,
@@ -548,8 +691,8 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
         iconBgClass: 'bg-emerald-50 text-emerald-600',
       },
       {
-        label: 'LINES IN SUB-DEPT',
-        value: subLines.length,
+        label: 'LINES IN YC CATEGORY',
+        value: ycLines.length,
         subtitle: 'Production lines',
         subtitleColor: 'text-brand-600',
         topBarClass: 'border-t-rose-500',
@@ -567,9 +710,9 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
       },
     ];
     rows = subCustomers.map((c, idx) => {
-      const custLines = subLines.filter((l) => l.customerIds.includes(c.id));
+      const custLines = ycLines.filter((l) => l.customerIds.includes(c.id));
       const node: TreeNodeView = {
-        key: `${subDeptId}::${c.id}`,
+        key: `${subDeptId}::${ycCategoryId}::${c.id}`,
         entityId: c.id,
         level: 'customer',
         name: c.name,
@@ -591,6 +734,9 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
           ...(currentSub
             ? [{ level: 'sub-department' as const, name: currentSub.name }]
             : []),
+          ...(currentYcCategory
+            ? [{ level: 'yc-category' as const, name: currentYcCategory.name }]
+            : []),
         ],
         children: [],
         contextIds: {
@@ -598,6 +744,7 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
           plantId,
           departmentId: deptId,
           subDepartmentId: subDeptId,
+          ycCategoryId,
           customerId: c.id,
         },
       };
@@ -610,13 +757,14 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
         badgeText: `${custLines.length} ${custLines.length === 1 ? 'Line' : 'Lines'}`,
         status: c.status,
         drillButtonLabel: 'Lines',
-        drillTo: `${base}/${regionId}/units/${plantId}/departments/${deptId}/sub-departments/${subDeptId}/customers/${c.id}/lines`,
+        drillTo: `${base}/${regionId}/units/${plantId}/departments/${deptId}/sub-departments/${subDeptId}/yc-categories/${ycCategoryId}/customers/${c.id}/lines`,
       };
     });
   } else if (level === 'line') {
     const custLines = dataset.lines.filter(
       (l) =>
         l.subDepartmentId === subDeptId &&
+        (!ycCategoryId || l.ycCategoryId === ycCategoryId) &&
         (!customerId || l.customerIds.includes(customerId))
     );
     const lineIds = new Set(custLines.map((l) => l.id));
@@ -625,7 +773,7 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
     );
 
     title = 'Lines';
-    subtitle = `Production lines mapped to ${currentCustomer?.name ?? 'Customer'} under ${currentSub?.name ?? 'Sub-department'}.`;
+    subtitle = `Production lines mapped to ${currentCustomer?.name ?? 'Customer'} under ${currentYcCategory?.name ?? 'YC Category'}.`;
     addButtonLabel = 'Add Line';
     registryTitle = 'Production Line Registry';
     registrySubtitle =
@@ -634,7 +782,7 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
     nameColumnLabel = 'LINE NAME';
     childColumnLabel = 'PROCESSES';
     itemPluralLabel = 'lines';
-    backPath = `${base}/${regionId}/units/${plantId}/departments/${deptId}/sub-departments/${subDeptId}/customers`;
+    backPath = `${base}/${regionId}/units/${plantId}/departments/${deptId}/sub-departments/${subDeptId}/yc-categories/${ycCategoryId}/customers`;
     breadcrumbs = [
       { label: 'Regional Units', path: base },
       { label: currentRegion?.name ?? 'Region', path: `${base}/${regionId}/units` },
@@ -648,7 +796,11 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
       },
       {
         label: currentSub?.name ?? 'Sub-department',
-        path: `${base}/${regionId}/units/${plantId}/departments/${deptId}/sub-departments/${subDeptId}/customers`,
+        path: `${base}/${regionId}/units/${plantId}/departments/${deptId}/sub-departments/${subDeptId}/yc-categories`,
+      },
+      {
+        label: currentYcCategory?.name ?? 'YC Category',
+        path: `${base}/${regionId}/units/${plantId}/departments/${deptId}/sub-departments/${subDeptId}/yc-categories/${ycCategoryId}/customers`,
       },
       { label: currentCustomer?.name ?? 'Customer' },
       { label: 'Lines' },
@@ -721,6 +873,9 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
           ...(currentSub
             ? [{ level: 'sub-department' as const, name: currentSub.name }]
             : []),
+          ...(currentYcCategory
+            ? [{ level: 'yc-category' as const, name: currentYcCategory.name }]
+            : []),
           ...(currentCustomer
             ? [{ level: 'customer' as const, name: currentCustomer.name }]
             : []),
@@ -731,6 +886,7 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
           plantId,
           departmentId: deptId,
           subDepartmentId: subDeptId,
+          ycCategoryId,
           customerId,
           lineId: l.id,
         },
@@ -747,11 +903,11 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
         badgeText: `${procCount} ${procCount === 1 ? 'Process' : 'Processes'}`,
         status: l.status,
         drillButtonLabel: 'Processes',
-        drillTo: `${base}/${regionId}/units/${plantId}/departments/${deptId}/sub-departments/${subDeptId}/customers/${customerId}/lines/${l.id}/processes`,
+        drillTo: `${base}/${regionId}/units/${plantId}/departments/${deptId}/sub-departments/${subDeptId}/yc-categories/${ycCategoryId}/customers/${customerId}/lines/${l.id}/processes`,
       };
     });
   } else {
-    // Process (Level 7 - Leaf)
+    // Process (Level 8 - Leaf)
     const lineProcesses = dataset.processes.filter(
       (pr) => pr.lineId === lineId
     );
@@ -765,7 +921,7 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
     nameColumnLabel = 'PROCESS NAME';
     childColumnLabel = 'STATUS';
     itemPluralLabel = 'processes';
-    backPath = `${base}/${regionId}/units/${plantId}/departments/${deptId}/sub-departments/${subDeptId}/customers/${customerId}/lines`;
+    backPath = `${base}/${regionId}/units/${plantId}/departments/${deptId}/sub-departments/${subDeptId}/yc-categories/${ycCategoryId}/customers/${customerId}/lines`;
     breadcrumbs = [
       { label: 'Regional Units', path: base },
       { label: currentRegion?.name ?? 'Region', path: `${base}/${regionId}/units` },
@@ -779,11 +935,15 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
       },
       {
         label: currentSub?.name ?? 'Sub-department',
-        path: `${base}/${regionId}/units/${plantId}/departments/${deptId}/sub-departments/${subDeptId}/customers`,
+        path: `${base}/${regionId}/units/${plantId}/departments/${deptId}/sub-departments/${subDeptId}/yc-categories`,
+      },
+      {
+        label: currentYcCategory?.name ?? 'YC Category',
+        path: `${base}/${regionId}/units/${plantId}/departments/${deptId}/sub-departments/${subDeptId}/yc-categories/${ycCategoryId}/customers`,
       },
       {
         label: currentCustomer?.name ?? 'Customer',
-        path: `${base}/${regionId}/units/${plantId}/departments/${deptId}/sub-departments/${subDeptId}/customers/${customerId}/lines`,
+        path: `${base}/${regionId}/units/${plantId}/departments/${deptId}/sub-departments/${subDeptId}/yc-categories/${ycCategoryId}/customers/${customerId}/lines`,
       },
       { label: currentLine?.name ?? 'Line' },
       { label: 'Processes' },
@@ -850,6 +1010,9 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
           ...(currentSub
             ? [{ level: 'sub-department' as const, name: currentSub.name }]
             : []),
+          ...(currentYcCategory
+            ? [{ level: 'yc-category' as const, name: currentYcCategory.name }]
+            : []),
           ...(currentCustomer
             ? [{ level: 'customer' as const, name: currentCustomer.name }]
             : []),
@@ -863,6 +1026,7 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
           plantId,
           departmentId: deptId,
           subDepartmentId: subDeptId,
+          ycCategoryId,
           customerId,
           lineId,
         },
@@ -944,7 +1108,7 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
 }
 
 /**
- * Hosts the 7-level drill-down Regional Hierarchy routes with shared frontend state.
+ * Hosts the 8-level drill-down Regional Hierarchy routes with shared frontend state.
  */
 export function RegionalHierarchyPage() {
   return (
@@ -967,15 +1131,19 @@ export function RegionalHierarchyPage() {
           element={<HierarchyDrilldownContent level="sub-department" />}
         />
         <Route
-          path=":regionId/units/:plantId/departments/:deptId/sub-departments/:subDeptId/customers"
+          path=":regionId/units/:plantId/departments/:deptId/sub-departments/:subDeptId/yc-categories"
+          element={<HierarchyDrilldownContent level="yc-category" />}
+        />
+        <Route
+          path=":regionId/units/:plantId/departments/:deptId/sub-departments/:subDeptId/yc-categories/:ycCategoryId/customers"
           element={<HierarchyDrilldownContent level="customer" />}
         />
         <Route
-          path=":regionId/units/:plantId/departments/:deptId/sub-departments/:subDeptId/customers/:customerId/lines"
+          path=":regionId/units/:plantId/departments/:deptId/sub-departments/:subDeptId/yc-categories/:ycCategoryId/customers/:customerId/lines"
           element={<HierarchyDrilldownContent level="line" />}
         />
         <Route
-          path=":regionId/units/:plantId/departments/:deptId/sub-departments/:subDeptId/customers/:customerId/lines/:lineId/processes"
+          path=":regionId/units/:plantId/departments/:deptId/sub-departments/:subDeptId/yc-categories/:ycCategoryId/customers/:customerId/lines/:lineId/processes"
           element={<HierarchyDrilldownContent level="process" />}
         />
       </Routes>

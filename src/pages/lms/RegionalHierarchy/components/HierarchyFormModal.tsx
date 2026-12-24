@@ -24,6 +24,7 @@ export interface FormSubmitPayload {
   plantId: string;
   departmentId: string;
   subDepartmentId: string;
+  ycCategoryId: string;
   lineId: string;
   customerIds: string[];
 }
@@ -44,6 +45,7 @@ const ALL_LEVELS: HierarchyLevel[] = [
   'plant',
   'department',
   'sub-department',
+  'yc-category',
   'customer',
   'line',
   'process',
@@ -69,6 +71,7 @@ export function HierarchyFormModal({
   const [plantId, setPlantId] = useState('');
   const [departmentId, setDepartmentId] = useState('');
   const [subDepartmentId, setSubDepartmentId] = useState('');
+  const [ycCategoryId, setYcCategoryId] = useState('');
   const [lineId, setLineId] = useState('');
   const [customerIds, setCustomerIds] = useState<string[]>([]);
   const [error, setError] = useState('');
@@ -101,11 +104,19 @@ export function HierarchyFormModal({
           dataset.subDepartments[0]?.id ??
           ''
       );
+      setYcCategoryId(
+        editingNode.contextIds.ycCategoryId ??
+          dataset.ycCategories[0]?.id ??
+          ''
+      );
       setLineId(editingNode.contextIds.lineId ?? dataset.lines[0]?.id ?? '');
 
       if (editingNode.level === 'line') {
         const lineObj = dataset.lines.find((l) => l.id === editingNode.entityId);
         setCustomerIds(lineObj?.customerIds ?? []);
+        if (lineObj?.ycCategoryId) {
+          setYcCategoryId(lineObj.ycCategoryId);
+        }
       } else {
         setCustomerIds([]);
       }
@@ -137,6 +148,11 @@ export function HierarchyFormModal({
       dataset.subDepartments.find((s) => s.departmentId === defaultDept)?.id ??
       dataset.subDepartments[0]?.id ??
       '';
+    const defaultYcCategory =
+      presetContext?.ycCategoryId ??
+      dataset.ycCategories.find((yc) => yc.subDepartmentId === defaultSub)?.id ??
+      dataset.ycCategories[0]?.id ??
+      '';
     const defaultLine =
       presetContext?.lineId ??
       dataset.lines.find((l) => l.subDepartmentId === defaultSub)?.id ??
@@ -147,6 +163,7 @@ export function HierarchyFormModal({
     setPlantId(defaultPlant);
     setDepartmentId(defaultDept);
     setSubDepartmentId(defaultSub);
+    setYcCategoryId(defaultYcCategory);
     setLineId(defaultLine);
     setCustomerIds(
       presetContext?.customerId
@@ -171,15 +188,27 @@ export function HierarchyFormModal({
     [dataset.subDepartments, plantId, departmentId]
   );
 
+  const availableYcCategories = useMemo(
+    () =>
+      dataset.ycCategories.filter(
+        (yc) =>
+          yc.plantId === plantId &&
+          yc.departmentId === departmentId &&
+          yc.subDepartmentId === subDepartmentId
+      ),
+    [dataset.ycCategories, plantId, departmentId, subDepartmentId]
+  );
+
   const availableLines = useMemo(
     () =>
       dataset.lines.filter(
         (l) =>
           l.plantId === plantId &&
           l.departmentId === departmentId &&
-          l.subDepartmentId === subDepartmentId
+          l.subDepartmentId === subDepartmentId &&
+          (!ycCategoryId || l.ycCategoryId === ycCategoryId)
       ),
-    [dataset.lines, plantId, departmentId, subDepartmentId]
+    [dataset.lines, plantId, departmentId, subDepartmentId, ycCategoryId]
   );
 
   const handlePlantChange = (nextPlantId: string) => {
@@ -190,6 +219,10 @@ export function HierarchyFormModal({
     const nextSub =
       dataset.subDepartments.find((s) => s.departmentId === nextDept)?.id ?? '';
     setSubDepartmentId(nextSub);
+    const nextYc =
+      dataset.ycCategories.find((yc) => yc.subDepartmentId === nextSub)?.id ??
+      '';
+    setYcCategoryId(nextYc);
     const nextLine =
       dataset.lines.find((l) => l.subDepartmentId === nextSub)?.id ?? '';
     setLineId(nextLine);
@@ -201,6 +234,10 @@ export function HierarchyFormModal({
       dataset.subDepartments.find((s) => s.departmentId === nextDeptId)?.id ??
       '';
     setSubDepartmentId(nextSub);
+    const nextYc =
+      dataset.ycCategories.find((yc) => yc.subDepartmentId === nextSub)?.id ??
+      '';
+    setYcCategoryId(nextYc);
     const nextLine =
       dataset.lines.find((l) => l.subDepartmentId === nextSub)?.id ?? '';
     setLineId(nextLine);
@@ -208,6 +245,10 @@ export function HierarchyFormModal({
 
   const handleSubDepartmentChange = (nextSubId: string) => {
     setSubDepartmentId(nextSubId);
+    const nextYc =
+      dataset.ycCategories.find((yc) => yc.subDepartmentId === nextSubId)?.id ??
+      '';
+    setYcCategoryId(nextYc);
     const nextLine =
       dataset.lines.find((l) => l.subDepartmentId === nextSubId)?.id ?? '';
     setLineId(nextLine);
@@ -239,8 +280,20 @@ export function HierarchyFormModal({
       setError('Please select both Plant and Department.');
       return;
     }
-    if (level === 'line' && (!plantId || !departmentId || !subDepartmentId)) {
+    if (
+      level === 'yc-category' &&
+      (!plantId || !departmentId || !subDepartmentId)
+    ) {
       setError('Please select Plant, Department, and Sub-department.');
+      return;
+    }
+    if (
+      level === 'line' &&
+      (!plantId || !departmentId || !subDepartmentId || !ycCategoryId)
+    ) {
+      setError(
+        'Please select Plant, Department, Sub-department, and YC Category.'
+      );
       return;
     }
     if (
@@ -264,6 +317,7 @@ export function HierarchyFormModal({
       plantId,
       departmentId,
       subDepartmentId,
+      ycCategoryId,
       lineId,
       customerIds,
     });
@@ -357,6 +411,7 @@ export function HierarchyFormModal({
 
               {(level === 'department' ||
                 level === 'sub-department' ||
+                level === 'yc-category' ||
                 level === 'line' ||
                 level === 'process') && (
                 <div className="space-y-1.5">
@@ -378,6 +433,7 @@ export function HierarchyFormModal({
               )}
 
               {(level === 'sub-department' ||
+                level === 'yc-category' ||
                 level === 'line' ||
                 level === 'process') && (
                 <div className="space-y-1.5">
@@ -402,7 +458,9 @@ export function HierarchyFormModal({
                 </div>
               )}
 
-              {(level === 'line' || level === 'process') && (
+              {(level === 'yc-category' ||
+                level === 'line' ||
+                level === 'process') && (
                 <div className="space-y-1.5">
                   <label className="block font-semibold text-slate-700">
                     Sub-department
@@ -420,6 +478,38 @@ export function HierarchyFormModal({
                       availableSubDepartments.map((s) => (
                         <option key={s.id} value={s.id}>
                           {s.name}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
+              )}
+
+              {(level === 'line' || level === 'process') && (
+                <div className="space-y-1.5">
+                  <label className="block font-semibold text-slate-700">
+                    YC Category (Yazaki Corporation)
+                  </label>
+                  <select
+                    value={ycCategoryId}
+                    onChange={(e) => {
+                      const nextYc = e.target.value;
+                      setYcCategoryId(nextYc);
+                      const nextLine =
+                        dataset.lines.find((l) => l.ycCategoryId === nextYc)
+                          ?.id ?? '';
+                      setLineId(nextLine);
+                    }}
+                    className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none"
+                  >
+                    {availableYcCategories.length === 0 ? (
+                      <option value="">
+                        No YC categories in selected sub-department
+                      </option>
+                    ) : (
+                      availableYcCategories.map((yc) => (
+                        <option key={yc.id} value={yc.id}>
+                          {yc.name} ({yc.code})
                         </option>
                       ))
                     )}
@@ -530,9 +620,10 @@ export function HierarchyFormModal({
                 </div>
               )}
 
-              {/* Description (Regional Unit, Department, Customer, Process) */}
+              {/* Description (Regional Unit, Department, YC Category, Customer, Process) */}
               {(level === 'regional-unit' ||
                 level === 'department' ||
+                level === 'yc-category' ||
                 level === 'customer' ||
                 level === 'process') && (
                 <div className="space-y-1.5">

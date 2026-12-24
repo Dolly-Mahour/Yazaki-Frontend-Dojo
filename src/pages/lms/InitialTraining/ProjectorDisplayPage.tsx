@@ -93,7 +93,6 @@ export function ProjectorDisplayPage() {
           </div>
         </div>
       </header>
-
       {/* Progress Bar */}
       <div className="h-2 w-full bg-slate-200">
         <div
@@ -166,11 +165,10 @@ export function ProjectorDisplayPage() {
                   {remoteStatuses.map((remote) => (
                     <div
                       key={remote.remoteId}
-                      className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-sm font-bold transition-all ${
-                        remote.answered
-                          ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900'
-                          : 'border-red-200 bg-red-50/70 text-red-900'
-                      }`}
+                      className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-sm font-bold transition-all ${remote.answered
+                        ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900'
+                        : 'border-red-200 bg-red-50/70 text-red-900'
+                        }`}
                     >
                       <span className="font-mono tracking-tight">
                         {remote.remoteId}
@@ -179,11 +177,10 @@ export function ProjectorDisplayPage() {
                         title={
                           remote.answered ? 'Answered' : 'Not Answered Yet'
                         }
-                        className={`h-3.5 w-3.5 shrink-0 rounded-full ${
-                          remote.answered
-                            ? 'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.85)]'
-                            : 'bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.85)]'
-                        }`}
+                        className={`h-3.5 w-3.5 shrink-0 rounded-full ${remote.answered
+                          ? 'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.85)]'
+                          : 'bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.85)]'
+                          }`}
                       />
                     </div>
                   ))}

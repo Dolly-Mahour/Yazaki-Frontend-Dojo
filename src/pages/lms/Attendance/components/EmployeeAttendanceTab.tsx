@@ -29,6 +29,7 @@ const EMP_STATUS_BADGE: Record<EmployeeAttendanceStatus, string> = {
 export function EmployeeAttendanceTab({ records }: EmployeeAttendanceTabProps) {
   const [plantFilter, setPlantFilter] = useState('ALL');
   const [departmentFilter, setDepartmentFilter] = useState('ALL');
+  const [shiftFilter, setShiftFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState<
     'ALL' | EmployeeAttendanceStatus
   >('ALL');
@@ -49,10 +50,13 @@ export function EmployeeAttendanceTab({ records }: EmployeeAttendanceTabProps) {
 
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const normalizeShift = (s: string) => s.replace(/^Shift\s+/i, '');
     return records
       .filter((r) => {
         if (plantFilter !== 'ALL' && r.plant !== plantFilter) return false;
         if (departmentFilter !== 'ALL' && r.department !== departmentFilter)
+          return false;
+        if (shiftFilter !== 'ALL' && normalizeShift(r.shift) !== shiftFilter)
           return false;
         if (statusFilter !== 'ALL' && r.status !== statusFilter) return false;
         if (fromDate && r.date < fromDate) return false;
@@ -72,6 +76,7 @@ export function EmployeeAttendanceTab({ records }: EmployeeAttendanceTabProps) {
     records,
     plantFilter,
     departmentFilter,
+    shiftFilter,
     statusFilter,
     fromDate,
     toDate,
@@ -83,6 +88,7 @@ export function EmployeeAttendanceTab({ records }: EmployeeAttendanceTabProps) {
   }, [
     plantFilter,
     departmentFilter,
+    shiftFilter,
     statusFilter,
     fromDate,
     toDate,
@@ -223,6 +229,19 @@ export function EmployeeAttendanceTab({ records }: EmployeeAttendanceTabProps) {
               {d}
             </option>
           ))}
+        </select>
+
+        <select
+          aria-label="Filter by Shift"
+          value={shiftFilter}
+          onChange={(e) => setShiftFilter(e.target.value)}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Shifts</option>
+          <option value="A">A</option>
+          <option value="General">General</option>
+          <option value="B">B</option>
+          <option value="C">C</option>
         </select>
 
         <select

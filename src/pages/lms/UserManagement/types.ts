@@ -1,16 +1,14 @@
 export type UserRole =
   | 'Super Admin'
-  | 'Plant Admin'
-  | 'HR / Manpower'
-  | 'Dojo Head'
-  | 'Instructor Grade 1'
-  | 'Instructor Grade 2'
-  | 'Doctor'
-  | 'Quality'
-  | 'Production'
   | 'Plant Head'
-  | 'Regional Head'
-  | 'Operator';
+  | 'HOD'
+  | 'Time Office'
+  | 'Quality'
+  | '1st Grade Instructor'
+  | '2nd Grade Instructor'
+  | 'LC Trainer'
+  | 'Doctor'
+  | 'LC Incharge';
 
 export type UserAccountStatus = 'Active' | 'Inactive' | 'Pending';
 

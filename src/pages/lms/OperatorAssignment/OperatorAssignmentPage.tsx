@@ -68,9 +68,11 @@ export function OperatorAssignmentPage() {
   const [plantFilter, setPlantFilter] = useState('ALL');
   const [deptFilter, setDeptFilter] = useState('ALL');
   const [subDeptFilter, setSubDeptFilter] = useState('ALL');
+  const [ycCategoryFilter, setYcCategoryFilter] = useState('ALL');
   const [customerFilter, setCustomerFilter] = useState('ALL');
   const [lineFilter, setLineFilter] = useState('ALL');
   const [processFilter, setProcessFilter] = useState('ALL');
+  const [shiftFilter, setShiftFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [skillFilter, setSkillFilter] = useState('ALL');
 
@@ -105,6 +107,13 @@ export function OperatorAssignmentPage() {
     const allowed = new Set(deptOptions.map((d) => d.id));
     return subDepartments.filter((s) => allowed.has(s.departmentId));
   }, [subDepartments, deptFilter, deptOptions]);
+  const ycCategoryOptions = useMemo(() => {
+    const { ycCategories } = INITIAL_HIERARCHY_DATA;
+    if (subDeptFilter !== 'ALL')
+      return ycCategories.filter((yc) => yc.subDepartmentId === subDeptFilter);
+    const allowed = new Set(subDeptOptions.map((s) => s.id));
+    return ycCategories.filter((yc) => allowed.has(yc.subDepartmentId));
+  }, [subDeptFilter, subDeptOptions]);
   const lineOptions = useMemo(() => {
     const allowedSubs = new Set(subDeptOptions.map((s) => s.id));
     return lines.filter((l) => {
@@ -112,11 +121,13 @@ export function OperatorAssignmentPage() {
         return false;
       if (subDeptFilter === 'ALL' && !allowedSubs.has(l.subDepartmentId))
         return false;
+      if (ycCategoryFilter !== 'ALL' && l.ycCategoryId !== ycCategoryFilter)
+        return false;
       if (customerFilter !== 'ALL' && !l.customerIds.includes(customerFilter))
         return false;
       return true;
     });
-  }, [lines, subDeptFilter, subDeptOptions, customerFilter]);
+  }, [lines, subDeptFilter, subDeptOptions, ycCategoryFilter, customerFilter]);
   const processOptions = useMemo(() => {
     if (lineFilter !== 'ALL')
       return processes.filter((p) => p.lineId === lineFilter);
@@ -126,6 +137,7 @@ export function OperatorAssignmentPage() {
 
   const filteredOperators = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const lineYcMap = new Map(lines.map((l) => [l.id, l.ycCategoryId]));
     return operators.filter((op) => {
       if (regionFilter !== 'ALL' && op.regionalUnitId !== regionFilter)
         return false;
@@ -133,11 +145,17 @@ export function OperatorAssignmentPage() {
       if (deptFilter !== 'ALL' && op.departmentId !== deptFilter) return false;
       if (subDeptFilter !== 'ALL' && op.subDepartmentId !== subDeptFilter)
         return false;
+      if (
+        ycCategoryFilter !== 'ALL' &&
+        lineYcMap.get(op.lineId) !== ycCategoryFilter
+      )
+        return false;
       if (customerFilter !== 'ALL' && op.customerId !== customerFilter)
         return false;
       if (lineFilter !== 'ALL' && op.lineId !== lineFilter) return false;
       if (processFilter !== 'ALL' && op.processId !== processFilter)
         return false;
+      if (shiftFilter !== 'ALL' && op.shift !== shiftFilter) return false;
       if (statusFilter !== 'ALL' && op.assignmentStatus !== statusFilter)
         return false;
       if (skillFilter !== 'ALL' && op.overallSkillLevel !== skillFilter)
@@ -155,14 +173,17 @@ export function OperatorAssignmentPage() {
     });
   }, [
     operators,
+    lines,
     searchQuery,
     regionFilter,
     plantFilter,
     deptFilter,
     subDeptFilter,
+    ycCategoryFilter,
     customerFilter,
     lineFilter,
     processFilter,
+    shiftFilter,
     statusFilter,
     skillFilter,
   ]);
@@ -173,9 +194,11 @@ export function OperatorAssignmentPage() {
     plantFilter !== 'ALL' ||
     deptFilter !== 'ALL' ||
     subDeptFilter !== 'ALL' ||
+    ycCategoryFilter !== 'ALL' ||
     customerFilter !== 'ALL' ||
     lineFilter !== 'ALL' ||
     processFilter !== 'ALL' ||
+    shiftFilter !== 'ALL' ||
     statusFilter !== 'ALL' ||
     skillFilter !== 'ALL';
 
@@ -185,9 +208,11 @@ export function OperatorAssignmentPage() {
     setPlantFilter('ALL');
     setDeptFilter('ALL');
     setSubDeptFilter('ALL');
+    setYcCategoryFilter('ALL');
     setCustomerFilter('ALL');
     setLineFilter('ALL');
     setProcessFilter('ALL');
+    setShiftFilter('ALL');
     setStatusFilter('ALL');
     setSkillFilter('ALL');
   };
@@ -300,6 +325,7 @@ export function OperatorAssignmentPage() {
               setPlantFilter('ALL');
               setDeptFilter('ALL');
               setSubDeptFilter('ALL');
+              setYcCategoryFilter('ALL');
               setCustomerFilter('ALL');
               setLineFilter('ALL');
               setProcessFilter('ALL');
@@ -322,6 +348,7 @@ export function OperatorAssignmentPage() {
               setPlantFilter(e.target.value);
               setDeptFilter('ALL');
               setSubDeptFilter('ALL');
+              setYcCategoryFilter('ALL');
               setCustomerFilter('ALL');
               setLineFilter('ALL');
               setProcessFilter('ALL');
@@ -343,6 +370,7 @@ export function OperatorAssignmentPage() {
             onChange={(e) => {
               setDeptFilter(e.target.value);
               setSubDeptFilter('ALL');
+              setYcCategoryFilter('ALL');
               setCustomerFilter('ALL');
               setLineFilter('ALL');
               setProcessFilter('ALL');
@@ -363,6 +391,7 @@ export function OperatorAssignmentPage() {
             value={subDeptFilter}
             onChange={(e) => {
               setSubDeptFilter(e.target.value);
+              setYcCategoryFilter('ALL');
               setCustomerFilter('ALL');
               setLineFilter('ALL');
               setProcessFilter('ALL');
@@ -378,8 +407,28 @@ export function OperatorAssignmentPage() {
           </select>
 
           <select
-            aria-label="Customer"
+            aria-label="YC Category"
             disabled={subDeptFilter === 'ALL'}
+            value={ycCategoryFilter}
+            onChange={(e) => {
+              setYcCategoryFilter(e.target.value);
+              setCustomerFilter('ALL');
+              setLineFilter('ALL');
+              setProcessFilter('ALL');
+            }}
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
+          >
+            <option value="ALL">All YC Categories</option>
+            {ycCategoryOptions.map((yc) => (
+              <option key={yc.id} value={yc.id}>
+                {yc.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Customer"
+            disabled={ycCategoryFilter === 'ALL'}
             value={customerFilter}
             onChange={(e) => {
               setCustomerFilter(e.target.value);
@@ -427,6 +476,19 @@ export function OperatorAssignmentPage() {
                 {p.name}
               </option>
             ))}
+          </select>
+
+          <select
+            aria-label="Shift"
+            value={shiftFilter}
+            onChange={(e) => setShiftFilter(e.target.value)}
+            className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+          >
+            <option value="ALL">All Shifts</option>
+            <option value="A">A</option>
+            <option value="General">General</option>
+            <option value="B">B</option>
+            <option value="C">C</option>
           </select>
 
           <select

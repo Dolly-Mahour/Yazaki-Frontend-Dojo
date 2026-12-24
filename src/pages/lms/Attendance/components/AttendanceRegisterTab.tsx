@@ -312,7 +312,7 @@ export function AttendanceRegisterTab({
                             (t) => t.traineeId === record.traineeId
                           );
                           navigate(
-                            `/lms/attendance/trainee/${encodeURIComponent(
+                            `/manpower/attendance/trainee/${encodeURIComponent(
                               record.traineeId
                             )}`,
                             {

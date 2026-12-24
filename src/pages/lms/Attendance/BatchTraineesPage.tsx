@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowLeft, CheckCircle2, UserCheck } from 'lucide-react';
+import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { PageHeader } from '../../../components/layout/PageHeader';
@@ -131,29 +131,9 @@ export function BatchTraineesPage() {
         }
       />
 
-      {!assignedInstructor && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 px-5 py-3.5">
-          <div className="flex items-center gap-2.5 text-xs text-amber-900">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
-            <span>
-              <strong>Instructor not assigned:</strong> Assign an instructor to{' '}
-              <strong>{batchCode}</strong> before barcodes can be generated.
-            </span>
-          </div>
-          <Button
-            variant="primary"
-            size="sm"
-            leftIcon={<UserCheck className="h-3.5 w-3.5" />}
-            onClick={() => navigate('/lms/instructor-assignment')}
-          >
-            Assign Instructor
-          </Button>
-        </div>
-      )}
-
       <BarcodeAssignmentTab
         trainees={batchTrainees}
-        canGenerateBarcodes={Boolean(assignedInstructor)}
+        canGenerateBarcodes={true}
         onGenerateBarcode={handleGenerateBarcode}
         onGenerateAllPending={handleGenerateAllPending}
         onMarkPrinted={handleMarkPrinted}

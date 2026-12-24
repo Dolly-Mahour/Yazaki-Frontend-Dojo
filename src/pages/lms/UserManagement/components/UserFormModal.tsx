@@ -57,7 +57,7 @@ export function UserFormModal({
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [status, setStatus] = useState<UserAccountStatus>('Active');
-  const [role, setRole] = useState<UserRole>('Instructor Grade 1');
+  const [role, setRole] = useState<UserRole>('1st Grade Instructor');
 
   const [regionalUnitId, setRegionalUnitId] = useState('');
   const [plantId, setPlantId] = useState('');
@@ -98,7 +98,7 @@ export function UserFormModal({
     setEmployeeId('');
     setUsername('');
     setStatus('Active');
-    setRole('Instructor Grade 1');
+    setRole('1st Grade Instructor');
 
     const defaultRegion = regionalUnits[0]?.id ?? '';
     const defaultPlant =

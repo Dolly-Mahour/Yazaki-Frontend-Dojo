@@ -65,7 +65,7 @@ const MAIN_TABS: Array<{
       label: 'Day-wise Training',
       path: '/lms/foundation-training/day-1/aptitude-questions',
       description:
-        'Step-by-step Day 1, Day 2, and Day 3 training activities, sheets, and assessments.',
+        'Step-by-step Day 1 through Day 5 training activities, sheets, and assessments.',
       icon: CalendarClock,
     },
     {
@@ -89,13 +89,14 @@ const MAIN_TABS: Array<{
 export function InitialTrainingPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { getAssignedInstructorForBatch, registerL0ApprovedTrainee } =
-    useLmsDemo();
+  const { getAssignedInstructorForBatch } = useLmsDemo();
 
   const activeDayFromRoute: TrainingDayNumber = useMemo(() => {
     const p = location.pathname;
     if (p.includes('/day-2')) return 2;
     if (p.includes('/day-3')) return 3;
+    if (p.includes('/day-4')) return 4;
+    if (p.includes('/day-5')) return 5;
     return 1;
   }, [location.pathname]);
 
@@ -124,7 +125,9 @@ export function InitialTrainingPage() {
       p.includes('/day-wise') ||
       p.includes('/day-1') ||
       p.includes('/day-2') ||
-      p.includes('/day-3')
+      p.includes('/day-3') ||
+      p.includes('/day-4') ||
+      p.includes('/day-5')
     ) {
       return 'day-wise';
     }
@@ -363,9 +366,6 @@ export function InitialTrainingPage() {
 
   const handlePromoteToL0 = useCallback(
     (traineeId: string, resultId: string) => {
-      const targetTrainee = trainees.find((t) => t.traineeId === traineeId);
-      const targetResult = results.find((r) => r.id === resultId);
-
       setTrainees((prev) =>
         prev.map((t) =>
           t.traineeId === traineeId
@@ -379,29 +379,16 @@ export function InitialTrainingPage() {
         )
       );
 
-      if (targetTrainee) {
-        registerL0ApprovedTrainee({
-          traineeId: targetTrainee.traineeId,
-          name: targetTrainee.name,
-          batchCode: targetTrainee.batchId,
-          plantId: 'plt-gujarat',
-          departmentId: 'dept-gj-prod',
-          foundationResult: 'Passed',
-          l0Approval: 'Approved',
-          foundationScore: targetResult?.percentage ?? 88,
-        });
-      }
-
       toast.success(
-        `Trainee ${traineeId} approved for L0 and now eligible for 8-Day Safety & Quality Training.`
+        `Trainee ${traineeId} approved for L0 and ready for next training stage.`
       );
     },
-    [trainees, results, registerL0ApprovedTrainee]
+    []
   );
 
   const assignedInstructor = getAssignedInstructorForBatch(
     focusedBatchId,
-    '3-Days Training'
+    '5-Days Training'
   );
 
   const currentTabMeta =
@@ -424,10 +411,22 @@ export function InitialTrainingPage() {
         'Manage Day 2 classroom foundation modules, question papers, and batch assessment readiness.',
     },
     3: {
-      title: 'Day 3 — Final Training & L0 Assessment',
+      title: 'Day 3 — Training & Assessment',
       breadcrumb: 'Day 3',
       description:
-        'Manage Day 3 final foundation modules, assessment papers, and L0 eligibility submission.',
+        'Manage Day 3 foundation modules, assessment papers, and batch progress.',
+    },
+    4: {
+      title: 'Day 4 — Training & Assessment',
+      breadcrumb: 'Day 4',
+      description:
+        'Manage Day 4 training modules, question papers, and batch assessment readiness.',
+    },
+    5: {
+      title: 'Day 5 — Final Training & L0 Assessment',
+      breadcrumb: 'Day 5',
+      description:
+        'Manage Day 5 final foundation modules, assessment papers, and L0 eligibility submission.',
     },
   };
 
@@ -457,7 +456,7 @@ export function InitialTrainingPage() {
 
   const pageTitle =
     activeTab === 'overview'
-      ? '3-Days Training'
+      ? '5-Days Training'
       : activeTab === 'day-wise'
         ? activeDayFromRoute === 1 && isDay1SubPage
           ? day1SubPageMeta[activeDay1Step].title
@@ -475,24 +474,24 @@ export function InitialTrainingPage() {
     activeTab === 'overview'
       ? [
           { label: 'LMS', path: '/lms/overview' },
-          { label: '3-Days Training' },
+          { label: '5-Days Training' },
         ]
       : activeTab === 'day-wise'
         ? activeDayFromRoute === 1 && isDay1SubPage
           ? [
               { label: 'LMS', path: '/lms/overview' },
-              { label: '3-Days Training', path: '/lms/foundation-training' },
+              { label: '5-Days Training', path: '/lms/foundation-training' },
               { label: 'Day 1' },
               { label: day1SubPageMeta[activeDay1Step].breadcrumb },
             ]
           : [
               { label: 'LMS', path: '/lms/overview' },
-              { label: '3-Days Training', path: '/lms/foundation-training' },
+              { label: '5-Days Training', path: '/lms/foundation-training' },
               { label: dayHeaderMeta[activeDayFromRoute].breadcrumb },
             ]
         : [
             { label: 'LMS', path: '/lms/overview' },
-            { label: '3-Days Training', path: '/lms/foundation-training' },
+            { label: '5-Days Training', path: '/lms/foundation-training' },
             { label: currentTabMeta.label },
           ];
 
@@ -526,7 +525,7 @@ export function InitialTrainingPage() {
         <>
 
           {/* Unified Filter Panel Card */}
-          <FilterPanelCard title="3-Days Training">
+          <FilterPanelCard title="5-Days Training">
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400" />
               <input

@@ -22,7 +22,6 @@ import { OperatorAssignmentPage } from '../pages/lms/OperatorAssignment/Operator
 import { OverviewPage } from '../pages/lms/Overview/OverviewPage';
 import { RegionalHierarchyPage } from '../pages/lms/RegionalHierarchy/RegionalHierarchyPage';
 import { RolesPermissionsPage } from '../pages/lms/RolesPermissions/RolesPermissionsPage';
-import { SafetyQualityTrainingPage } from '../pages/lms/SafetyQualityTraining/SafetyQualityTrainingPage';
 import { SkillManagementPage } from '../pages/lms/SkillManagement/SkillManagementPage';
 import { UserManagementPage } from '../pages/lms/UserManagement/UserManagementPage';
 import { CtqMonitoringPage } from '../pages/manpower/CtqMonitoringPage';
@@ -57,14 +56,6 @@ export function AppRoutes() {
           <Route index element={<Navigate to="/lms/overview" replace />} />
           <Route path="overview" element={<OverviewPage />} />
           <Route
-            path="attendance"
-            element={<AttendancePage key="attendance" mode="attendance" />}
-          />
-          <Route
-            path="attendance/trainee/:traineeId"
-            element={<TraineeDetailPage />}
-          />
-          <Route
             path="barcode"
             element={<AttendancePage key="barcode" mode="barcode" />}
           />
@@ -83,10 +74,6 @@ export function AppRoutes() {
           <Route
             path="foundation-training/*"
             element={<InitialTrainingPage />}
-          />
-          <Route
-            path="safety-quality-training"
-            element={<SafetyQualityTrainingPage />}
           />
           <Route path="ojt-training" element={<OjtTrainingPage />} />
           <Route
@@ -115,12 +102,20 @@ export function AppRoutes() {
           <Route index element={<Navigate to="/manpower/overview" replace />} />
           <Route path="overview" element={<ManpowerOverviewPage />} />
           <Route
+            path="attendance"
+            element={<AttendancePage key="attendance" mode="attendance" />}
+          />
+          <Route
+            path="attendance/trainee/:traineeId"
+            element={<TraineeDetailPage />}
+          />
+          <Route
             path="dashboard"
             element={<Navigate to="/manpower/overview" replace />}
           />
           <Route path="requirements" element={<ManpowerRequirementsPage />} />
           <Route path="dojo-requirements" element={<DojoRequirementsPage />} />
-          <Route path="ctq-monitoring" element={<CtqMonitoringPage />} />
+          <Route path="critical-station-monitoring" element={<CtqMonitoringPage />} />
         </Route>
 
         {/* Defect Management Portal */}

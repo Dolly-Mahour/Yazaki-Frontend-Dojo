@@ -82,7 +82,7 @@ const SAMPLE_OPERATOR_NAMES = [
   'Amitabh Thakur',
 ];
 
-const SHIFT_CYCLE = ['Shift A', 'Shift B', 'Shift C'] as const;
+const SHIFT_CYCLE = ['Shift A', 'General', 'Shift B', 'Shift C'] as const;
 
 const SKILL_LEVEL_TITLE_MAP: Record<string, string> = Object.fromEntries(
   SKILL_LEVEL_DETAILS.map((item) => [item.level, item.title])
@@ -95,6 +95,7 @@ export function ManpowerOverviewPage() {
     plants,
     departments,
     subDepartments,
+    ycCategories,
     customers,
     lines,
     processes,
@@ -104,9 +105,11 @@ export function ManpowerOverviewPage() {
   const [plantFilter, setPlantFilter] = useState('ALL');
   const [deptFilter, setDeptFilter] = useState('ALL');
   const [subDeptFilter, setSubDeptFilter] = useState('ALL');
+  const [ycCategoryFilter, setYcCategoryFilter] = useState('ALL');
   const [customerFilter, setCustomerFilter] = useState('ALL');
   const [lineFilter, setLineFilter] = useState('ALL');
   const [processFilter, setProcessFilter] = useState('ALL');
+  const [shiftFilter, setShiftFilter] = useState('ALL');
   const [fromDate, setFromDate] = useState('2026-12-01');
   const [toDate, setToDate] = useState('2026-12-31');
 
@@ -136,6 +139,15 @@ export function ManpowerOverviewPage() {
     );
   }, [subDepartments, deptFilter, deptOptions]);
 
+  const ycCategoryOptions = useMemo(() => {
+    const allowedSubIds = new Set(subDeptOptions.map((s) => s.id));
+    return ycCategories.filter((yc) =>
+      subDeptFilter !== 'ALL'
+        ? yc.subDepartmentId === subDeptFilter
+        : allowedSubIds.has(yc.subDepartmentId)
+    );
+  }, [ycCategories, subDeptFilter, subDeptOptions]);
+
   const lineOptions = useMemo(() => {
     const allowedSubIds = new Set(subDeptOptions.map((s) => s.id));
     return lines.filter((l) => {
@@ -143,11 +155,13 @@ export function ManpowerOverviewPage() {
         subDeptFilter !== 'ALL'
           ? l.subDepartmentId === subDeptFilter
           : allowedSubIds.has(l.subDepartmentId);
+      const matchesYc =
+        ycCategoryFilter === 'ALL' || l.ycCategoryId === ycCategoryFilter;
       const matchesCustomer =
         customerFilter === 'ALL' || l.customerIds.includes(customerFilter);
-      return matchesSub && matchesCustomer;
+      return matchesSub && matchesYc && matchesCustomer;
     });
-  }, [lines, subDeptFilter, subDeptOptions, customerFilter]);
+  }, [lines, subDeptFilter, subDeptOptions, ycCategoryFilter, customerFilter]);
 
   const processOptions = useMemo(() => {
     const allowedLineIds = new Set(lineOptions.map((l) => l.id));
@@ -163,18 +177,22 @@ export function ManpowerOverviewPage() {
     plantFilter !== 'ALL' ||
     deptFilter !== 'ALL' ||
     subDeptFilter !== 'ALL' ||
+    ycCategoryFilter !== 'ALL' ||
     customerFilter !== 'ALL' ||
     lineFilter !== 'ALL' ||
-    processFilter !== 'ALL';
+    processFilter !== 'ALL' ||
+    shiftFilter !== 'ALL';
 
   const handleClear = () => {
     setRegionFilter('ALL');
     setPlantFilter('ALL');
     setDeptFilter('ALL');
     setSubDeptFilter('ALL');
+    setYcCategoryFilter('ALL');
     setCustomerFilter('ALL');
     setLineFilter('ALL');
     setProcessFilter('ALL');
+    setShiftFilter('ALL');
   };
 
   // Scale factor so hierarchy filters visibly update KPIs, L1-L4 panel, and graphs
@@ -184,18 +202,22 @@ export function ManpowerOverviewPage() {
     if (plantFilter !== 'ALL') f *= 0.7;
     if (deptFilter !== 'ALL') f *= 0.75;
     if (subDeptFilter !== 'ALL') f *= 0.8;
+    if (ycCategoryFilter !== 'ALL') f *= 0.85;
     if (customerFilter !== 'ALL') f *= 0.8;
     if (lineFilter !== 'ALL') f *= 0.7;
     if (processFilter !== 'ALL') f *= 0.75;
+    if (shiftFilter !== 'ALL') f *= 0.75;
     return f;
   }, [
     regionFilter,
     plantFilter,
     deptFilter,
     subDeptFilter,
+    ycCategoryFilter,
     customerFilter,
     lineFilter,
     processFilter,
+    shiftFilter,
   ]);
 
   // 5 Executive KPI tiles matching the reference screenshot
@@ -536,6 +558,7 @@ export function ManpowerOverviewPage() {
               setPlantFilter('ALL');
               setDeptFilter('ALL');
               setSubDeptFilter('ALL');
+              setYcCategoryFilter('ALL');
               setCustomerFilter('ALL');
               setLineFilter('ALL');
               setProcessFilter('ALL');
@@ -558,6 +581,7 @@ export function ManpowerOverviewPage() {
               setPlantFilter(e.target.value);
               setDeptFilter('ALL');
               setSubDeptFilter('ALL');
+              setYcCategoryFilter('ALL');
               setCustomerFilter('ALL');
               setLineFilter('ALL');
               setProcessFilter('ALL');
@@ -579,6 +603,7 @@ export function ManpowerOverviewPage() {
             onChange={(e) => {
               setDeptFilter(e.target.value);
               setSubDeptFilter('ALL');
+              setYcCategoryFilter('ALL');
               setCustomerFilter('ALL');
               setLineFilter('ALL');
               setProcessFilter('ALL');
@@ -599,6 +624,7 @@ export function ManpowerOverviewPage() {
             value={subDeptFilter}
             onChange={(e) => {
               setSubDeptFilter(e.target.value);
+              setYcCategoryFilter('ALL');
               setCustomerFilter('ALL');
               setLineFilter('ALL');
               setProcessFilter('ALL');
@@ -614,8 +640,28 @@ export function ManpowerOverviewPage() {
           </select>
 
           <select
-            aria-label="Filter by Customer"
+            aria-label="Filter by YC Category"
             disabled={subDeptFilter === 'ALL'}
+            value={ycCategoryFilter}
+            onChange={(e) => {
+              setYcCategoryFilter(e.target.value);
+              setCustomerFilter('ALL');
+              setLineFilter('ALL');
+              setProcessFilter('ALL');
+            }}
+            className="h-6.5 rounded-full border border-slate-200 bg-slate-50/80 px-2 text-[10.5px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
+          >
+            <option value="ALL">All YC Categories</option>
+            {ycCategoryOptions.map((yc) => (
+              <option key={yc.id} value={yc.id}>
+                {yc.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by Customer"
+            disabled={ycCategoryFilter === 'ALL'}
             value={customerFilter}
             onChange={(e) => {
               setCustomerFilter(e.target.value);
@@ -665,6 +711,19 @@ export function ManpowerOverviewPage() {
             ))}
           </select>
 
+          <select
+            aria-label="Filter by Shift"
+            value={shiftFilter}
+            onChange={(e) => setShiftFilter(e.target.value)}
+            className="h-6.5 rounded-full border border-slate-200 bg-slate-50/80 px-2 text-[10.5px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+          >
+            <option value="ALL">All Shifts</option>
+            <option value="A">A</option>
+            <option value="General">General</option>
+            <option value="B">B</option>
+            <option value="C">C</option>
+          </select>
+
           {hasFilters && (
             <button
               type="button"
@@ -689,7 +748,7 @@ export function ManpowerOverviewPage() {
               label="Total Stations"
               value={kpis.totalStations}
               tone="slate"
-              onClick={() => navigate('/manpower/ctq-monitoring')}
+              onClick={() => navigate('/manpower/critical-station-monitoring')}
             />
             <DashboardKpiTile
               compact

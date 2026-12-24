@@ -1,9 +1,8 @@
 export type InstructorGrade = 'Grade 1' | 'Grade 2';
 
 export type SharedTrainingStage =
-  | '3-Days Training'
-  | '8-Day Safety & Quality Training'
-  | '15-Day OJT Supervision'
+  | '5-Days Training'
+  | '6-Day OJT Supervision'
   | '6-Day Appraisal';
 
 export type AssignmentStatus = 'Active' | 'Scheduled' | 'Completed' | 'Ended';
@@ -43,7 +42,7 @@ export interface InstructorAssignmentRecord {
   courseModule: string;
   startDate: string;
   endDate: string;
-  shift: 'A' | 'B' | 'C';
+  shift: 'A' | 'General' | 'B' | 'C';
   status: AssignmentStatus;
   remarks: string;
 }
@@ -94,7 +93,7 @@ export interface OperatorRecord {
   lineId: string;
   processId: string;
   workstation: string;
-  shift: 'A' | 'B' | 'C';
+  shift: 'A' | 'General' | 'B' | 'C';
   supervisor: string;
   assignmentStartDate: string;
   assignmentStatus: OperatorDeployStatus;
@@ -109,78 +108,8 @@ export interface OperatorAssignmentHistoryItem {
   previousDeptLineProcess: string;
   newDeptLineProcess: string;
   workstation: string;
-  shift: 'A' | 'B' | 'C';
+  shift: 'A' | 'General' | 'B' | 'C';
   assignmentDate: string;
   assignedBy: string;
   reason: string;
-}
-
-export interface EligibleEightDayCandidate {
-  traineeId: string;
-  name: string;
-  batchCode: string;
-  plantId: string;
-  departmentId: string;
-  foundationResult: 'Passed' | 'In Progress' | 'Terminated';
-  l0Approval: 'Approved' | 'Pending' | 'Rejected';
-  foundationScore: number;
-}
-
-export interface EightDayTopicConfig {
-  day: number; // 1..8
-  title: string;
-  isSampleTopic: boolean;
-  objectives: string[];
-  materialName: string;
-  assessmentName: string;
-  questionCount: number;
-}
-
-export type EightDayStatus =
-  | 'Not Started'
-  | 'In Progress'
-  | 'Attendance Completed'
-  | 'Assessment Pending'
-  | 'Passed'
-  | 'Failed'
-  | 'Absent';
-
-export interface EightDayTraineeDayProgress {
-  day: number;
-  status: EightDayStatus;
-  attendance: 'Present' | 'Absent' | 'Pending';
-  trainingCompleted: boolean;
-  assessmentAttempted: boolean;
-  score: number | null;
-  result: 'Passed' | 'Failed' | 'Pending' | 'Awaiting Policy Confirmation';
-  submittedAt: string | null;
-  remarks: string;
-}
-
-export interface EightDayTraineeRecord {
-  id: string;
-  traineeId: string;
-  name: string;
-  batchCode: string;
-  regionalUnitId: string;
-  plantId: string;
-  departmentId: string;
-  assignedInstructorId: string;
-  startDate: string;
-  scheduleLabel: string;
-  days: EightDayTraineeDayProgress[];
-  overallStatus:
-  | 'In Progress'
-  | 'Pending Review'
-  | 'Completed'
-  | 'Failed / Terminated';
-  l1ApprovalStatus:
-  | 'Not Ready'
-  | 'Pending Review'
-  | 'Approved'
-  | 'Rejected'
-  | 'Eligible for Conversion'
-  | 'Converted to Employee';
-  instructorRecommendation: string;
-  convertedEmployeeId?: string;
 }

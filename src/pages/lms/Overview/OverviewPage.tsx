@@ -30,7 +30,8 @@ interface RecentBatchItem {
   | 'Day 1 Training'
   | 'Day 2 Training'
   | 'Day 3 Training'
-  | '8-Day Assessment'
+  | 'Day 4 Training'
+  | 'Day 5 Training'
   | 'OJT Phase'
   | 'Completed';
   status: 'Active' | 'Assessment Due' | 'Completed';
@@ -75,13 +76,13 @@ const RECENT_BATCHES: RecentBatchItem[] = [
     totalTrainees: 42,
     present: 39,
     absent: 3,
-    trainingStage: '8-Day Assessment',
+    trainingStage: 'Day 5 Training',
     status: 'Assessment Due',
     instructor: 'Ananya Deshmukh',
     sampleTrainees: [
-      { traineeId: 'TRN-2611-001', name: 'Saurabh Yadav', trade: 'Visual QC', attendance: 'Present', stage: '8-Day Assessment' },
-      { traineeId: 'TRN-2611-002', name: 'Ritu Verma', trade: 'Continuity Test', attendance: 'Present', stage: '8-Day Assessment' },
-      { traineeId: 'TRN-2611-003', name: 'Ankit Parmar', trade: 'Visual QC', attendance: 'Present', stage: '8-Day Assessment' },
+      { traineeId: 'TRN-2611-001', name: 'Saurabh Yadav', trade: 'Visual QC', attendance: 'Present', stage: 'Day 5 Assessment' },
+      { traineeId: 'TRN-2611-002', name: 'Ritu Verma', trade: 'Continuity Test', attendance: 'Present', stage: 'Day 5 Assessment' },
+      { traineeId: 'TRN-2611-003', name: 'Ankit Parmar', trade: 'Visual QC', attendance: 'Present', stage: 'Day 5 Assessment' },
     ],
   },
   {
@@ -98,9 +99,9 @@ const RECENT_BATCHES: RecentBatchItem[] = [
     status: 'Active',
     instructor: 'Sunita Joshi',
     sampleTrainees: [
-      { traineeId: 'TRN-2609-001', name: 'Pratiksha Pawar', trade: 'Jig Routing', attendance: 'Present', stage: 'OJT Day 9' },
-      { traineeId: 'TRN-2609-002', name: 'Omkar Shinde', trade: 'Taping & Clip', attendance: 'Present', stage: 'OJT Day 9' },
-      { traineeId: 'TRN-2609-003', name: 'Akash More', trade: 'Jig Routing', attendance: 'Absent', stage: 'OJT Day 9' },
+      { traineeId: 'TRN-2609-001', name: 'Pratiksha Pawar', trade: 'Jig Routing', attendance: 'Present', stage: 'OJT Day 4' },
+      { traineeId: 'TRN-2609-002', name: 'Omkar Shinde', trade: 'Taping & Clip', attendance: 'Present', stage: 'OJT Day 4' },
+      { traineeId: 'TRN-2609-003', name: 'Akash More', trade: 'Jig Routing', attendance: 'Absent', stage: 'OJT Day 4' },
     ],
   },
   {
@@ -117,8 +118,8 @@ const RECENT_BATCHES: RecentBatchItem[] = [
     status: 'Active',
     instructor: 'Vikramjit Singh',
     sampleTrainees: [
-      { traineeId: 'TRN-2607-001', name: 'Deepak Meena', trade: 'Auto Crimping', attendance: 'Present', stage: 'OJT Day 13' },
-      { traineeId: 'TRN-2607-002', name: 'Ravi Gurjar', trade: 'Pull-Force QC', attendance: 'Present', stage: 'OJT Day 13' },
+      { traineeId: 'TRN-2607-001', name: 'Deepak Meena', trade: 'Auto Crimping', attendance: 'Present', stage: 'OJT Day 5' },
+      { traineeId: 'TRN-2607-002', name: 'Ravi Gurjar', trade: 'Pull-Force QC', attendance: 'Present', stage: 'OJT Day 5' },
     ],
   },
   {
@@ -145,7 +146,8 @@ const STAGE_BADGE: Record<RecentBatchItem['trainingStage'], string> = {
   'Day 1 Training': 'border-slate-200 bg-slate-100 text-slate-700',
   'Day 2 Training': 'border-blue-200 bg-blue-50 text-blue-700',
   'Day 3 Training': 'border-blue-200 bg-blue-50 text-blue-700',
-  '8-Day Assessment': 'border-amber-200 bg-amber-50 text-amber-700',
+  'Day 4 Training': 'border-blue-200 bg-blue-50 text-blue-700',
+  'Day 5 Training': 'border-amber-200 bg-amber-50 text-amber-700',
   'OJT Phase': 'border-indigo-200 bg-indigo-50 text-indigo-700',
   Completed: 'border-emerald-200 bg-emerald-50 text-emerald-700',
 };
@@ -182,7 +184,7 @@ const OVERVIEW_KPI_CARDS: Array<{
       value: 7,
       sub: '4 certified · 3 in training',
       tone: 'blue',
-      path: '/lms/attendance',
+      path: '/manpower/attendance',
     },
     {
       label: 'Active Courses',

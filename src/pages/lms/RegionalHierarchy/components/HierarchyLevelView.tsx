@@ -95,11 +95,21 @@ export function HierarchyLevelView({
               (l) =>
                 l.customerIds.includes(node.entityId) &&
                 (!node.contextIds.subDepartmentId ||
-                  l.subDepartmentId === node.contextIds.subDepartmentId)
+                  l.subDepartmentId === node.contextIds.subDepartmentId) &&
+                (!node.contextIds.ycCategoryId ||
+                  l.ycCategoryId === node.contextIds.ycCategoryId)
             )
             .map((l) => l.id)
         );
         return customerLineIds.has(emp.lineId);
+      }
+      if (node.level === 'yc-category') {
+        const ycLineIds = new Set(
+          INITIAL_HIERARCHY_DATA.lines
+            .filter((l) => l.ycCategoryId === node.entityId)
+            .map((l) => l.id)
+        );
+        return ycLineIds.has(emp.lineId);
       }
       if (node.level === 'sub-department')
         return emp.subDepartmentId === node.entityId;

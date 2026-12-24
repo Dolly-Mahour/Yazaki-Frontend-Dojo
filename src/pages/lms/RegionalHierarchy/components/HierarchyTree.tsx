@@ -13,6 +13,7 @@ import {
   Layers,
   MoreVertical,
   Plus,
+  Tag,
   Trash2,
 } from 'lucide-react';
 import { cn } from '../../../../utils/cn';
@@ -34,6 +35,7 @@ const LEVEL_ICONS: Record<HierarchyLevel, typeof Globe> = {
   plant: Building2,
   department: Layers,
   'sub-department': GitBranch,
+  'yc-category': Tag,
   customer: Briefcase,
   line: Activity,
   process: Cog,

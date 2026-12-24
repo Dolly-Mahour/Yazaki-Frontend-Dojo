@@ -19,7 +19,7 @@ export function PortalLayout({ portal }: PortalLayoutProps) {
 
   const isCompactDashboard =
     location.pathname === '/manpower/overview' ||
-    location.pathname === '/manpower/ctq-monitoring';
+    location.pathname === '/manpower/critical-station-monitoring';
 
   const activeNav = findNavItemByPath(portal.id, location.pathname);
 
