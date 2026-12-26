@@ -41,6 +41,8 @@ interface TestManagementTabProps {
   testConfigs: TestConfigItem[];
   remotePairings: RemotePairingRecord[];
   day1QuestionPool?: QuestionItem[];
+  assessmentTitle?: string;
+  questionCount?: number;
   batchIds: string[];
   initialBatchId: string;
   initialDay: TrainingDayNumber;
@@ -96,6 +98,8 @@ export function TestManagementTab({
   testConfigs,
   remotePairings,
   day1QuestionPool = DAY1_QUESTION_POOL_50,
+  assessmentTitle,
+  questionCount,
   batchIds,
   initialBatchId,
   initialDay,
@@ -130,7 +134,8 @@ export function TestManagementTab({
 
   // Live Test Console state
   const [liveBatchId, setLiveBatchId] = useState<string>(initialBatchId);
-  const [liveDay] = useState<TrainingDayNumber>(initialDay);
+  const liveDay: TrainingDayNumber = initialDay;
+  const effectiveAssessmentName = assessmentTitle ?? FIXED_ASSESSMENT_NAME;
   const [testRunning, setTestRunning] = useState<boolean>(false);
   const [currentQuestionIdx, setCurrentQuestionIdx] = useState<number>(0);
 
@@ -150,11 +155,21 @@ export function TestManagementTab({
     [testConfigs, liveDay]
   );
 
-  const totalQuestions = activeConfig?.totalQuestions ?? 25;
+  const totalQuestions = Math.min(
+    questionCount ?? activeConfig?.totalQuestions ?? 25,
+    Math.max(1, day1QuestionPool.length)
+  );
   const [shuffledQuestions, setShuffledQuestions] = useState<QuestionItem[]>(() =>
     pickShuffledQuestions(day1QuestionPool, totalQuestions)
   );
   const [shuffleSessionCount, setShuffleSessionCount] = useState<number>(1);
+
+  useEffect(() => {
+    setShuffledQuestions(pickShuffledQuestions(day1QuestionPool, totalQuestions));
+    setCurrentQuestionIdx(0);
+    setTestRunning(false);
+    setSavedResponses({});
+  }, [day1QuestionPool, totalQuestions, liveDay, effectiveAssessmentName]);
 
   const activeQuestions = shuffledQuestions;
   const currentQuestion =
@@ -162,9 +177,16 @@ export function TestManagementTab({
 
   const batchTrainees = useMemo(
     () =>
-      trainees.filter(
-        (t) => t.batchId === liveBatchId && t.overallStatus !== 'Terminated'
-      ),
+      trainees
+        .filter(
+          (t) => t.batchId === liveBatchId && t.overallStatus !== 'Terminated'
+        )
+        .sort((a, b) =>
+          a.traineeId.localeCompare(b.traineeId, undefined, {
+            numeric: true,
+            sensitivity: 'base',
+          })
+        ),
     [trainees, liveBatchId]
   );
 
@@ -186,7 +208,7 @@ export function TestManagementTab({
 
     const payload: ProjectorState = {
       isActive: testRunning,
-      testName: FIXED_ASSESSMENT_NAME,
+      testName: effectiveAssessmentName,
       batchId: liveBatchId,
       trainingDay: liveDay,
       currentQuestionIndex: currentQuestionIdx,
@@ -229,14 +251,50 @@ export function TestManagementTab({
     batchTrainees.length - responsesReceivedForCurrent
   );
 
+  const assignSequentialRemotes = (
+    remotesList: DetectedHardwareRemote[],
+    targetBatchId: string,
+    orderedTrainees: InitialTrainee[]
+  ) => {
+    const sortedRemotes = [...remotesList].sort((a, b) => a.slot - b.slot);
+    const pairsToAssign = Math.min(orderedTrainees.length, sortedRemotes.length);
+
+    onUpdateRemotePairings((prev) => {
+      // Remove previous pairings for this batch so 1st trainee always maps to Remote 001, 2nd to 002, etc.
+      const otherBatches = prev.filter((p) => p.batchId !== targetBatchId);
+      const sequentialPairings: RemotePairingRecord[] = [];
+      for (let i = 0; i < pairsToAssign; i++) {
+        const trainee = orderedTrainees[i];
+        const remote = sortedRemotes[i];
+        sequentialPairings.push({
+          id: `rp-${trainee.traineeId}-${Date.now()}-${i}`,
+          traineeId: trainee.traineeId,
+          traineeName: trainee.name,
+          batchId: targetBatchId,
+          remoteId: remote.hardwareId,
+          pairingStatus: 'Paired',
+          lastConnectionStatus: `Online · Signal ${remote.signalStrength}`,
+        });
+      }
+      return [...sequentialPairings, ...otherBatches];
+    });
+
+    return pairsToAssign;
+  };
+
   const handleConnectAndDetectRemotes = () => {
     setReceiverStatus('scanning');
     setRemotePage(1);
     window.setTimeout(() => {
       setDetectedRemotes(ALL_120_HARDWARE_REMOTES);
       setReceiverStatus('connected');
+      const pairedCount = assignSequentialRemotes(
+        ALL_120_HARDWARE_REMOTES,
+        liveBatchId,
+        batchTrainees
+      );
       toast.success(
-        `Receiver connected — ${TOTAL_RECEIVER_REMOTES} unique hardware remotes detected for ${liveBatchId}.`
+        `Receiver connected — ${TOTAL_RECEIVER_REMOTES} remotes detected and ${pairedCount} trainee(s) paired sequentially (001 → REM-001, 002 → REM-002...).`
       );
     }, 500);
   };
@@ -348,55 +406,19 @@ export function TestManagementTab({
       toast.warning('Connect receiver and detect remotes first.');
       return;
     }
-    const unmappedTrainees = batchTrainees.filter(
-      (t) => !traineeToRemoteMap.has(t.traineeId)
-    );
-    if (unmappedTrainees.length === 0) {
-      toast.info(`All trainees in ${liveBatchId} are already mapped.`);
+    if (batchTrainees.length === 0) {
+      toast.info(`No eligible trainees found in ${liveBatchId}.`);
       return;
     }
-    const availableRemotes = detectedRemotes.filter(
-      (r) =>
-        !remoteToPairingMap.has(r.hardwareId) &&
-        !remoteToPairingMap.has(r.remoteCode)
-    );
 
-    const pairsToAssign = Math.min(
-      unmappedTrainees.length,
-      availableRemotes.length
+    const pairsToAssign = assignSequentialRemotes(
+      detectedRemotes,
+      liveBatchId,
+      batchTrainees
     );
-
-    onUpdateRemotePairings((prev) => {
-      const next = [...prev];
-      for (let i = 0; i < pairsToAssign; i++) {
-        const trainee = unmappedTrainees[i];
-        const remote = availableRemotes[i];
-        const idx = next.findIndex((p) => p.traineeId === trainee.traineeId);
-        if (idx >= 0) {
-          next[idx] = {
-            ...next[idx],
-            batchId: liveBatchId,
-            remoteId: remote.hardwareId,
-            pairingStatus: 'Paired',
-            lastConnectionStatus: `Online · Signal ${remote.signalStrength}`,
-          };
-        } else {
-          next.unshift({
-            id: `rp-${trainee.traineeId}-${Date.now()}-${i}`,
-            traineeId: trainee.traineeId,
-            traineeName: trainee.name,
-            batchId: liveBatchId,
-            remoteId: remote.hardwareId,
-            pairingStatus: 'Paired',
-            lastConnectionStatus: `Online · Signal ${remote.signalStrength}`,
-          });
-        }
-      }
-      return next;
-    });
 
     toast.success(
-      `Auto-mapped ${pairsToAssign} student(s) in ${liveBatchId} to detected hardware remotes.`
+      `Paired ${pairsToAssign} trainee(s) in ${liveBatchId} in ascending ID order (1st Trainee → REM-001, 2nd → REM-002...).`
     );
   };
 
@@ -488,9 +510,10 @@ export function TestManagementTab({
     onCompleteLiveTest({
       batchId: liveBatchId,
       trainingDay: liveDay,
-      testName: FIXED_ASSESSMENT_NAME,
+      testName: effectiveAssessmentName,
       totalQuestions: activeQuestions.length,
       responsesByTrainee: savedResponses,
+      servedQuestions: activeQuestions,
     });
     toast.success('Test ended and results recorded in Results & Approval.');
   };
@@ -546,17 +569,10 @@ export function TestManagementTab({
         <div className="space-y-4">
           {/* Stepper + Batch Selection + 120-Remote Receiver Detection Card */}
           <div className="dojo-card rounded-2xl p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
-              <div>
-                <h2 className="text-sm font-bold text-navy-900">
-                  Wireless Remote Receiver &amp; Student Mapping
-                </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Select an active DOJO batch, connect the RF receiver to detect
-                  all {TOTAL_RECEIVER_REMOTES} hardware remotes, and map each
-                  unique hardware ID to a student.
-                </p>
-              </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+              <h2 className="text-sm font-bold text-navy-900">
+                Wireless Remote Receiver &amp; Student Mapping
+              </h2>
 
               {/* Receiver Status Pill */}
               <div
@@ -716,7 +732,7 @@ export function TestManagementTab({
                     </p>
                     <p className="text-[11px] text-emerald-800/80">
                       Proceed to Conduct Aptitude Test (25Q) to start the{' '}
-                      {FIXED_ASSESSMENT_NAME}.
+                      {effectiveAssessmentName}.
                     </p>
                   </div>
                 </div>
@@ -746,15 +762,9 @@ export function TestManagementTab({
                 <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-navy-900">
                   <Cpu className="h-4 w-4" />
                 </div>
-                <div>
-                  <h3 className="text-xs font-bold text-navy-900">
-                    Detected Hardware Remotes ({detectedRemotes.length})
-                  </h3>
-                  <p className="text-[11px] text-slate-500">
-                    Each remote displays its unique hardware ID. Select a
-                    student from <strong>{liveBatchId}</strong> to map.
-                  </p>
-                </div>
+                <h3 className="text-xs font-bold text-navy-900">
+                  Detected Hardware Remotes ({detectedRemotes.length})
+                </h3>
               </div>
 
               {receiverStatus === 'connected' && (
@@ -822,10 +832,8 @@ export function TestManagementTab({
                     : 'No Remotes Detected Yet'}
                 </p>
                 <p className="mt-1 max-w-md text-xs text-slate-500">
-                  Connect all 120 remotes to the RF receiver and click{' '}
-                  <strong>Connect &amp; Detect 120 Remotes</strong> above to
-                  populate unique hardware IDs and map them to{' '}
-                  <strong>{liveBatchId}</strong> students.
+                  Connect the RF receiver to detect and map remotes for{' '}
+                  <strong>{liveBatchId}</strong>.
                 </p>
                 {receiverStatus === 'disconnected' && (
                   <Button
@@ -1024,10 +1032,9 @@ export function TestManagementTab({
           <h3 className="mt-4 text-base font-bold text-navy-900">
             No batch remotes are paired yet
           </h3>
-          <p className="mt-1.5 max-w-md text-xs leading-relaxed text-slate-500">
-            Connect the RF receiver and map hardware remotes to all students in
-            an active DOJO batch before conducting the{' '}
-            <strong>{FIXED_ASSESSMENT_NAME}</strong>.
+          <p className="mt-1.5 max-w-md text-xs text-slate-500">
+            Pair remotes for a batch before starting{' '}
+            <strong>{effectiveAssessmentName}</strong>.
           </p>
           <Button
             variant="navy"
@@ -1063,7 +1070,9 @@ export function TestManagementTab({
 
                 <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-navy-900">
                   <ClipboardCheck className="h-3.5 w-3.5 text-brand-600" />
-                  <span>{FIXED_ASSESSMENT_NAME} (25 MCQs)</span>
+                  <span>
+                    {effectiveAssessmentName} ({activeQuestions.length} MCQs)
+                  </span>
                 </div>
 
                 <StatusBadge status={testRunning ? 'Active' : 'Draft'} />
@@ -1122,7 +1131,7 @@ export function TestManagementTab({
                   Test Name
                 </p>
                 <p className="mt-0.5 truncate text-xs font-bold text-navy-900">
-                  {FIXED_ASSESSMENT_NAME}
+                  {effectiveAssessmentName}
                 </p>
               </div>
               <div className="rounded-xl bg-slate-50 p-3">

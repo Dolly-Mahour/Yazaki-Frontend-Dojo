@@ -6,6 +6,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   FileSpreadsheet,
+  FileText,
   GraduationCap,
   LayoutDashboard,
   Network,
@@ -87,18 +88,11 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
                   '25-question shuffled aptitude test conducted via classroom remotes.',
               },
               {
-                id: 'lms-foundation-day-1-color-blindness',
-                label: 'Color Blindness Sheet',
-                path: '/lms/foundation-training/day-1/color-blindness',
-                description:
-                  'Single Ishihara colour blindness sheet per batch filled by Instructor.',
-              },
-              {
                 id: 'lms-foundation-day-1-health',
-                label: 'Health Sheet',
+                label: 'Health Checkups',
                 path: '/lms/foundation-training/day-1/health-sheet',
                 description:
-                  'Individual doctor health checkup sheet for each trainee.',
+                  'Combined Medical Examination Checksheet (IA-HS-xx-F-069) and Color Blindness screening filled by Doctor.',
               },
             ],
           },
@@ -135,6 +129,14 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
         icon: CalendarClock,
         description:
           'Track 6-day theoretical and practical on-the-job training, daily station evaluations, and L2 progression.',
+      },
+      {
+        id: 'lms-courses-papers',
+        label: 'Courses and Papers',
+        path: '/lms/courses-papers',
+        icon: FileText,
+        description:
+          'Create and manage courses, study materials, and question papers for the first 5 days and higher-level categories.',
       },
       {
         id: 'lms-instructor-assignment',

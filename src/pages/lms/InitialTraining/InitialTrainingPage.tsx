@@ -1,10 +1,11 @@
 import {
   Award,
+  BookOpen,
   CalendarClock,
+  FileText,
   GraduationCap,
   LayoutGrid,
   Monitor,
-  Pencil,
   Play,
   Radio,
   Search,
@@ -15,10 +16,16 @@ import { toast } from 'sonner';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { FilterPanelCard } from '../../../components/ui/FilterPanelCard';
 import { cn } from '../../../utils/cn';
+import {
+  getDay1AptitudePaper,
+  getDayCourseForDay,
+  getDayExamPaper,
+  toLiveTestQuestionPool,
+  useCoursesAndPapersStorage,
+} from '../CoursesAndPapers/storage';
 import { useLmsDemo } from '../shared/LmsDemoContext';
-import { ColorBlindnessSheet } from './components/ColorBlindnessSheet';
-import { DayWiseTrainingTab } from './components/DayWiseTrainingTab';
 import { HealthCheckupSheet } from './components/HealthCheckupSheet';
+import { MaterialStudyTab } from './components/MaterialStudyTab';
 import { ResultsApprovalTab } from './components/ResultsApprovalTab';
 import { TestManagementTab } from './components/TestManagementTab';
 import { TrainingOverviewTab } from './components/TrainingOverviewTab';
@@ -90,6 +97,7 @@ export function InitialTrainingPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { getAssignedInstructorForBatch } = useLmsDemo();
+  const { courses: storedCourses } = useCoursesAndPapersStorage();
 
   const activeDayFromRoute: TrainingDayNumber = useMemo(() => {
     const p = location.pathname;
@@ -155,10 +163,15 @@ export function InitialTrainingPage() {
     [navigate]
   );
 
-  // Sub-tab inside Day 1 Aptitude Test page (Remote Connection, Conduct Live Test, Question Edit)
+  // Sub-tab inside Day 1 workspace (Material Study -> Remote Connection -> Tests)
   const [aptitudeSubTab, setAptitudeSubTab] = useState<
-    'pairing' | 'live' | 'questions'
-  >('pairing');
+    'material' | 'pairing' | 'live' | 'day1-paper'
+  >('material');
+
+  // Sub-tab inside Days 2–5 workspace (Material Study -> Remote Connection -> Conduct Day N Paper)
+  const [laterDaySubTab, setLaterDaySubTab] = useState<
+    'material' | 'pairing' | 'live'
+  >('material');
 
   const navigateToTab = useCallback(
     (tabId: InitialTrainingTabId) => {
@@ -278,10 +291,44 @@ export function InitialTrainingPage() {
     []
   );
 
-  const day1QuestionPool: QuestionItem[] = useMemo(() => {
-    const day1Paper = questionPapers.find((p) => p.trainingDay === 1);
-    return day1Paper?.poolQuestions ?? DAY1_SAMPLE_QUESTIONS;
-  }, [questionPapers]);
+  // Live question pools pulled directly from localStorage Courses & Papers
+  const day1AptitudePaper = useMemo(
+    () => getDay1AptitudePaper(storedCourses),
+    [storedCourses]
+  );
+  const day1AptitudePool = useMemo(() => {
+    const fromStorage = toLiveTestQuestionPool(day1AptitudePaper);
+    return fromStorage.length > 0 ? fromStorage : DAY1_SAMPLE_QUESTIONS;
+  }, [day1AptitudePaper]);
+
+  const day1ExamPaper = useMemo(
+    () => getDayExamPaper(storedCourses, 1),
+    [storedCourses]
+  );
+  const day1ExamPool = useMemo(() => {
+    const fromStorage = toLiveTestQuestionPool(day1ExamPaper);
+    return fromStorage.length > 0 ? fromStorage : DAY1_SAMPLE_QUESTIONS;
+  }, [day1ExamPaper]);
+
+  const activeDayExamPaper = useMemo(
+    () => getDayExamPaper(storedCourses, activeDayFromRoute),
+    [storedCourses, activeDayFromRoute]
+  );
+  const activeDayExamPool = useMemo(() => {
+    const fromStorage = toLiveTestQuestionPool(activeDayExamPaper);
+    return fromStorage.length > 0 ? fromStorage : DAY1_SAMPLE_QUESTIONS;
+  }, [activeDayExamPaper]);
+
+  const day1Course = useMemo(
+    () => getDayCourseForDay(storedCourses, 1),
+    [storedCourses]
+  );
+  const activeDayCourse = useMemo(
+    () => getDayCourseForDay(storedCourses, activeDayFromRoute),
+    [storedCourses, activeDayFromRoute]
+  );
+
+  const day1QuestionPool: QuestionItem[] = day1ExamPool;
 
   const handleCompleteLiveTest = useCallback(
     ({
@@ -396,61 +443,45 @@ export function InitialTrainingPage() {
 
   const dayHeaderMeta: Record<
     TrainingDayNumber,
-    { title: string; breadcrumb: string; description: string }
+    { title: string; breadcrumb: string }
   > = {
     1: {
-      title: 'Day 1 — Aptitude, Color Blindness & Health Checkup',
+      title: 'Day 1 — Training & Assessment',
       breadcrumb: 'Day 1',
-      description:
-        'Simple 3-step Day 1 flow: (1) 25-Question Aptitude Test via classroom remotes, (2) Color Blindness batch sheet, and (3) Doctor Health Checkup sheet per trainee.',
     },
     2: {
       title: 'Day 2 — Training & Assessment',
       breadcrumb: 'Day 2',
-      description:
-        'Manage Day 2 classroom foundation modules, question papers, and batch assessment readiness.',
     },
     3: {
       title: 'Day 3 — Training & Assessment',
       breadcrumb: 'Day 3',
-      description:
-        'Manage Day 3 foundation modules, assessment papers, and batch progress.',
     },
     4: {
       title: 'Day 4 — Training & Assessment',
       breadcrumb: 'Day 4',
-      description:
-        'Manage Day 4 training modules, question papers, and batch assessment readiness.',
     },
     5: {
-      title: 'Day 5 — Final Training & L0 Assessment',
+      title: 'Day 5 — Final & L0 Assessment',
       breadcrumb: 'Day 5',
-      description:
-        'Manage Day 5 final foundation modules, assessment papers, and L0 eligibility submission.',
     },
   };
 
   const day1SubPageMeta: Record<
     'aptitude-test' | 'color-blindness' | 'health-checkup',
-    { title: string; breadcrumb: string; description: string }
+    { title: string; breadcrumb: string }
   > = {
     'aptitude-test': {
-      title: 'Day 1 — Aptitude Test (25Q Remotes)',
-      breadcrumb: 'Aptitude Test',
-      description:
-        'Conduct the 25-question shuffled live test via classroom remotes, pair remotes, and edit the 50-question pool.',
+      title: 'Day 1 — Training & Assessment',
+      breadcrumb: 'Training & Test',
     },
     'color-blindness': {
-      title: 'Day 1 — Color Blindness Sheet',
-      breadcrumb: 'Color Blindness Sheet',
-      description:
-        'Fill one Ishihara colour blindness sheet per batch (100% pass required).',
+      title: 'Day 1 — Health Checkups',
+      breadcrumb: 'Health Checkups',
     },
     'health-checkup': {
-      title: 'Day 1 — Doctor Health Sheet',
-      breadcrumb: 'Health Sheet',
-      description:
-        'Individual doctor health checkup and medical fitness clearance sheet for each trainee.',
+      title: 'Day 1 — Health Checkups',
+      breadcrumb: 'Health Checkups',
     },
   };
 
@@ -464,11 +495,7 @@ export function InitialTrainingPage() {
         : currentTabMeta.label;
 
   const pageDescription =
-    activeTab === 'day-wise'
-      ? activeDayFromRoute === 1 && isDay1SubPage
-        ? day1SubPageMeta[activeDay1Step].description
-        : dayHeaderMeta[activeDayFromRoute].description
-      : currentTabMeta.description;
+    activeTab === 'day-wise' ? undefined : currentTabMeta.description;
 
   const pageBreadcrumbs =
     activeTab === 'overview'
@@ -633,12 +660,28 @@ export function InitialTrainingPage() {
           isDay1SubPage &&
           activeDay1Step === 'aptitude-test' && (
             <div className="space-y-5">
-              {/* Aptitude Test 3-in-1 Workspace Tabs: Conduct Live Test, Remote Connection, Question Edit */}
+              {/* Day 1 Workspace Tabs: Material Study -> Remote Connection -> Conduct Aptitude Test -> Conduct Day 1 Paper */}
               <div
                 role="tablist"
-                aria-label="Aptitude test workspace"
+                aria-label="Day 1 assessment workspace"
                 className="dojo-card inline-flex w-full flex-wrap gap-1.5 rounded-2xl p-1.5 sm:w-auto"
               >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={aptitudeSubTab === 'material'}
+                  onClick={() => setAptitudeSubTab('material')}
+                  className={cn(
+                    'inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-all duration-150 sm:flex-initial sm:text-[13px]',
+                    aptitudeSubTab === 'material'
+                      ? 'bg-gradient-to-r from-[#344052] via-[#151d28] to-[#020408] text-white shadow-[0_6px_14px_-4px_rgba(2,4,8,0.4)]'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-navy-900'
+                  )}
+                >
+                  <BookOpen className="h-4 w-4 shrink-0" />
+                  <span>Material Study</span>
+                </button>
+
                 <button
                   type="button"
                   role="tab"
@@ -668,54 +711,68 @@ export function InitialTrainingPage() {
                   )}
                 >
                   <Play className="h-4 w-4 shrink-0" />
-                  <span>Conduct Aptitude Test (25Q)</span>
+                  <span>
+                    Aptitude Test ({day1AptitudePaper?.totalMarks ?? 10}M)
+                  </span>
                 </button>
 
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={aptitudeSubTab === 'questions'}
-                  onClick={() => setAptitudeSubTab('questions')}
+                  aria-selected={aptitudeSubTab === 'day1-paper'}
+                  onClick={() => setAptitudeSubTab('day1-paper')}
                   className={cn(
                     'inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-all duration-150 sm:flex-initial sm:text-[13px]',
-                    aptitudeSubTab === 'questions'
+                    aptitudeSubTab === 'day1-paper'
                       ? 'bg-gradient-to-r from-[#344052] via-[#151d28] to-[#020408] text-white shadow-[0_6px_14px_-4px_rgba(2,4,8,0.4)]'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-navy-900'
                   )}
                 >
-                  <Pencil className="h-4 w-4 shrink-0" />
-                  <span>Question Paper &amp; Edit</span>
+                  <FileText className="h-4 w-4 shrink-0" />
+                  <span>
+                    Day 1 Paper ({day1ExamPaper?.deliveryCount ?? 25}Q)
+                  </span>
                 </button>
               </div>
 
-              {aptitudeSubTab === 'questions' ? (
-                <DayWiseTrainingTab
-                  activeDay={1}
-                  day1Mode="aptitude-questions"
-                  onSelectDay1Step={handleSelectDay1Step}
-                  trainees={trainees}
-                  testConfigs={testConfigs}
-                  questionPapers={questionPapers}
-                  onUpdateQuestionPaper={handleUpdateQuestionPaper}
+              {aptitudeSubTab === 'material' ? (
+                <MaterialStudyTab
+                  trainingDay={1}
+                  course={day1Course}
+                  batchIds={batchIds}
                   selectedBatchId={focusedBatchId}
                   onSelectBatchId={setFocusedBatchId}
-                  batchIds={batchIds}
-                  onLaunchLiveTest={(_, batchId) => {
-                    setFocusedBatchId(batchId);
-                    setAptitudeSubTab('live');
-                  }}
-                  onJumpToResults={() => navigateToTab('results-approval')}
+                  onProceedToTest={() => setAptitudeSubTab('pairing')}
                 />
               ) : (
                 <TestManagementTab
                   trainees={trainees}
                   testConfigs={testConfigs}
                   remotePairings={remotePairings}
-                  day1QuestionPool={day1QuestionPool}
+                  day1QuestionPool={
+                    aptitudeSubTab === 'day1-paper'
+                      ? day1ExamPool
+                      : day1AptitudePool
+                  }
+                  assessmentTitle={
+                    aptitudeSubTab === 'day1-paper'
+                      ? (day1ExamPaper?.title ??
+                        'Day 1 — Foundation Paper (25 Shuffled Qs)')
+                      : (day1AptitudePaper?.title ??
+                        'Day 1 — Aptitude Test (10 Marks)')
+                  }
+                  questionCount={
+                    aptitudeSubTab === 'day1-paper'
+                      ? (day1ExamPaper?.deliveryCount ?? 25)
+                      : (day1AptitudePaper?.deliveryCount ??
+                        day1AptitudePool.length)
+                  }
                   batchIds={batchIds}
                   initialBatchId={focusedBatchId}
                   initialDay={1}
-                  initialSubSection={aptitudeSubTab}
+                  initialSubSection={
+                    aptitudeSubTab === 'pairing' ? 'pairing' : 'live'
+                  }
                   hideSubSectionTabs
                   onSelectBatchId={setFocusedBatchId}
                   onNavigateToLiveTest={(batchId) => {
@@ -733,26 +790,14 @@ export function InitialTrainingPage() {
         {activeTab === 'day-wise' &&
           activeDayFromRoute === 1 &&
           isDay1SubPage &&
-          activeDay1Step === 'color-blindness' && (
-            <ColorBlindnessSheet
-              batches={batches}
-              selectedBatchId={focusedBatchId}
-              onSelectBatchId={setFocusedBatchId}
-              trainees={trainees}
-              assignedTrainerName={assignedInstructor?.name}
-              onUpdateTrainee={handleUpdateTrainee}
-            />
-          )}
-
-        {activeTab === 'day-wise' &&
-          activeDayFromRoute === 1 &&
-          isDay1SubPage &&
-          activeDay1Step === 'health-checkup' && (
+          (activeDay1Step === 'health-checkup' ||
+            activeDay1Step === 'color-blindness') && (
             <HealthCheckupSheet
               batches={batches}
               trainees={trainees}
               selectedBatchId={focusedBatchId}
               onSelectBatchId={setFocusedBatchId}
+              assignedTrainerName={assignedInstructor?.name}
               onUpdateTrainee={handleUpdateTrainee}
             />
           )}
@@ -767,24 +812,101 @@ export function InitialTrainingPage() {
           )}
 
         {activeTab === 'day-wise' && activeDayFromRoute !== 1 && (
-          <DayWiseTrainingTab
-            activeDay={activeDayFromRoute}
-            day1Mode="batches"
-            onSelectDay1Step={handleSelectDay1Step}
-            trainees={trainees}
-            testConfigs={testConfigs}
-            questionPapers={questionPapers}
-            onUpdateQuestionPaper={handleUpdateQuestionPaper}
-            selectedBatchId={focusedBatchId}
-            onSelectBatchId={setFocusedBatchId}
-            batchIds={batchIds}
-            onLaunchLiveTest={(day, batchId) => {
-              setFocusedBatchId(batchId);
-              setFocusedTestDay(day);
-              navigateToTab('test-management');
-            }}
-            onJumpToResults={() => navigateToTab('results-approval')}
-          />
+          <div className="space-y-5">
+            {/* Days 2–5 Workspace Tabs: Material Study -> Remote Connection -> Conduct Day N Paper (25 Marks) */}
+            <div
+              role="tablist"
+              aria-label={`Day ${activeDayFromRoute} examination workspace`}
+              className="dojo-card inline-flex w-full flex-wrap gap-1.5 rounded-2xl p-1.5 sm:w-auto"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={laterDaySubTab === 'material'}
+                onClick={() => setLaterDaySubTab('material')}
+                className={cn(
+                  'inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-all duration-150 sm:flex-initial sm:text-[13px]',
+                  laterDaySubTab === 'material'
+                    ? 'bg-gradient-to-r from-[#344052] via-[#151d28] to-[#020408] text-white shadow-[0_6px_14px_-4px_rgba(2,4,8,0.4)]'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-navy-900'
+                )}
+              >
+                <BookOpen className="h-4 w-4 shrink-0" />
+                <span>Material Study</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={laterDaySubTab === 'pairing'}
+                onClick={() => setLaterDaySubTab('pairing')}
+                className={cn(
+                  'inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-all duration-150 sm:flex-initial sm:text-[13px]',
+                  laterDaySubTab === 'pairing'
+                    ? 'bg-gradient-to-r from-[#344052] via-[#151d28] to-[#020408] text-white shadow-[0_6px_14px_-4px_rgba(2,4,8,0.4)]'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-navy-900'
+                )}
+              >
+                <Radio className="h-4 w-4 shrink-0" />
+                <span>Remote Connection</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={laterDaySubTab === 'live'}
+                onClick={() => setLaterDaySubTab('live')}
+                className={cn(
+                  'inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-all duration-150 sm:flex-initial sm:text-[13px]',
+                  laterDaySubTab === 'live'
+                    ? 'bg-gradient-to-r from-[#344052] via-[#151d28] to-[#020408] text-white shadow-[0_6px_14px_-4px_rgba(2,4,8,0.4)]'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-navy-900'
+                )}
+              >
+                <FileText className="h-4 w-4 shrink-0" />
+                <span>
+                  Day {activeDayFromRoute} Paper (
+                  {activeDayExamPaper?.totalMarks ?? 25}Q)
+                </span>
+              </button>
+            </div>
+
+            {laterDaySubTab === 'material' ? (
+              <MaterialStudyTab
+                trainingDay={activeDayFromRoute}
+                course={activeDayCourse}
+                batchIds={batchIds}
+                selectedBatchId={focusedBatchId}
+                onSelectBatchId={setFocusedBatchId}
+                onProceedToTest={() => setLaterDaySubTab('pairing')}
+              />
+            ) : (
+              <TestManagementTab
+                trainees={trainees}
+                testConfigs={testConfigs}
+                remotePairings={remotePairings}
+                day1QuestionPool={activeDayExamPool}
+                assessmentTitle={
+                  activeDayExamPaper?.title ??
+                  `Day ${activeDayFromRoute} — Examination (25 Marks)`
+                }
+                questionCount={activeDayExamPaper?.deliveryCount ?? 25}
+                batchIds={batchIds}
+                initialBatchId={focusedBatchId}
+                initialDay={activeDayFromRoute}
+                initialSubSection={laterDaySubTab}
+                hideSubSectionTabs
+                onSelectBatchId={setFocusedBatchId}
+                onNavigateToLiveTest={(batchId) => {
+                  setFocusedBatchId(batchId);
+                  setLaterDaySubTab('live');
+                }}
+                onNavigateToPairing={() => setLaterDaySubTab('pairing')}
+                onUpdateRemotePairings={setRemotePairings}
+                onCompleteLiveTest={handleCompleteLiveTest}
+              />
+            )}
+          </div>
         )}
 
         {activeTab === 'test-management' && (

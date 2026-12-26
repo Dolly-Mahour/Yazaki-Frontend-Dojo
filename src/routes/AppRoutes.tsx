@@ -13,8 +13,10 @@ import { AttendancePage } from '../pages/lms/Attendance/AttendancePage';
 import { BatchEditTraineesPage } from '../pages/lms/Attendance/BatchEditTraineesPage';
 import { BatchTraineesPage } from '../pages/lms/Attendance/BatchTraineesPage';
 import { TraineeDetailPage } from '../pages/lms/Attendance/TraineeDetailPage';
+import { CoursesAndPapersPage } from '../pages/lms/CoursesAndPapers/CoursesAndPapersPage';
 import { EmployeeManagementPage } from '../pages/lms/EmployeeManagement/EmployeeManagementPage';
 import { InitialTrainingPage } from '../pages/lms/InitialTraining/InitialTrainingPage';
+import { MaterialProjectorPage } from '../pages/lms/InitialTraining/MaterialProjectorPage';
 import { ProjectorDisplayPage } from '../pages/lms/InitialTraining/ProjectorDisplayPage';
 import { InstructorAssignmentPage } from '../pages/lms/InstructorAssignment/InstructorAssignmentPage';
 import { OjtTrainingPage } from '../pages/lms/OjtTraining/OjtTrainingPage';
@@ -41,10 +43,14 @@ export function AppRoutes() {
       {/* Public Routes */}
       <Route path="/login" element={<LoginPage />} />
 
-      {/* Standalone Projector Display Route (No Sidebar/Navbar, Public Classroom Display) */}
+      {/* Standalone Projector Display Routes (No Sidebar/Navbar, Public Classroom Display) */}
       <Route
         path="/lms/initial-training/projector"
         element={<ProjectorDisplayPage />}
+      />
+      <Route
+        path="/lms/initial-training/material-projector"
+        element={<MaterialProjectorPage />}
       />
 
       {/* Protected Application Routes */}
@@ -76,6 +82,7 @@ export function AppRoutes() {
             element={<InitialTrainingPage />}
           />
           <Route path="ojt-training" element={<OjtTrainingPage />} />
+          <Route path="courses-papers" element={<CoursesAndPapersPage />} />
           <Route
             path="regional-hierarchy/*"
             element={<RegionalHierarchyPage />}

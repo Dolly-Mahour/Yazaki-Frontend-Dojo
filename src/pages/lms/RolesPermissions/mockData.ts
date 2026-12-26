@@ -224,6 +224,43 @@ export const PORTAL_PERMISSIONS: PortalPermissionConfig[] = [
         ],
       },
       {
+        id: 'lms-courses-papers',
+        name: 'Courses and Papers',
+        route: '/lms/courses-papers',
+        description:
+          'Create and manage courses, study materials, and question papers for the first 5 days and higher-level categories',
+        actions: [
+          {
+            id: 'lms.courses.view',
+            label: 'View Courses & Papers',
+            description:
+              'Allow browsing courses, training level categories, study materials, and question papers',
+            kind: 'view',
+          },
+          {
+            id: 'lms.courses.create',
+            label: 'Add Courses, Categories & Papers',
+            description:
+              'Allow creating new courses, higher-level categories, study materials, and question papers',
+            kind: 'create',
+          },
+          {
+            id: 'lms.courses.update',
+            label: 'Manage Course Content',
+            description:
+              'Allow editing course status, question banks, and uploaded materials',
+            kind: 'update',
+          },
+          {
+            id: 'lms.courses.delete',
+            label: 'Delete Courses & Papers',
+            description:
+              'Allow removing obsolete courses, question papers, or study materials',
+            kind: 'delete',
+          },
+        ],
+      },
+      {
         id: 'lms-instructor-assignment',
         name: 'Instructor Assignment',
         route: '/lms/instructor-assignment',
