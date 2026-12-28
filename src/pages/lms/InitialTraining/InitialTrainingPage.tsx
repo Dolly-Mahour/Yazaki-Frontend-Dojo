@@ -33,7 +33,6 @@ import {
   DAY1_SAMPLE_QUESTIONS,
   DEPARTMENTS,
   INITIAL_BATCHES,
-  INITIAL_DAY1_QUESTION_PAPERS,
   INITIAL_TEST_CONFIGS,
   INITIAL_TEST_RESULTS,
   INITIAL_TRAINEES,
@@ -43,7 +42,6 @@ import type {
   InitialTrainee,
   InitialTrainingTabId,
   QuestionItem,
-  QuestionPaperRecord,
   RemotePairingRecord,
   TestConfigItem,
   TestResultRecord,
@@ -144,25 +142,6 @@ export function InitialTrainingPage() {
     return 'overview';
   }, [location.pathname]);
 
-  const handleSelectDay1Step = useCallback(
-    (
-      step: 'aptitude-test' | 'color-blindness' | 'health-checkup',
-      batchId?: string
-    ) => {
-      if (batchId) {
-        setFocusedBatchId(batchId);
-      }
-      const slug =
-        step === 'color-blindness'
-          ? 'color-blindness'
-          : step === 'health-checkup'
-            ? 'health-sheet'
-            : 'aptitude-questions';
-      navigate(`/lms/foundation-training/day-1/${slug}`);
-    },
-    [navigate]
-  );
-
   // Sub-tab inside Day 1 workspace (Material Study -> Remote Connection -> Tests)
   const [aptitudeSubTab, setAptitudeSubTab] = useState<
     'material' | 'pairing' | 'live' | 'day1-paper'
@@ -185,9 +164,6 @@ export function InitialTrainingPage() {
   const [batches, setBatches] = useState<TrainingBatch[]>(INITIAL_BATCHES);
   const [trainees, setTrainees] = useState<InitialTrainee[]>(INITIAL_TRAINEES);
   const [testConfigs] = useState<TestConfigItem[]>(INITIAL_TEST_CONFIGS);
-  const [questionPapers, setQuestionPapers] = useState<QuestionPaperRecord[]>(
-    INITIAL_DAY1_QUESTION_PAPERS
-  );
   const [remotePairings, setRemotePairings] = useState<RemotePairingRecord[]>(
     []
   );
@@ -208,7 +184,7 @@ export function InitialTrainingPage() {
   const [focusedBatchId, setFocusedBatchId] = useState<string>(
     INITIAL_BATCHES[0].batchId
   );
-  const [focusedTestDay, setFocusedTestDay] = useState<TrainingDayNumber>(1);
+  const [focusedTestDay] = useState<TrainingDayNumber>(1);
 
   const batchIds = useMemo(() => batches.map((b) => b.batchId), [batches]);
 
@@ -274,18 +250,6 @@ export function InitialTrainingPage() {
     (traineeId: string, updater: (t: InitialTrainee) => InitialTrainee) => {
       setTrainees((prev) =>
         prev.map((t) => (t.traineeId === traineeId ? updater(t) : t))
-      );
-    },
-    []
-  );
-
-  const handleUpdateQuestionPaper = useCallback(
-    (
-      paperId: string,
-      updater: (paper: QuestionPaperRecord) => QuestionPaperRecord
-    ) => {
-      setQuestionPapers((prev) =>
-        prev.map((p) => (p.id === paperId ? updater(p) : p))
       );
     },
     []

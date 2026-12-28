@@ -151,9 +151,6 @@ export function CoursesAndPapersPage() {
     [categories, selectedCategoryId]
   );
 
-  const isFoundationSelected =
-    selectedCategory?.isFoundationFiveDays || selectedCategoryId === 'ALL';
-
   const filteredCourses = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return courses.filter((c) => {

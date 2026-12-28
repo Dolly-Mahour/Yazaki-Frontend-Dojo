@@ -232,7 +232,7 @@ const DAY_SLIDE_TEMPLATES: Record<TrainingDayNumber, MaterialSlide[]> = {
 export function buildSlidesForMaterial(
   day: TrainingDayNumber,
   material: CourseMaterialItem,
-  courseTitle: string
+  _courseTitle: string
 ): MaterialSlide[] {
   const baseSlides = DAY_SLIDE_TEMPLATES[day] ?? DAY_SLIDE_TEMPLATES[1];
   return [

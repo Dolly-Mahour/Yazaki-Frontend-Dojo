@@ -4,7 +4,6 @@ import {
   Pencil,
   Plus,
   QrCode,
-  RefreshCw,
   Search,
 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
@@ -72,15 +71,6 @@ const INITIAL_BATCHES: BatchMetaRecord[] = [
   },
 ];
 
-function formatCurrentTime(): string {
-  return new Date().toLocaleTimeString('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: true,
-  });
-}
-
 function formatCurrentDateTime(): string {
   const now = new Date();
   return `${now.toISOString().slice(0, 10)} ${now.toLocaleTimeString('en-US', {
@@ -100,7 +90,7 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
   const isBarcodePage = mode === 'barcode';
   const [batches, setBatches] = useState<BatchMetaRecord[]>(INITIAL_BATCHES);
   const [trainees, setTrainees] = useState<TraineeRecord[]>(INITIAL_TRAINEES);
-  const [attendanceRecords, setAttendanceRecords] = useState<
+  const [attendanceRecords] = useState<
     AttendanceRecord[]
   >(INITIAL_ATTENDANCE_RECORDS);
   const [employeeAttendanceRecords] = useState<EmployeeAttendanceRecord[]>(
@@ -116,8 +106,6 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
   const [barcodeModalBatchCode, setBarcodeModalBatchCode] = useState<
     string | null
   >(null);
-  const [isSyncingExternal, setIsSyncingExternal] = useState(false);
-  const [lastSyncedAt, setLastSyncedAt] = useState('Today, 09:15 AM');
 
   const handleMarkPrinted = useCallback((traineeIds: string[]) => {
     const idSet = new Set(traineeIds);
@@ -188,46 +176,6 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
     [instructorAssignments]
   );
 
-  // Simulate ACsent / CLMS external attendance sync
-  const handleSyncExternalAttendance = () => {
-    setIsSyncingExternal(true);
-    setTimeout(() => {
-      const syncTime = formatCurrentTime();
-      const today = DEFAULT_ATTENDANCE_DATE;
-
-      setAttendanceRecords((prev) => {
-        const existingTodayIds = new Set(
-          prev.filter((r) => r.date === today).map((r) => r.traineeId)
-        );
-        const missingTrainees = trainees
-          .filter((t) => !existingTodayIds.has(t.traineeId))
-          .slice(0, 6);
-
-        const synced: AttendanceRecord[] = missingTrainees.map((t, idx) => ({
-          id: `sync-${Date.now()}-${idx}`,
-          traineeId: t.traineeId,
-          traineeName: t.name,
-          batch: t.batch,
-          plant: t.plant,
-          department: t.department,
-          date: today,
-          checkInTime: syncTime,
-          status: 'Present',
-          trainingDayLabel: 'ACsent / CLMS Sync',
-          source: 'ACsent / CLMS Sync',
-        }));
-
-        return [...synced, ...prev];
-      });
-
-      setLastSyncedAt(`Today, ${new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })}`);
-      setIsSyncingExternal(false);
-      toast.success(
-        'Synchronized attendance records from ACsent / CLMS successfully.'
-      );
-    }, 600);
-  };
-
   // Enriched batch rows for the main Batch Listing Section
   const batchRows = useMemo(() => {
     const q = batchSearch.trim().toLowerCase();
@@ -278,9 +226,6 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
     instructorAssignments,
     instructors,
   ]);
-
-  // Used only for Sync ACsent / CLMS toast feedback
-  void lastSyncedAt;
 
   return (
     <div className="space-y-6">
