@@ -105,20 +105,20 @@ export function MaterialProjectorPage() {
     slides.length > 0 ? Math.round(((currentIdx + 1) / slides.length) * 100) : 0;
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-950 text-white">
+    <div className="flex min-h-screen flex-col bg-surface-app text-navy-900">
       {/* Top Projector Bar */}
-      <header className="flex items-center justify-between border-b border-slate-800 bg-slate-900/95 px-8 py-4">
+      <header className="flex items-center justify-between border-b border-slate-200 bg-white px-8 py-4">
         <div className="flex items-center gap-4">
           <div className="rounded-xl bg-white px-3 py-1.5">
             <BrandLogo size="sm" />
           </div>
-          <div className="border-l border-slate-700 pl-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <div className="border-l border-slate-200 pl-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               {state
                 ? `Batch ${state.batchId} · Day ${state.trainingDay} Material Study · ${state.courseCode}`
                 : 'DOJO Classroom Material Projector'}
             </p>
-            <h1 className="text-lg font-bold text-white">
+            <h1 className="text-lg font-bold text-navy-900">
               {state?.materialTitle ?? 'Waiting for LC Trainer'}
             </h1>
           </div>
@@ -126,13 +126,13 @@ export function MaterialProjectorPage() {
 
         <div className="flex items-center gap-3">
           {state?.isActive && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
               <Radio className="h-3.5 w-3.5 animate-pulse" />
               Projecting Live
             </span>
           )}
           {slides.length > 0 && (
-            <div className="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-bold text-white">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-bold text-navy-900">
               Slide {currentIdx + 1} / {slides.length}
             </div>
           )}
@@ -140,7 +140,7 @@ export function MaterialProjectorPage() {
             type="button"
             onClick={toggleFullscreen}
             title="Toggle Fullscreen (F)"
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-700"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
           >
             {isFullscreen ? (
               <Minimize2 className="h-4 w-4" />
@@ -153,7 +153,7 @@ export function MaterialProjectorPage() {
       </header>
 
       {/* Progress Bar */}
-      <div className="h-1.5 w-full bg-slate-800">
+      <div className="h-1.5 w-full bg-slate-200">
         <div
           className="h-full bg-brand-600 transition-all duration-300"
           style={{ width: `${progressPct}%` }}
@@ -163,39 +163,39 @@ export function MaterialProjectorPage() {
       {/* Main Slide Canvas */}
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-8 py-10">
         {!state || !state.isActive || !currentSlide ? (
-          <div className="rounded-3xl border border-slate-800 bg-slate-900/80 p-16 text-center shadow-xl">
-            <Monitor className="mx-auto mb-5 h-14 w-14 text-slate-500" />
-            <h2 className="text-3xl font-bold text-white">
+          <div className="rounded-3xl border border-slate-200 bg-white p-16 text-center shadow-sm">
+            <Monitor className="mx-auto mb-5 h-14 w-14 text-slate-400" />
+            <h2 className="text-3xl font-bold text-navy-900">
               Waiting for LC Trainer to Start Material Projection
             </h2>
-            <p className="mt-3 text-base text-slate-400">
+            <p className="mt-3 text-base text-slate-500">
               Select a study material under 5-Days Training → Material Study and
-              click <span className="font-semibold text-white">Run on Projector</span>.
+              click <span className="font-semibold text-navy-900">Run on Projector</span>.
             </p>
           </div>
         ) : (
-          <div className="rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800/90 p-10 shadow-2xl sm:p-14">
+          <div className="rounded-3xl border border-slate-200 bg-white p-10 shadow-sm sm:p-14">
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-              <div className="inline-flex items-center gap-2 rounded-full border border-brand-500/40 bg-brand-600/20 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-red-200">
+              <div className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-brand-700">
                 <Presentation className="h-4 w-4" />
                 <span>
                   Day {state.trainingDay} · Slide {currentSlide.slideNumber} of{' '}
                   {slides.length}
                 </span>
               </div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-800/80 px-3.5 py-1.5 text-xs font-medium text-slate-300">
+              <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-medium text-slate-600">
                 <FileText className="h-3.5 w-3.5 text-slate-400" />
                 <span>{state.materialFileName}</span>
-                <span className="rounded bg-slate-700 px-1.5 py-0.5 text-[10px] font-bold text-slate-200">
+                <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
                   {state.materialType}
                 </span>
               </div>
             </div>
 
-            <h2 className="text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl">
+            <h2 className="text-3xl font-extrabold leading-tight tracking-tight text-navy-900 sm:text-5xl">
               {currentSlide.heading}
             </h2>
-            <p className="mt-3 text-lg font-medium text-slate-300 sm:text-xl">
+            <p className="mt-3 text-lg font-medium text-slate-500 sm:text-xl">
               {currentSlide.subtitle}
             </p>
 
@@ -203,10 +203,10 @@ export function MaterialProjectorPage() {
               {currentSlide.keyPoints.map((point, idx) => (
                 <div
                   key={idx}
-                  className="flex items-start gap-4 rounded-2xl border border-slate-700/80 bg-slate-800/60 px-6 py-4"
+                  className="flex items-start gap-4 rounded-2xl border border-slate-200 bg-slate-50/70 px-6 py-4"
                 >
-                  <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-400" />
-                  <p className="text-lg leading-relaxed text-slate-100 sm:text-xl">
+                  <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600" />
+                  <p className="text-lg leading-relaxed text-slate-700 sm:text-xl">
                     {point}
                   </p>
                 </div>
@@ -214,8 +214,8 @@ export function MaterialProjectorPage() {
             </div>
 
             {currentSlide.callout && (
-              <div className="mt-8 flex items-center gap-3 rounded-2xl border border-amber-400/30 bg-amber-500/10 px-6 py-4 text-amber-200">
-                <BookOpen className="h-5 w-5 shrink-0 text-amber-300" />
+              <div className="mt-8 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-6 py-4 text-amber-800">
+                <BookOpen className="h-5 w-5 shrink-0 text-amber-600" />
                 <span className="text-base font-bold tracking-wide sm:text-lg">
                   {currentSlide.callout}
                 </span>
@@ -227,11 +227,11 @@ export function MaterialProjectorPage() {
 
       {/* Bottom Slide Control Bar */}
       {state?.isActive && slides.length > 0 && (
-        <footer className="flex items-center justify-between border-t border-slate-800 bg-slate-900/95 px-8 py-4">
-          <p className="text-xs text-slate-400">
-            Use <span className="font-semibold text-slate-200">← / →</span> arrow
+        <footer className="flex items-center justify-between border-t border-slate-200 bg-white px-8 py-4">
+          <p className="text-xs text-slate-500">
+            Use <span className="font-semibold text-navy-900">← / →</span> arrow
             keys to navigate slides · Press{' '}
-            <span className="font-semibold text-slate-200">F</span> for
+            <span className="font-semibold text-navy-900">F</span> for
             fullscreen
           </p>
           <div className="flex items-center gap-2">
@@ -239,7 +239,7 @@ export function MaterialProjectorPage() {
               type="button"
               disabled={currentIdx === 0}
               onClick={() => stepSlide(-1)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-navy-900 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronLeft className="h-4 w-4" />
               Previous

@@ -359,17 +359,17 @@ export function MaterialStudyTab({
 
             {/* Slide Stage Preview */}
             {currentSlide && (
-              <div className="flex flex-1 flex-col justify-between rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 p-6 text-white shadow-inner">
+              <div className="flex flex-1 flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/70 p-6 text-navy-900">
                 <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-500/40 bg-brand-600/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-red-200">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-brand-700">
                     <Presentation className="h-3.5 w-3.5" />
                     Slide {currentSlide.slideNumber} / {slides.length}
                   </span>
 
-                  <h4 className="mt-3 text-xl font-extrabold leading-snug text-white sm:text-2xl">
+                  <h4 className="mt-3 text-xl font-extrabold leading-snug text-navy-900 sm:text-2xl">
                     {currentSlide.heading}
                   </h4>
-                  <p className="mt-1 text-xs font-medium text-slate-300">
+                  <p className="mt-1 text-xs font-medium text-slate-500">
                     {currentSlide.subtitle}
                   </p>
 
@@ -377,9 +377,9 @@ export function MaterialStudyTab({
                     {currentSlide.keyPoints.map((pt, idx) => (
                       <li
                         key={idx}
-                        className="flex items-start gap-2.5 rounded-xl border border-slate-700/70 bg-slate-800/60 px-4 py-2.5 text-xs leading-relaxed text-slate-100 sm:text-sm"
+                        className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs leading-relaxed text-slate-700 shadow-2xs sm:text-sm"
                       >
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                         <span>{pt}</span>
                       </li>
                     ))}
@@ -387,12 +387,12 @@ export function MaterialStudyTab({
                 </div>
 
                 {/* Slide Navigation Footer */}
-                <div className="mt-5 flex items-center justify-between border-t border-slate-700/80 pt-3.5">
+                <div className="mt-5 flex items-center justify-between border-t border-slate-200 pt-3.5">
                   <button
                     type="button"
                     disabled={safeSlideIndex === 0}
                     onClick={() => handleStepSlide(-1)}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-navy-900 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <ChevronLeft className="h-4 w-4" />
                     Prev
@@ -409,7 +409,7 @@ export function MaterialStudyTab({
                           'h-2 cursor-pointer rounded-full transition-all',
                           idx === safeSlideIndex
                             ? 'w-6 bg-brand-600'
-                            : 'w-2 bg-slate-600 hover:bg-slate-400'
+                            : 'w-2 bg-slate-300 hover:bg-slate-400'
                         )}
                       />
                     ))}
@@ -433,26 +433,26 @@ export function MaterialStudyTab({
 
       {/* In-App Fullscreen Projector Overlay */}
       {isFullscreenOverlay && currentSlide && selectedMaterial && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-slate-950 text-white">
-          <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900 px-8 py-4">
+        <div className="fixed inset-0 z-50 flex flex-col bg-surface-app text-navy-900">
+          <div className="flex items-center justify-between border-b border-slate-200 bg-white px-8 py-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 Batch {selectedBatchId} · Day {trainingDay} Material Study ·{' '}
                 {selectedMaterial.fileName}
               </p>
-              <h2 className="text-lg font-bold text-white">
+              <h2 className="text-lg font-bold text-navy-900">
                 {selectedMaterial.title}
               </h2>
             </div>
 
             <div className="flex items-center gap-3">
-              <span className="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-bold">
+              <span className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-bold text-navy-900">
                 Slide {safeSlideIndex + 1} / {slides.length}
               </span>
               <button
                 type="button"
                 onClick={() => setIsFullscreenOverlay(false)}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-700"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
               >
                 <X className="h-4 w-4" />
                 Exit Fullscreen (Esc)
@@ -461,34 +461,34 @@ export function MaterialStudyTab({
           </div>
 
           <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-8 py-10">
-            <div className="rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 p-10 shadow-2xl sm:p-14">
-              <span className="inline-flex items-center gap-2 rounded-full border border-brand-500/40 bg-brand-600/20 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-red-200">
+            <div className="rounded-3xl border border-slate-200 bg-white p-10 shadow-sm sm:p-14">
+              <span className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-brand-700">
                 <Presentation className="h-4 w-4" />
                 Day {trainingDay} · Slide {currentSlide.slideNumber} of{' '}
                 {slides.length}
               </span>
-              <h3 className="mt-5 text-3xl font-extrabold leading-tight text-white sm:text-5xl">
+              <h3 className="mt-5 text-3xl font-extrabold leading-tight text-navy-900 sm:text-5xl">
                 {currentSlide.heading}
               </h3>
-              <p className="mt-3 text-lg text-slate-300 sm:text-xl">
+              <p className="mt-3 text-lg text-slate-500 sm:text-xl">
                 {currentSlide.subtitle}
               </p>
               <div className="mt-8 space-y-4">
                 {currentSlide.keyPoints.map((point, idx) => (
                   <div
                     key={idx}
-                    className="flex items-start gap-4 rounded-2xl border border-slate-700/80 bg-slate-800/60 px-6 py-4"
+                    className="flex items-start gap-4 rounded-2xl border border-slate-200 bg-slate-50/70 px-6 py-4"
                   >
-                    <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-400" />
-                    <p className="text-lg leading-relaxed text-slate-100 sm:text-xl">
+                    <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600" />
+                    <p className="text-lg leading-relaxed text-slate-700 sm:text-xl">
                       {point}
                     </p>
                   </div>
                 ))}
               </div>
               {currentSlide.callout && (
-                <div className="mt-8 flex items-center gap-3 rounded-2xl border border-amber-400/30 bg-amber-500/10 px-6 py-4 text-amber-200">
-                  <BookOpen className="h-5 w-5 shrink-0 text-amber-300" />
+                <div className="mt-8 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-6 py-4 text-amber-800">
+                  <BookOpen className="h-5 w-5 shrink-0 text-amber-600" />
                   <span className="text-base font-bold sm:text-lg">
                     {currentSlide.callout}
                   </span>
@@ -497,10 +497,10 @@ export function MaterialStudyTab({
             </div>
           </div>
 
-          <div className="flex items-center justify-between border-t border-slate-800 bg-slate-900 px-8 py-4">
-            <p className="text-xs text-slate-400">
-              Use <span className="font-semibold text-white">← / →</span> to
-              change slides · <span className="font-semibold text-white">Esc</span>{' '}
+          <div className="flex items-center justify-between border-t border-slate-200 bg-white px-8 py-4">
+            <p className="text-xs text-slate-500">
+              Use <span className="font-semibold text-navy-900">← / →</span> to
+              change slides · <span className="font-semibold text-navy-900">Esc</span>{' '}
               to exit
             </p>
             <div className="flex items-center gap-2">
@@ -508,7 +508,7 @@ export function MaterialStudyTab({
                 type="button"
                 disabled={safeSlideIndex === 0}
                 onClick={() => handleStepSlide(-1)}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-navy-900 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ChevronLeft className="h-4 w-4" />
                 Previous
