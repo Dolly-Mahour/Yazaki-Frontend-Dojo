@@ -6,30 +6,46 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { loginApi } from '../lib/api';
 import type { AuthSession, User } from '../types';
 
-const STORAGE_KEY = 'dojo_2_0_demo_session';
+const STORAGE_KEY = 'dojo_2_0_auth_session';
 
-export const DEMO_USER: User = {
-  id: 'usr-001',
-  employeeId: 'YZK-1042',
-  name: 'Rajesh Sharma',
-  email: 'admin@yazaki.com',
-  role: 'DOJO Training Manager',
-  department: 'Manufacturing Excellence',
-  plant: 'Plant 01 — Harness Assembly',
-  avatarInitials: 'RS',
-};
-
-interface AuthContextValue {
-  session: AuthSession | null;
-  user: User | null;
-  isAuthenticated: boolean;
-  login: (identifier: string, rememberMe: boolean) => void;
-  logout: () => void;
+function getInitials(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'U';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+function loadStoredSession(): AuthSession | null {
+  try {
+    const raw =
+      window.sessionStorage.getItem(STORAGE_KEY) ??
+      window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+
+    const parsed = JSON.parse(raw) as Partial<AuthSession>;
+    if (!parsed?.user || !parsed?.accessToken) {
+      return null;
+    }
+    return parsed as AuthSession;
+  } catch {
+    return null;
+  }
+}
+
+function saveStoredSession(session: AuthSession): void {
+  try {
+    clearStoredSession();
+    const storage = session.rememberMe
+      ? window.localStorage
+      : window.sessionStorage;
+    storage.setItem(STORAGE_KEY, JSON.stringify(session));
+  } catch {
+    // Ignore storage access errors
+  }
+}
 
 function clearStoredSession(): void {
   try {
@@ -40,31 +56,57 @@ function clearStoredSession(): void {
   }
 }
 
+interface AuthContextValue {
+  session: AuthSession | null;
+  user: User | null;
+  accessToken: string | null;
+  isAuthenticated: boolean;
+  login: (
+    username: string,
+    password: string,
+    rememberMe: boolean
+  ) => Promise<void>;
+  logout: () => void;
+}
+
+const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  // Intentionally kept in memory only so opening/reloading the app always requires login.
-  const [session, setSession] = useState<AuthSession | null>(() => {
-    clearStoredSession();
-    return null;
-  });
+  const [session, setSession] = useState<AuthSession | null>(() =>
+    loadStoredSession()
+  );
 
-  const login = useCallback((identifier: string, rememberMe: boolean) => {
-    const trimmed = identifier.trim();
-    const isEmail = trimmed.includes('@');
-    const user: User = {
-      ...DEMO_USER,
-      email: isEmail ? trimmed : DEMO_USER.email,
-      employeeId: !isEmail && trimmed ? trimmed.toUpperCase() : DEMO_USER.employeeId,
-    };
+  const login = useCallback(
+    async (username: string, password: string, rememberMe: boolean) => {
+      const data = await loginApi({
+        username: username.trim(),
+        password,
+        rememberMe,
+      });
 
-    const nextSession: AuthSession = {
-      user,
-      rememberMe,
-      loggedInAt: new Date().toISOString(),
-    };
+      const user: User = {
+        id: String(data.user.id),
+        employeeId: data.user.username,
+        name: data.user.fullName,
+        email: data.user.username,
+        role: data.user.role,
+        department: 'DOJO 2.0',
+        plant: 'Yazaki Plant',
+        avatarInitials: getInitials(data.user.fullName),
+      };
 
-    clearStoredSession();
-    setSession(nextSession);
-  }, []);
+      const nextSession: AuthSession = {
+        user,
+        accessToken: data.accessToken,
+        rememberMe,
+        loggedInAt: new Date().toISOString(),
+      };
+
+      saveStoredSession(nextSession);
+      setSession(nextSession);
+    },
+    []
+  );
 
   const logout = useCallback(() => {
     clearStoredSession();
@@ -75,6 +117,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       session,
       user: session?.user ?? null,
+      accessToken: session?.accessToken ?? null,
       isAuthenticated: Boolean(session),
       login,
       logout,

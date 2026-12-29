@@ -9,28 +9,21 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '../../components/ui/Button';
 import { FilterPanelCard } from '../../components/ui/FilterPanelCard';
+import {
+  createManpowerRequirementApi,
+  deleteManpowerRequirementApi,
+  getManpowerRequirementsApi,
+  updateManpowerRequirementApi,
+  type ManpowerRequirementRecord,
+} from '../../lib/api';
 import { cn } from '../../utils/cn';
 import { INITIAL_HIERARCHY_DATA } from '../lms/RegionalHierarchy/mockData';
 
-interface ManpowerRequirementItem {
-  id: string;
-  regionalUnitId: string;
-  plantId: string;
-  departmentId: string;
-  subDepartmentId: string;
-  customerId: string;
-  lineId: string;
-  processId: string;
-  shift: 'Shift A' | 'General' | 'Shift B' | 'Shift C';
-  month: string;
-  year: number;
-  skillLevel: 'L0' | 'L1' | 'L2' | 'L3' | 'L4';
-  requirementCount: number;
-}
+type ManpowerRequirementItem = ManpowerRequirementRecord;
 
 const MONTHS = [
   'January',
@@ -56,69 +49,6 @@ const SKILL_LEVELS: ManpowerRequirementItem['skillLevel'][] = [
   'L4',
 ];
 
-const INITIAL_REQUIREMENTS: ManpowerRequirementItem[] = [
-  {
-    id: 'mreq-1',
-    regionalUnitId: 'reg-north',
-    plantId: 'plt-gujarat',
-    departmentId: 'dept-gj-prod',
-    subDepartmentId: 'sub-gj-asm',
-    customerId: 'cust-maruti',
-    lineId: 'line-gj-1',
-    processId: 'proc-1',
-    shift: 'Shift A',
-    month: 'December',
-    year: 2026,
-    skillLevel: 'L2',
-    requirementCount: 5,
-  },
-  {
-    id: 'mreq-2',
-    regionalUnitId: 'reg-north',
-    plantId: 'plt-gujarat',
-    departmentId: 'dept-gj-qa',
-    subDepartmentId: 'sub-gj-qc',
-    customerId: 'cust-maruti',
-    lineId: 'line-gj-insp',
-    processId: 'proc-5',
-    shift: 'Shift A',
-    month: 'December',
-    year: 2026,
-    skillLevel: 'L3',
-    requirementCount: 3,
-  },
-  {
-    id: 'mreq-3',
-    regionalUnitId: 'reg-west',
-    plantId: 'plt-pune',
-    departmentId: 'dept-pn-harness',
-    subDepartmentId: 'sub-pn-main',
-    customerId: 'cust-tata',
-    lineId: 'line-pn-t1',
-    processId: 'proc-7',
-    shift: 'Shift B',
-    month: 'December',
-    year: 2026,
-    skillLevel: 'L2',
-    requirementCount: 8,
-  },
-  {
-    id: 'mreq-4',
-    regionalUnitId: 'reg-north',
-    plantId: 'plt-bhiwadi',
-    departmentId: 'dept-rj-molding',
-    subDepartmentId: 'sub-rj-crimp',
-    customerId: 'cust-honda',
-    lineId: 'line-rj-c1',
-    processId: 'proc-6',
-    shift: 'Shift A',
-    month: 'December',
-    year: 2026,
-    skillLevel: 'L1',
-    requirementCount: 6,
-  },
-];
-
 export function ManpowerRequirementsPage() {
   const {
     regionalUnits,
@@ -131,8 +61,9 @@ export function ManpowerRequirementsPage() {
     processes,
   } = INITIAL_HIERARCHY_DATA;
 
-  const [records, setRecords] =
-    useState<ManpowerRequirementItem[]>(INITIAL_REQUIREMENTS);
+  const [records, setRecords] = useState<ManpowerRequirementItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
 
   // Full 8-level hierarchy filters + shift/month/year/skill
   const [regionFilter, setRegionFilter] = useState('ALL');
@@ -152,7 +83,7 @@ export function ManpowerRequirementsPage() {
 
   // Add / Edit Modal state
   const [modalOpen, setModalOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [formRegionId, setFormRegionId] = useState(regionalUnits[0]?.id ?? '');
   const [formPlantId, setFormPlantId] = useState(plants[0]?.id ?? '');
   const [formDeptId, setFormDeptId] = useState(departments[0]?.id ?? '');
@@ -169,6 +100,34 @@ export function ManpowerRequirementsPage() {
   const [formSkill, setFormSkill] =
     useState<ManpowerRequirementItem['skillLevel']>('L2');
   const [formCount, setFormCount] = useState(5);
+
+  useEffect(() => {
+    let active = true;
+    const loadRecords = async () => {
+      try {
+        const data = await getManpowerRequirementsApi();
+        if (active) {
+          setRecords(data);
+        }
+      } catch (err) {
+        if (active) {
+          toast.error(
+            err instanceof Error
+              ? err.message
+              : 'Failed to load manpower requirements.'
+          );
+        }
+      } finally {
+        if (active) {
+          setIsLoading(false);
+        }
+      }
+    };
+    void loadRecords();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Lookup maps
   const regionMap = useMemo(
@@ -392,7 +351,7 @@ export function ManpowerRequirementsPage() {
     setModalOpen(true);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!formRegionId || !formPlantId || !formDeptId || !formSubDeptId || !formLineId || !formProcessId) {
       toast.error('Please select the complete hierarchy from Regional Unit to Process.');
       return;
@@ -401,8 +360,8 @@ export function ManpowerRequirementsPage() {
       toast.error('Requirement count must be at least 1.');
       return;
     }
-    const payload: ManpowerRequirementItem = {
-      id: editingId ?? `mreq-${Date.now()}`,
+
+    const payload = {
       regionalUnitId: formRegionId,
       plantId: formPlantId,
       departmentId: formDeptId,
@@ -417,21 +376,43 @@ export function ManpowerRequirementsPage() {
       requirementCount: formCount,
     };
 
-    if (editingId) {
-      setRecords((prev) =>
-        prev.map((r) => (r.id === editingId ? payload : r))
+    setIsSaving(true);
+    try {
+      if (editingId !== null) {
+        const updated = await updateManpowerRequirementApi(editingId, payload);
+        setRecords((prev) =>
+          prev.map((r) => (r.id === editingId ? updated : r))
+        );
+        toast.success('Manpower requirement updated.');
+      } else {
+        const created = await createManpowerRequirementApi(payload);
+        setRecords((prev) => [created, ...prev]);
+        toast.success('New manpower requirement added.');
+      }
+      setModalOpen(false);
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : 'Failed to save manpower requirement.'
       );
-      toast.success('Manpower requirement updated.');
-    } else {
-      setRecords((prev) => [payload, ...prev]);
-      toast.success('New manpower requirement added.');
+    } finally {
+      setIsSaving(false);
     }
-    setModalOpen(false);
   };
 
-  const handleDelete = (id: string) => {
-    setRecords((prev) => prev.filter((r) => r.id !== id));
-    toast.info('Manpower requirement removed.');
+  const handleDelete = async (id: number) => {
+    try {
+      await deleteManpowerRequirementApi(id);
+      setRecords((prev) => prev.filter((r) => r.id !== id));
+      toast.info('Manpower requirement removed.');
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : 'Failed to delete manpower requirement.'
+      );
+    }
   };
 
   return (
@@ -742,7 +723,16 @@ export function ManpowerRequirementsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {paginated.length === 0 ? (
+              {isLoading ? (
+                <tr>
+                  <td
+                    colSpan={10}
+                    className="px-6 py-10 text-center text-slate-500"
+                  >
+                    Loading manpower requirements...
+                  </td>
+                </tr>
+              ) : paginated.length === 0 ? (
                 <tr>
                   <td
                     colSpan={10}
@@ -1246,8 +1236,17 @@ export function ManpowerRequirementsPage() {
               >
                 Cancel
               </Button>
-              <Button variant="primary" size="sm" onClick={handleSave}>
-                {editingId ? 'Save Changes' : 'Add Requirement'}
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={isSaving}
+                onClick={handleSave}
+              >
+                {isSaving
+                  ? 'Saving...'
+                  : editingId !== null
+                    ? 'Save Changes'
+                    : 'Add Requirement'}
               </Button>
             </div>
           </Dialog.Content>

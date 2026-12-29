@@ -538,7 +538,7 @@ export function AddUploadBatchModal({
     const seenInFile = new Set<string>();
     return rawRows.map((row) => {
       const errors: string[] = [];
-      if (!row.name.trim()) errors.push('Missing Employee Name');
+      if (!row.name.trim()) errors.push('Missing Trainee Name');
       if (!row.lcEmplId.trim()) errors.push('Missing LC Empl ID');
       if (!row.phone.trim()) errors.push('Missing Contact No.');
       if (!row.doj.trim()) errors.push('Missing DOJ');
@@ -705,7 +705,7 @@ export function AddUploadBatchModal({
 
     if (!resolvedName || !normId || !form.contactNoPrimary.trim()) {
       setIndError(
-        'Please fill in LC Empl ID, Employee Name (or First Name), and Contact No. Primary.'
+        'Please fill in LC Empl ID, Trainee Name (or First Name), and Contact No. Primary.'
       );
       return;
     }
@@ -746,7 +746,7 @@ export function AddUploadBatchModal({
       id: `tr-ind-${Date.now()}`,
       traineeId: normId,
       lcEmplId: normId,
-      employeeCode: form.employeeCode.trim(),
+      employeeCode: '',
       name: resolvedName,
       firstName: form.firstName.trim(),
       middleName: form.middleName.trim(),
@@ -943,7 +943,7 @@ export function AddUploadBatchModal({
                     Step 1: Prepare your trainee Excel / CSV sheet
                   </p>
                   <p className="text-[11px] text-slate-500">
-                    Includes LC Empl ID, Batch No., Employee Code &amp; Name,
+                    Includes LC Empl ID, Batch No., Trainee Name,
                     Personal/Contact, Hierarchy (Region, Plant, Department,
                     Sub-Department, YC Category, Customer, Line, Process),
                     Transport/Address, Statutory (Aadhar, PAN, UAN, ESI), Bank
@@ -1046,8 +1046,7 @@ export function AddUploadBatchModal({
                         <tr className="border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                           <th className="px-3 py-2">LC Empl ID</th>
                           <th className="px-3 py-2">Batch No.</th>
-                          <th className="px-3 py-2">Employee Code</th>
-                          <th className="px-3 py-2">Employee Name</th>
+                          <th className="px-3 py-2">Trainee Name</th>
                           <th className="px-3 py-2">Contact No.</th>
                           <th className="px-3 py-2">Department</th>
                           <th className="px-3 py-2">Sub-Department</th>
@@ -1069,9 +1068,6 @@ export function AddUploadBatchModal({
                               </td>
                               <td className="whitespace-nowrap px-3 py-2 font-mono text-slate-600">
                                 {row.batchCode}
-                              </td>
-                              <td className="whitespace-nowrap px-3 py-2 font-mono text-slate-600">
-                                {row.employeeCode || '—'}
                               </td>
                               <td className="whitespace-nowrap px-3 py-2 font-medium text-navy-900">
                                 {row.name || '—'}
@@ -1168,20 +1164,8 @@ export function AddUploadBatchModal({
                     </select>
                   </div>
                   <div>
-                    <label className={LABEL_CLASS}>Employee Code</label>
-                    <input
-                      type="text"
-                      value={form.employeeCode}
-                      onChange={(e) =>
-                        updateField('employeeCode', e.target.value)
-                      }
-                      placeholder="e.g. 40178590"
-                      className={cn(INPUT_CLASS, 'font-mono')}
-                    />
-                  </div>
-                  <div>
                     <label className={LABEL_CLASS}>
-                      Employee Name <span className="text-brand-600">*</span>
+                      Trainee Name <span className="text-brand-600">*</span>
                     </label>
                     <input
                       type="text"

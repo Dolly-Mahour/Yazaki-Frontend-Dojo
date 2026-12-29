@@ -1,27 +1,31 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import {
+  Building2,
   Calendar,
   ChevronLeft,
   ChevronRight,
   FileText,
+  MapPin,
   Pencil,
   Plus,
   Trash2,
   X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '../../components/ui/Button';
 import { DashboardKpiTile } from '../../components/ui/DashboardKpiTile';
 import { FilterPanelCard } from '../../components/ui/FilterPanelCard';
+import {
+  createDojoRequirementApi,
+  deleteDojoRequirementApi,
+  getDojoRequirementsApi,
+  updateDojoRequirementApi,
+  type DojoRequirementRecord,
+} from '../../lib/api';
+import { INITIAL_HIERARCHY_DATA } from '../lms/RegionalHierarchy/mockData';
 
-interface DojoRequirementItem {
-  id: string;
-  month: string;
-  year: number;
-  requirementCount: number;
-  skillLevel: 'L0' | 'L1' | 'L2';
-}
+type DojoRequirementItem = DojoRequirementRecord;
 
 const MONTHS = [
   'January',
@@ -40,22 +44,22 @@ const MONTHS = [
 
 const YEARS = [2025, 2026, 2027];
 
-const INITIAL_DOJO_REQUIREMENTS: DojoRequirementItem[] = [
-  {
-    id: 'dojo-req-1',
-    month: 'December',
-    year: 2026,
-    requirementCount: 12,
-    skillLevel: 'L0',
-  },
-];
-
 export function DojoRequirementsPage() {
-  const [records, setRecords] = useState<DojoRequirementItem[]>(
-    INITIAL_DOJO_REQUIREMENTS
-  );
+  const { regionalUnits, plants } = INITIAL_HIERARCHY_DATA;
+
+  const defaultRegion = regionalUnits[0]?.name ?? '';
+  const defaultPlant =
+    plants.find((p) => p.regionalUnitId === regionalUnits[0]?.id)?.name ??
+    plants[0]?.name ??
+    '';
+
+  const [records, setRecords] = useState<DojoRequirementItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
 
   // Filters
+  const [regionFilter, setRegionFilter] = useState('ALL');
+  const [plantFilter, setPlantFilter] = useState('ALL');
   const [monthFilter, setMonthFilter] = useState('ALL');
   const [yearFilter, setYearFilter] = useState('ALL');
   const [skillFilter, setSkillFilter] = useState('ALL');
@@ -64,45 +68,97 @@ export function DojoRequirementsPage() {
 
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [formRegion, setFormRegion] = useState(defaultRegion);
+  const [formPlant, setFormPlant] = useState(defaultPlant);
   const [formMonth, setFormMonth] = useState('December');
   const [formYear, setFormYear] = useState(2026);
   const [formCount, setFormCount] = useState(12);
   const [formSkill, setFormSkill] =
     useState<DojoRequirementItem['skillLevel']>('L0');
 
-  const filteredRecords = useMemo(() => {
-    return records.filter((r) => {
-      if (monthFilter !== 'ALL' && r.month !== monthFilter) return false;
-      if (yearFilter !== 'ALL' && String(r.year) !== yearFilter) return false;
-      if (skillFilter !== 'ALL' && r.skillLevel !== skillFilter) return false;
-      return true;
-    });
-  }, [records, monthFilter, yearFilter, skillFilter]);
+  const filterPlantOptions = useMemo(() => {
+    if (regionFilter === 'ALL') return plants;
+    const selectedRegion = regionalUnits.find((r) => r.name === regionFilter);
+    if (!selectedRegion) return plants;
+    return plants.filter((p) => p.regionalUnitId === selectedRegion.id);
+  }, [plants, regionalUnits, regionFilter]);
+
+  const modalPlantOptions = useMemo(() => {
+    const selectedRegion = regionalUnits.find((r) => r.name === formRegion);
+    if (!selectedRegion) return plants;
+    return plants.filter((p) => p.regionalUnitId === selectedRegion.id);
+  }, [plants, regionalUnits, formRegion]);
+
+  useEffect(() => {
+    let active = true;
+    const loadRequirements = async () => {
+      setIsLoading(true);
+      try {
+        const data = await getDojoRequirementsApi({
+          region: regionFilter,
+          plant: plantFilter,
+          month: monthFilter,
+          year: yearFilter,
+          skillLevel: skillFilter,
+        });
+        if (active) {
+          setRecords(data);
+        }
+      } catch (err) {
+        if (active) {
+          toast.error(
+            err instanceof Error
+              ? err.message
+              : 'Failed to load DOJO requirements.'
+          );
+        }
+      } finally {
+        if (active) {
+          setIsLoading(false);
+        }
+      }
+    };
+    void loadRequirements();
+    return () => {
+      active = false;
+    };
+  }, [regionFilter, plantFilter, monthFilter, yearFilter, skillFilter]);
 
   const kpis = useMemo(() => {
-    const totalRecords = filteredRecords.length;
-    const totalCount = filteredRecords.reduce(
-      (sum, r) => sum + r.requirementCount,
-      0
-    );
+    const totalRecords = records.length;
+    const totalCount = records.reduce((sum, r) => sum + r.requirementCount, 0);
     const avgTarget =
       totalRecords > 0 ? Math.round(totalCount / totalRecords) : 0;
-    const peakRecord = filteredRecords.reduce<DojoRequirementItem | null>(
+    const peakRecord = records.reduce<DojoRequirementItem | null>(
       (best, cur) =>
         !best || cur.requirementCount > best.requirementCount ? cur : best,
       null
     );
     return { totalRecords, totalCount, avgTarget, peakRecord };
-  }, [filteredRecords]);
+  }, [records]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredRecords.length / pageSize));
+  const totalPages = Math.max(1, Math.ceil(records.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
   const startIdx = (safePage - 1) * pageSize;
-  const paginated = filteredRecords.slice(startIdx, startIdx + pageSize);
+  const paginated = records.slice(startIdx, startIdx + pageSize);
 
   const openAddModal = () => {
     setEditingId(null);
+    const initialRegion =
+      regionFilter !== 'ALL' ? regionFilter : defaultRegion;
+    const regionObj = regionalUnits.find((r) => r.name === initialRegion);
+    const matchingPlants = regionObj
+      ? plants.filter((p) => p.regionalUnitId === regionObj.id)
+      : plants;
+    const initialPlant =
+      plantFilter !== 'ALL' &&
+      matchingPlants.some((p) => p.name === plantFilter)
+        ? plantFilter
+        : matchingPlants[0]?.name ?? defaultPlant;
+
+    setFormRegion(initialRegion);
+    setFormPlant(initialPlant);
     setFormMonth('January');
     setFormYear(2027);
     setFormCount(15);
@@ -112,6 +168,8 @@ export function DojoRequirementsPage() {
 
   const openEditModal = (item: DojoRequirementItem) => {
     setEditingId(item.id);
+    setFormRegion(item.region);
+    setFormPlant(item.plant);
     setFormMonth(item.month);
     setFormYear(item.year);
     setFormCount(item.requirementCount);
@@ -119,40 +177,117 @@ export function DojoRequirementsPage() {
     setModalOpen(true);
   };
 
-  const handleSave = () => {
+  const handleModalRegionChange = (nextRegion: string) => {
+    setFormRegion(nextRegion);
+    const regionObj = regionalUnits.find((r) => r.name === nextRegion);
+    const nextPlants = regionObj
+      ? plants.filter((p) => p.regionalUnitId === regionObj.id)
+      : plants;
+    setFormPlant(nextPlants[0]?.name ?? '');
+  };
+
+  const handleSave = async () => {
+    if (!formRegion.trim() || !formPlant.trim()) {
+      toast.error('Please select both Region and Plant.');
+      return;
+    }
     if (formCount < 1) {
       toast.error('Requirement count must be at least 1.');
       return;
     }
-    const payload: DojoRequirementItem = {
-      id: editingId ?? `dojo-req-${Date.now()}`,
+
+    const payload = {
+      region: formRegion,
+      plant: formPlant,
       month: formMonth,
       year: formYear,
       requirementCount: formCount,
       skillLevel: formSkill,
     };
 
-    if (editingId) {
-      setRecords((prev) =>
-        prev.map((r) => (r.id === editingId ? payload : r))
+    setIsSaving(true);
+    try {
+      if (editingId !== null) {
+        const updated = await updateDojoRequirementApi(editingId, payload);
+        setRecords((prev) =>
+          prev.map((r) => (r.id === editingId ? updated : r))
+        );
+        toast.success('DOJO requirement updated.');
+      } else {
+        const created = await createDojoRequirementApi(payload);
+        const matchesActiveFilters =
+          (regionFilter === 'ALL' || created.region === regionFilter) &&
+          (plantFilter === 'ALL' || created.plant === plantFilter) &&
+          (monthFilter === 'ALL' || created.month === monthFilter) &&
+          (yearFilter === 'ALL' || String(created.year) === yearFilter) &&
+          (skillFilter === 'ALL' || created.skillLevel === skillFilter);
+
+        if (matchesActiveFilters) {
+          setRecords((prev) => [created, ...prev]);
+        }
+        toast.success('DOJO requirement added.');
+      }
+      setModalOpen(false);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Failed to save DOJO requirement.'
       );
-      toast.success('DOJO requirement updated.');
-    } else {
-      setRecords((prev) => [payload, ...prev]);
-      toast.success('DOJO requirement added.');
+    } finally {
+      setIsSaving(false);
     }
-    setModalOpen(false);
   };
 
-  const handleDelete = (id: string) => {
-    setRecords((prev) => prev.filter((r) => r.id !== id));
-    toast.info('DOJO requirement removed.');
+  const handleDelete = async (id: number) => {
+    try {
+      await deleteDojoRequirementApi(id);
+      setRecords((prev) => prev.filter((r) => r.id !== id));
+      toast.info('DOJO requirement removed.');
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : 'Failed to delete DOJO requirement.'
+      );
+    }
   };
 
   return (
     <div className="space-y-5">
       {/* Unified Filter Panel Card (Above KPIs so KPIs update dynamically) */}
       <FilterPanelCard title="DOJO Requirements">
+        <select
+          value={regionFilter}
+          onChange={(e) => {
+            setRegionFilter(e.target.value);
+            setPlantFilter('ALL');
+            setCurrentPage(1);
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Regions</option>
+          {regionalUnits.map((r) => (
+            <option key={r.id} value={r.name}>
+              {r.name}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={plantFilter}
+          onChange={(e) => {
+            setPlantFilter(e.target.value);
+            setCurrentPage(1);
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Plants</option>
+          {filterPlantOptions.map((p) => (
+            <option key={p.id} value={p.name}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+
         <select
           value={monthFilter}
           onChange={(e) => {
@@ -205,19 +340,19 @@ export function DojoRequirementsPage() {
         <DashboardKpiTile
           label="Total DOJO Requirements"
           value={kpis.totalRecords}
-          subtitle="Active L0 requirement records"
+          subtitle="Active requirement records"
           tone="slate"
         />
         <DashboardKpiTile
           label="Total Requirement Count"
           value={kpis.totalCount}
-          subtitle="Cumulative L0 planned targets"
+          subtitle="Cumulative planned targets"
           tone="indigo"
         />
         <DashboardKpiTile
           label="Avg Monthly Target"
           value={kpis.avgTarget}
-          subtitle="Average L0 count per entry"
+          subtitle="Average count per entry"
           tone="blue"
         />
         <DashboardKpiTile
@@ -259,6 +394,8 @@ export function DojoRequirementsPage() {
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/80 text-[10.5px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
                 <th className="px-5 py-3">#</th>
+                <th className="px-5 py-3">Region</th>
+                <th className="px-5 py-3">Plant</th>
                 <th className="px-5 py-3">Month</th>
                 <th className="px-5 py-3">Year</th>
                 <th className="px-5 py-3 text-center">Requirement Count</th>
@@ -267,10 +404,19 @@ export function DojoRequirementsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {paginated.length === 0 ? (
+              {isLoading ? (
                 <tr>
                   <td
-                    colSpan={6}
+                    colSpan={8}
+                    className="px-6 py-10 text-center text-slate-500"
+                  >
+                    Loading DOJO requirements...
+                  </td>
+                </tr>
+              ) : paginated.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={8}
                     className="px-6 py-10 text-center text-slate-500"
                   >
                     No DOJO requirement records found.
@@ -284,6 +430,18 @@ export function DojoRequirementsPage() {
                   >
                     <td className="px-5 py-3.5 font-medium text-slate-500">
                       {startIdx + idx + 1}
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
+                        <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                        {row.region}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
+                        <Building2 className="h-3.5 w-3.5 text-slate-400" />
+                        {row.plant}
+                      </span>
                     </td>
                     <td className="px-5 py-3.5">
                       <span className="inline-flex items-center gap-1.5 font-semibold text-navy-900">
@@ -340,13 +498,13 @@ export function DojoRequirementsPage() {
             <span>
               Showing{' '}
               <strong className="text-navy-900">
-                {filteredRecords.length === 0 ? 0 : startIdx + 1}
+                {records.length === 0 ? 0 : startIdx + 1}
               </strong>{' '}
               to{' '}
               <strong className="text-navy-900">
-                {Math.min(startIdx + pageSize, filteredRecords.length)}
+                {Math.min(startIdx + pageSize, records.length)}
               </strong>{' '}
-              of <strong className="text-navy-900">{filteredRecords.length}</strong>{' '}
+              of <strong className="text-navy-900">{records.length}</strong>{' '}
               requirements
             </span>
             <select
@@ -401,7 +559,8 @@ export function DojoRequirementsPage() {
                   {editingId ? 'Edit DOJO Requirement' : 'Add DOJO Requirement'}
                 </Dialog.Title>
                 <Dialog.Description className="mt-0.5 text-xs text-slate-500">
-                  Set monthly DOJO trainee intake targets by skill level.
+                  Set monthly DOJO trainee intake targets by region, plant, and
+                  skill level.
                 </Dialog.Description>
               </div>
               <Dialog.Close asChild>
@@ -415,6 +574,40 @@ export function DojoRequirementsPage() {
             </div>
 
             <div className="mt-4 grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Region
+                </label>
+                <select
+                  value={formRegion}
+                  onChange={(e) => handleModalRegionChange(e.target.value)}
+                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900"
+                >
+                  {regionalUnits.map((r) => (
+                    <option key={r.id} value={r.name}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Plant
+                </label>
+                <select
+                  value={formPlant}
+                  onChange={(e) => setFormPlant(e.target.value)}
+                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900"
+                >
+                  {modalPlantOptions.map((p) => (
+                    <option key={p.id} value={p.name}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
                   Month
@@ -492,8 +685,17 @@ export function DojoRequirementsPage() {
               >
                 Cancel
               </Button>
-              <Button variant="primary" size="sm" onClick={handleSave}>
-                {editingId ? 'Save Changes' : 'Add Requirement'}
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={isSaving}
+                onClick={handleSave}
+              >
+                {isSaving
+                  ? 'Saving...'
+                  : editingId !== null
+                    ? 'Save Changes'
+                    : 'Add Requirement'}
               </Button>
             </div>
           </Dialog.Content>

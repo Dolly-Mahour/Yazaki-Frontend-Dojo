@@ -18,10 +18,11 @@ export function LoginPage() {
   const location = useLocation();
   const state = location.state as LocationState | null;
 
-  const [identifier, setIdentifier] = useState('admin@yazaki.com');
-  const [password, setPassword] = useState('dojo2026');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   if (isAuthenticated) {
@@ -34,7 +35,7 @@ export function LoginPage() {
     });
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (!identifier.trim() || !password.trim()) {
@@ -43,16 +44,28 @@ export function LoginPage() {
     }
 
     setError('');
-    login(identifier, rememberMe);
-    toast.success('Signed in to DOJO 2.0', {
-      description: 'Select a portal to continue.',
-    });
+    setIsSubmitting(true);
 
-    const targetPath = state?.from?.pathname;
-    if (targetPath && targetPath !== '/login') {
-      navigate(targetPath, { replace: true });
-    } else {
-      navigate('/portals', { replace: true });
+    try {
+      await login(identifier, password, rememberMe);
+      toast.success('Signed in to DOJO 2.0', {
+        description: 'Select a portal to continue.',
+      });
+
+      const targetPath = state?.from?.pathname;
+      if (targetPath && targetPath !== '/login') {
+        navigate(targetPath, { replace: true });
+      } else {
+        navigate('/portals', { replace: true });
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to sign in. Please try again.'
+      );
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -208,9 +221,10 @@ export function LoginPage() {
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="group flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#374151] via-[#374151] to-[#000] text-sm font-semibold text-white shadow-[0_12px_26px_-6px_rgba(209,21,26,0.55)] transition-all duration-150 hover:from-[#d1101d] hover:to-[#8f0a17] active:scale-[0.99]"
+                  disabled={isSubmitting}
+                  className="group flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#374151] via-[#374151] to-[#000] text-sm font-semibold text-white shadow-[0_12px_26px_-6px_rgba(209,21,26,0.55)] transition-all duration-150 hover:from-[#d1101d] hover:to-[#8f0a17] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
                 >
-                  <span>Sign In to Workspace</span>
+                  <span>{isSubmitting ? 'Signing In...' : 'Sign In to Workspace'}</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </button>
               </div>
