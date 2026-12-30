@@ -9,23 +9,29 @@ import {
   Power,
   RotateCcw,
   Search,
+  Trash2,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { Button } from '../../../components/ui/Button';
 import { FilterPanelCard } from '../../../components/ui/FilterPanelCard';
+import {
+  useHierarchyService,
+  useUsersService,
+  type FullHierarchyData,
+  type UserRecord,
+} from '../../../services';
 import { cn } from '../../../utils/cn';
-import { INITIAL_HIERARCHY_DATA } from '../RegionalHierarchy/mockData';
 import { UserDetailsDrawer } from './components/UserDetailsDrawer';
 import {
   UserFormModal,
   type UserFormPayload,
 } from './components/UserFormModal';
-import { getInitials, INITIAL_USERS, USER_ROLES } from './mockData';
+import { AVATAR_COLORS, getInitials, USER_ROLES } from './mockData';
 import type { SystemUser, UserAccountStatus, UserRole } from './types';
 
-type SortField = 'fullName' | 'role' | 'lastLogin';
+type SortField = 'fullName' | 'role';
 
 const STATUS_BADGE: Record<UserAccountStatus, string> = {
   Active: 'border-emerald-200 bg-emerald-50 text-emerald-700',
@@ -34,7 +40,20 @@ const STATUS_BADGE: Record<UserAccountStatus, string> = {
 };
 
 export function UserManagementPage() {
-  const [users, setUsers] = useState<SystemUser[]>(INITIAL_USERS);
+  const usersService = useUsersService();
+  const hierarchyService = useHierarchyService();
+
+  const [rawUsers, setRawUsers] = useState<UserRecord[]>([]);
+  const [hierarchy, setHierarchy] = useState<FullHierarchyData>({
+    regionalUnits: [],
+    units: [],
+    departments: [],
+    subDepartments: [],
+    ycCategories: [],
+    customers: [],
+    lines: [],
+    processes: [],
+  });
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -64,7 +83,86 @@ export function UserManagementPage() {
     editingUser: null,
   });
 
-  const { regionalUnits, plants, departments } = INITIAL_HIERARCHY_DATA;
+  const loadUsersAndHierarchy = useCallback(async () => {
+    try {
+      const [usersData, hierarchyData] = await Promise.all([
+        usersService.getAll(),
+        hierarchyService.getFullHierarchy(),
+      ]);
+      setRawUsers(usersData);
+      setHierarchy(hierarchyData);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Failed to load users.'
+      );
+    }
+  }, [usersService, hierarchyService]);
+
+  useEffect(() => {
+    void loadUsersAndHierarchy();
+  }, [loadUsersAndHierarchy]);
+
+  const regionalUnits = useMemo(
+    () => hierarchy.regionalUnits.map((r) => ({ id: String(r.id), name: r.name })),
+    [hierarchy.regionalUnits]
+  );
+  const plants = useMemo(
+    () =>
+      hierarchy.units.map((u) => ({
+        id: String(u.id),
+        regionalUnitId: String(u.regionalUnitId),
+        name: u.name,
+      })),
+    [hierarchy.units]
+  );
+  const departments = useMemo(
+    () =>
+      hierarchy.departments.map((d) => ({
+        id: String(d.id),
+        plantId: String(d.unitId),
+        name: d.name,
+      })),
+    [hierarchy.departments]
+  );
+
+  const users: SystemUser[] = useMemo(() => {
+    const regionByName = new Map(regionalUnits.map((r) => [r.name, r.id]));
+    const plantByName = new Map(plants.map((p) => [p.name, p.id]));
+    const deptByName = new Map(departments.map((d) => [d.name, d.id]));
+
+    return rawUsers.map((u, idx) => {
+      const regionalUnitId = u.region ? (regionByName.get(u.region) ?? u.region) : '';
+      const plantId = u.plant ? (plantByName.get(u.plant) ?? u.plant) : '';
+      const departmentId =
+        u.departmentId !== null
+          ? String(u.departmentId)
+          : u.department
+            ? (deptByName.get(u.department) ?? u.department)
+            : '';
+
+      return {
+        id: String(u.id),
+        fullName: u.fullName,
+        email: u.email,
+        username: u.username,
+        mobileNumber: '—',
+        employeeId: `USR-${String(u.id).padStart(4, '0')}`,
+        role: (USER_ROLES.includes(u.role as UserRole)
+          ? u.role
+          : 'Super Admin') as UserRole,
+        regionalUnitId,
+        plantId,
+        departmentId,
+        subDepartmentId: '',
+        status: u.status,
+        lastLogin: u.lastLoginAt
+          ? new Date(u.lastLoginAt).toISOString().slice(0, 16).replace('T', ' ')
+          : 'Never',
+        createdAt: u.createdAt ? u.createdAt.slice(0, 10) : '',
+        avatarColor: AVATAR_COLORS[idx % AVATAR_COLORS.length],
+      };
+    });
+  }, [rawUsers, regionalUnits, plants, departments]);
 
   // Lookup helpers
   const regionMap = useMemo(
@@ -206,63 +304,101 @@ export function UserManagementPage() {
     toast.success(`Exported ${processedUsers.length} user record(s) to CSV.`);
   };
 
-  const handleFormSubmit = (payload: UserFormPayload) => {
-    if (payload.mode === 'create') {
-      const nextUser: SystemUser = {
-        id: `usr-${Date.now()}`,
-        fullName: payload.fullName,
+  const handleFormSubmit = async (payload: UserFormPayload) => {
+    const regionName = regionMap.get(payload.regionalUnitId) ?? (payload.regionalUnitId || null);
+    const plantName = plantMap.get(payload.plantId) ?? (payload.plantId || null);
+    const deptName = deptMap.get(payload.departmentId) ?? (payload.departmentId || null);
+    const numericDeptId =
+      payload.departmentId && !Number.isNaN(Number(payload.departmentId))
+        ? Number(payload.departmentId)
+        : null;
+
+    try {
+      if (payload.mode === 'create') {
+        const created = await usersService.create({
+          email: payload.email,
+          username: payload.username,
+          password: payload.password ?? 'Welcome@123',
+          fullName: payload.fullName,
+          role: payload.role,
+          departmentId: numericDeptId,
+          department: deptName,
+          region: regionName,
+          plant: plantName,
+          status: payload.status,
+        });
+        setRawUsers((prev) => [created, ...prev]);
+        toast.success(`User account created for ${payload.fullName}`);
+        return;
+      }
+
+      if (!payload.id) return;
+      const updated = await usersService.update(Number(payload.id), {
         email: payload.email,
         username: payload.username,
-        mobileNumber: payload.mobileNumber,
-        employeeId: payload.employeeId,
+        ...(payload.password ? { password: payload.password } : {}),
+        fullName: payload.fullName,
         role: payload.role,
-        regionalUnitId: payload.regionalUnitId,
-        plantId: payload.plantId,
-        departmentId: payload.departmentId,
-        subDepartmentId: payload.subDepartmentId,
+        departmentId: numericDeptId,
+        department: deptName,
+        region: regionName,
+        plant: plantName,
         status: payload.status,
-        lastLogin: 'Never',
-        createdAt: new Date().toISOString().slice(0, 10),
-        avatarColor: payload.avatarColor,
-      };
-      setUsers((prev) => [nextUser, ...prev]);
-      toast.success(`User account created for ${payload.fullName}`);
-      return;
+      });
+      setRawUsers((prev) =>
+        prev.map((u) => (u.id === updated.id ? updated : u))
+      );
+      toast.success(`Updated user account for ${payload.fullName}`);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Failed to save user account.'
+      );
     }
-
-    if (!payload.id) return;
-    setUsers((prev) =>
-      prev.map((u) =>
-        u.id === payload.id
-          ? {
-            ...u,
-            fullName: payload.fullName,
-            email: payload.email,
-            username: payload.username,
-            mobileNumber: payload.mobileNumber,
-            employeeId: payload.employeeId,
-            role: payload.role,
-            regionalUnitId: payload.regionalUnitId,
-            plantId: payload.plantId,
-            departmentId: payload.departmentId,
-            subDepartmentId: payload.subDepartmentId,
-            status: payload.status,
-          }
-          : u
-      )
-    );
-    toast.success(`Updated user account for ${payload.fullName}`);
   };
 
-  const handleToggleUserStatus = (user: SystemUser) => {
+  const handleToggleUserStatus = async (user: SystemUser) => {
+    const raw = rawUsers.find((r) => String(r.id) === user.id);
+    if (!raw) return;
+
     const nextStatus: UserAccountStatus =
       user.status === 'Active' ? 'Inactive' : 'Active';
-    setUsers((prev) =>
-      prev.map((u) => (u.id === user.id ? { ...u, status: nextStatus } : u))
-    );
-    toast.info(
-      `${user.fullName} account ${nextStatus === 'Active' ? 'activated' : 'deactivated'}.`
-    );
+
+    try {
+      const updated = await usersService.update(raw.id, {
+        email: raw.email,
+        username: raw.username,
+        fullName: raw.fullName,
+        role: raw.role,
+        roleId: raw.roleId,
+        departmentId: raw.departmentId,
+        department: raw.department,
+        region: raw.region,
+        plant: raw.plant,
+        status: nextStatus,
+      });
+      setRawUsers((prev) =>
+        prev.map((u) => (u.id === updated.id ? updated : u))
+      );
+      toast.info(
+        `${user.fullName} account ${nextStatus === 'Active' ? 'activated' : 'deactivated'}.`
+      );
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Failed to update user status.'
+      );
+    }
+  };
+
+  const handleDeleteUser = async (user: SystemUser) => {
+    try {
+      await usersService.remove(Number(user.id));
+      setRawUsers((prev) => prev.filter((u) => String(u.id) !== user.id));
+      toast.info(`Deleted user ${user.fullName}.`);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Failed to delete user.'
+      );
+    }
   };
 
   const detailsUser = users.find((u) => u.id === detailsUserId) ?? null;
@@ -455,16 +591,6 @@ export function UserManagementPage() {
                 <th className="px-4 py-3.5">Plant</th>
                 <th className="px-4 py-3.5">Department</th>
                 <th className="px-4 py-3.5">Status</th>
-                <th className="px-4 py-3.5">
-                  <button
-                    type="button"
-                    onClick={() => handleSort('lastLogin')}
-                    className="inline-flex cursor-pointer items-center gap-1 hover:text-navy-900"
-                  >
-                    <span>Last Login</span>
-                    <ArrowUpDown className="h-3 w-3" />
-                  </button>
-                </th>
                 <th className="px-5 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
@@ -472,7 +598,7 @@ export function UserManagementPage() {
               {paginatedUsers.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={10}
+                    colSpan={9}
                     className="px-5 py-12 text-center text-xs text-slate-500"
                   >
                     No users match the selected search or filter criteria.
@@ -528,9 +654,6 @@ export function UserManagementPage() {
                         {u.status}
                       </span>
                     </td>
-                    <td className="px-4 py-3.5 font-mono text-[11px] text-slate-500">
-                      {u.lastLogin}
-                    </td>
                     <td
                       className="px-5 py-3.5 text-right"
                       onClick={(e) => e.stopPropagation()}
@@ -566,7 +689,7 @@ export function UserManagementPage() {
                             u.status === 'Active' ? 'Deactivate' : 'Activate'
                           }
                           aria-label={`${u.status === 'Active' ? 'Deactivate' : 'Activate'} ${u.fullName}`}
-                          onClick={() => handleToggleUserStatus(u)}
+                          onClick={() => void handleToggleUserStatus(u)}
                           className={cn(
                             'inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors',
                             u.status === 'Active'
@@ -575,6 +698,15 @@ export function UserManagementPage() {
                           )}
                         >
                           <Power className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Delete User"
+                          aria-label={`Delete ${u.fullName}`}
+                          onClick={() => void handleDeleteUser(u)}
+                          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </td>

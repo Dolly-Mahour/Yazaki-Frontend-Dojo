@@ -11,7 +11,10 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Button } from '../../../../components/ui/Button';
-import { INITIAL_HIERARCHY_DATA } from '../../RegionalHierarchy/mockData';
+import {
+  useHierarchyService,
+  type FullHierarchyData,
+} from '../../../../services';
 import { AVATAR_COLORS, ROLE_PERMISSIONS, USER_ROLES } from '../mockData';
 import type { SystemUser, UserAccountStatus, UserRole } from '../types';
 
@@ -21,6 +24,7 @@ export interface UserFormPayload {
   fullName: string;
   email: string;
   username: string;
+  password?: string;
   mobileNumber: string;
   employeeId: string;
   role: UserRole;
@@ -65,8 +69,70 @@ export function UserFormModal({
   const [subDepartmentId, setSubDepartmentId] = useState('');
   const [error, setError] = useState('');
 
-  const { regionalUnits, plants, departments, subDepartments } =
-    INITIAL_HIERARCHY_DATA;
+  const hierarchyService = useHierarchyService();
+  const [hierarchy, setHierarchy] = useState<FullHierarchyData>({
+    regionalUnits: [],
+    units: [],
+    departments: [],
+    subDepartments: [],
+    ycCategories: [],
+    customers: [],
+    lines: [],
+    processes: [],
+  });
+
+  useEffect(() => {
+    let active = true;
+    hierarchyService
+      .getFullHierarchy()
+      .then((data) => {
+        if (active) setHierarchy(data);
+      })
+      .catch(() => {
+        // Keep empty on error
+      });
+    return () => {
+      active = false;
+    };
+  }, [hierarchyService]);
+
+  const regionalUnits = useMemo(
+    () =>
+      hierarchy.regionalUnits.map((r) => ({
+        id: String(r.id),
+        name: r.name,
+        code: r.code ?? '',
+      })),
+    [hierarchy.regionalUnits]
+  );
+  const plants = useMemo(
+    () =>
+      hierarchy.units.map((u) => ({
+        id: String(u.id),
+        regionalUnitId: String(u.regionalUnitId),
+        name: u.name,
+        code: u.code ?? '',
+      })),
+    [hierarchy.units]
+  );
+  const departments = useMemo(
+    () =>
+      hierarchy.departments.map((d) => ({
+        id: String(d.id),
+        plantId: String(d.unitId),
+        name: d.name,
+      })),
+    [hierarchy.departments]
+  );
+  const subDepartments = useMemo(
+    () =>
+      hierarchy.subDepartments.map((s) => ({
+        id: String(s.id),
+        departmentId: String(s.departmentId),
+        name: s.name,
+      })),
+    [hierarchy.subDepartments]
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -199,6 +265,7 @@ export function UserFormModal({
       fullName: fullName.trim(),
       email: email.trim(),
       username: username.trim(),
+      ...(password ? { password } : {}),
       mobileNumber: mobileNumber.trim() || '—',
       employeeId: employeeId.trim() || '—',
       role,

@@ -68,11 +68,14 @@ export interface TraineeRecord {
 }
 
 export interface BatchMetaRecord {
+  id?: string;
   batchCode: string;
   batchName: string;
   plant: string;
   department: string;
   doj: string;
+  endDate?: string;
+  traineeCount?: number;
   source: 'Excel Upload' | 'Manual';
   status: 'Active' | 'Completed';
 }
@@ -88,7 +91,7 @@ export interface AttendanceRecord {
   checkInTime: string; // e.g., '08:42:15 AM' or '—'
   status: AttendanceStatus;
   trainingDayLabel?: string; // e.g., 'Day 1', 'Day 2', 'Day 3', 'Day 8 Assessment'
-  source?: 'Barcode Scan' | 'ACsent / CLMS Sync';
+  source?: 'Barcode Scan' | 'ACsent / CLMS Sync' | 'Excel Upload';
 }
 
 export type EmployeeAttendanceStatus = 'Present' | 'Absent' | 'Late' | 'On Leave';
@@ -107,7 +110,7 @@ export interface EmployeeAttendanceRecord {
   checkInTime: string;
   checkOutTime: string;
   status: EmployeeAttendanceStatus;
-  source: 'Biometric / ACsent Sync' | 'CLMS Sync';
+  source: 'Biometric / ACsent Sync' | 'CLMS Sync' | 'Excel Upload';
 }
 
 export interface RecentScanRecord {

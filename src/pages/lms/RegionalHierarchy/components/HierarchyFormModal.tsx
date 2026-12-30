@@ -19,6 +19,7 @@ export interface FormSubmitPayload {
   code: string;
   description: string;
   location: string;
+  isCritical: boolean;
   status: EntityStatus;
   regionalUnitId: string;
   plantId: string;
@@ -66,6 +67,7 @@ export function HierarchyFormModal({
   const [code, setCode] = useState('');
   const [description, setDescription] = useState('');
   const [location, setLocation] = useState('');
+  const [isCritical, setIsCritical] = useState(false);
   const [status, setStatus] = useState<EntityStatus>('Active');
   const [regionalUnitId, setRegionalUnitId] = useState('');
   const [plantId, setPlantId] = useState('');
@@ -87,6 +89,7 @@ export function HierarchyFormModal({
       setCode(editingNode.code ?? '');
       setDescription(editingNode.description ?? '');
       setLocation(editingNode.location ?? '');
+      setIsCritical(Boolean(editingNode.isCritical));
       setStatus(editingNode.status);
       setRegionalUnitId(
         editingNode.contextIds.regionalUnitId ??
@@ -129,6 +132,7 @@ export function HierarchyFormModal({
     setCode('');
     setDescription('');
     setLocation('');
+    setIsCritical(false);
     setStatus('Active');
 
     const defaultRegion =
@@ -312,6 +316,7 @@ export function HierarchyFormModal({
       code: code.trim(),
       description: description.trim(),
       location: location.trim(),
+      isCritical,
       status,
       regionalUnitId,
       plantId,
@@ -637,6 +642,25 @@ export function HierarchyFormModal({
                     placeholder="Brief description of scope or operations..."
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none"
                   />
+                </div>
+              )}
+
+              {/* Process Type (Process only) */}
+              {level === 'process' && (
+                <div className="space-y-1.5">
+                  <label className="block font-semibold text-slate-700">
+                    Process Type
+                  </label>
+                  <select
+                    value={isCritical ? 'critical' : 'non-critical'}
+                    onChange={(e) =>
+                      setIsCritical(e.target.value === 'critical')
+                    }
+                    className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 font-semibold text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none"
+                  >
+                    <option value="non-critical">Non-Critical</option>
+                    <option value="critical">Critical</option>
+                  </select>
                 </div>
               )}
 

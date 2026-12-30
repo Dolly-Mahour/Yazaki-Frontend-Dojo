@@ -16,7 +16,9 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from 'react';
+import { toast } from 'sonner';
 import { Button } from '../../../../components/ui/Button';
+import { useTrainingService, useWorkersService } from '../../../../services';
 import { cn } from '../../../../utils/cn';
 import { INITIAL_HIERARCHY_DATA } from '../../RegionalHierarchy/mockData';
 import type { BatchMetaRecord, TraineeRecord } from '../types';
@@ -457,6 +459,8 @@ export function AddUploadBatchModal({
   onIndividualAdded,
   onOpenBatchBarcodes,
 }: AddUploadBatchModalProps) {
+  const trainingService = useTrainingService();
+  const workersService = useWorkersService();
   const [mode, setMode] = useState<'excel' | 'individual'>('excel');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -472,13 +476,23 @@ export function AddUploadBatchModal({
   } = INITIAL_HIERARCHY_DATA;
 
   // Excel upload state
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [uploadedFileName, setUploadedFileName] = useState('');
   const [rawRows, setRawRows] = useState<Omit<ParsedUploadRow, 'errors'>[]>([]);
+  const [batchCodeInput, setBatchCodeInput] = useState(
+    () => `DOJO-B26-${String(existingBatches.length + 1).padStart(2, '0')}`
+  );
   const [batchName, setBatchName] = useState('DOJO Induction Batch 04');
+  const [batchStartDate, setBatchStartDate] = useState(
+    new Date().toISOString().slice(0, 10)
+  );
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploadError, setUploadError] = useState('');
   const [successSummary, setSuccessSummary] = useState<{
     batchCode: string;
     totalAdded: number;
     barcodesGenerated: number;
+    failedCount?: number;
   } | null>(null);
 
   // Individual trainee form state
@@ -568,8 +582,11 @@ export function AddUploadBatchModal({
   );
 
   const resetAll = () => {
+    setUploadedFile(null);
     setUploadedFileName('');
     setRawRows([]);
+    setUploadError('');
+    setIsSubmitting(false);
     setSuccessSummary(null);
     setForm(buildDefaultIndividualForm(defaultBatchCode));
     setIndError('');
@@ -583,8 +600,22 @@ export function AddUploadBatchModal({
   const handleFileSelected = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setUploadedFile(file);
     setUploadedFileName(file.name);
+    setUploadError('');
     setSuccessSummary(null);
+
+    const nextNum = existingBatches.length + 1;
+    const defaultCode = `DOJO-B26-${String(nextNum).padStart(2, '0')}`;
+    const isBinaryExcel = /\.(xlsx|xls)$/i.test(file.name);
+
+    if (isBinaryExcel) {
+      // Binary .xlsx/.xls files are parsed directly by the backend Excel upload API
+      setRawRows([]);
+      setBatchCodeInput(defaultCode);
+      setBatchName(file.name.replace(/\.(xlsx|xls)$/i, ''));
+      return;
+    }
 
     const reader = new FileReader();
     reader.onload = () => {
@@ -592,10 +623,10 @@ export function AddUploadBatchModal({
       const parsed = parseCsvText(text);
       if (parsed.length > 0) {
         setRawRows(parsed);
+        if (parsed[0]?.batchCode) setBatchCodeInput(parsed[0].batchCode);
+        if (parsed[0]?.doj) setBatchStartDate(parsed[0].doj);
       } else {
-        const nextNum = existingBatches.length + 1;
-        const code = `DOJO-B26-${String(nextNum).padStart(2, '0')}`;
-        setRawRows(generateSampleUploadRows(code, 45));
+        setRawRows([]);
       }
     };
     reader.readAsText(file);
@@ -604,96 +635,178 @@ export function AddUploadBatchModal({
   const handleLoadSampleBatch = () => {
     const nextNum = existingBatches.length + 1;
     const code = `DOJO-B26-${String(nextNum).padStart(2, '0')}`;
+    setUploadedFile(null);
     setUploadedFileName(`${code}-Trainees-45.xlsx`);
+    setBatchCodeInput(code);
     setBatchName(`DOJO Induction Batch ${String(nextNum).padStart(2, '0')}`);
+    setBatchStartDate('2026-12-16');
+    setUploadError('');
     setSuccessSummary(null);
     setRawRows(generateSampleUploadRows(code, 45));
   };
 
-  const handleConfirmBatchUpload = () => {
-    if (validRows.length === 0) return;
+  const handleConfirmBatchUpload = async () => {
+    const hasBinaryExcel = Boolean(uploadedFile && /\.(xlsx|xls)$/i.test(uploadedFile.name));
+    if (!hasBinaryExcel && validRows.length === 0) return;
+
     const first = validRows[0];
-    const timestamp = `${new Date().toISOString().slice(0, 10)} ${new Date().toLocaleTimeString(
-      'en-US',
-      { hour: '2-digit', minute: '2-digit', hour12: true }
-    )}`;
+    const resolvedBatchCode = (
+      first?.batchCode ||
+      batchCodeInput ||
+      `DOJO-B26-${String(existingBatches.length + 1).padStart(2, '0')}`
+    )
+      .trim()
+      .toUpperCase();
+    const resolvedStartDate = first?.doj || batchStartDate || new Date().toISOString().slice(0, 10);
+    const endDateObj = new Date(`${resolvedStartDate}T00:00:00.000Z`);
+    endDateObj.setUTCDate(endDateObj.getUTCDate() + 5);
+    const resolvedEndDate = endDateObj.toISOString().slice(0, 10);
+    const resolvedBatchName =
+      batchName.trim() || `${resolvedBatchCode} Induction Batch`;
 
-    const newTrainees: TraineeRecord[] = validRows.map((row, idx) => ({
-      id: `tr-up-${Date.now()}-${idx}`,
-      traineeId: row.lcEmplId.trim().toUpperCase(),
-      lcEmplId: row.lcEmplId.trim().toUpperCase(),
-      employeeCode: row.employeeCode,
-      name: row.name.trim(),
-      firstName: row.firstName,
-      middleName: row.middleName,
-      lastName: row.lastName,
-      email: `${row.name.trim().toLowerCase().replace(/\s+/g, '.')}@yazaki.com`,
-      phone: row.phone.trim(),
-      emergencyContactNo1: row.emergencyContactNo1,
-      gender: row.gender,
-      fathersName: row.fathersName,
-      referenceBy: row.referenceBy,
-      bloodGroup: row.bloodGroup,
-      maritalStatus: row.maritalStatus,
-      birthDate: row.birthDate,
-      reJoin: row.reJoin,
-      oldEmployeeCode: row.oldEmployeeCode,
-      qualification: row.qualification,
-      lastWorkingDate: row.lastWorkingDate,
-      trade: row.process || 'Wire Harness',
-      batch: row.batchCode.trim().toUpperCase(),
-      region: row.region,
-      plant: row.plant.trim() || plants[0]?.name || 'Gujarat Plant',
-      department: row.department.trim() || departments[0]?.name || 'Production',
-      subDepartment: row.subDepartment,
-      ycCategory: row.ycCategory,
-      customer: row.customer,
-      line: row.line,
-      process: row.process,
-      bus: row.bus,
-      routeNo: row.routeNo,
-      villagePostOffice: row.villagePostOffice,
-      district: row.district,
-      state: row.state,
-      pinCode: row.pinCode,
-      aadharCardNo: row.aadharCardNo,
-      panNo: row.panNo,
-      uan: row.uan,
-      esiNo: row.esiNo,
-      bankName: row.bankName,
-      bankBranch: row.bankBranch,
-      ifscCode: row.ifscCode,
-      bankAccountNo: row.bankAccountNo,
-      age: row.age,
-      apron: row.apron,
-      experience: row.experience,
-      shift: 'Shift A',
-      doj: row.doj,
-      barcode: buildBatchLinkedBarcode(row.batchCode, row.doj, row.lcEmplId),
-      barcodeStatus: 'Generated',
-      generatedAt: timestamp,
-    }));
+    setIsSubmitting(true);
+    setUploadError('');
 
-    const batchMeta: BatchMetaRecord = {
-      batchCode: first.batchCode.trim().toUpperCase(),
-      batchName: batchName.trim() || `${first.batchCode} Induction Batch`,
-      plant: first.plant.trim() || plants[0]?.name || 'Gujarat Plant',
-      department:
-        first.department.trim() || departments[0]?.name || 'Production',
-      doj: first.doj,
-      source: 'Excel Upload',
-      status: 'Active',
-    };
+    try {
+      // 1. Ensure batch exists in backend (or create it)
+      const allBatches = await trainingService.getBatches();
+      let backendBatch = allBatches.find(
+        (b) => b.batchNumber.toUpperCase() === resolvedBatchCode
+      );
+      if (!backendBatch) {
+        backendBatch = await trainingService.createBatch({
+          batchNumber: resolvedBatchCode,
+          batchName: resolvedBatchName,
+          startDate: resolvedStartDate,
+          endDate: resolvedEndDate,
+          scheduledDays: 5,
+          eligibilityDays: 4,
+          requiredPresentDays: 3,
+          maximumAbsences: 1,
+          isActive: true,
+        });
+      }
 
-    onBatchCreated(batchMeta, newTrainees);
-    setSuccessSummary({
-      batchCode: batchMeta.batchCode,
-      totalAdded: newTrainees.length,
-      barcodesGenerated: newTrainees.length,
-    });
+      // 2. Call the real backend trainee Excel upload API
+      const uploadResult = uploadedFile
+        ? await trainingService.uploadBatchTraineesExcel(
+            backendBatch.id,
+            uploadedFile
+          )
+        : await trainingService.uploadBatchTraineesRows(
+            backendBatch.id,
+            validRows.map((row) => ({
+              batch_code: resolvedBatchCode,
+              lc_empl_id: row.lcEmplId.trim().toUpperCase(),
+              employeecode: row.employeeCode,
+              employeename: row.name,
+              first_name: row.firstName || row.name.split(/\s+/)[0] || row.name,
+              middle_name: row.middleName,
+              last_name: row.lastName,
+              gender: row.gender.toUpperCase(),
+              fathersname: row.fathersName,
+              referenceby_contr: row.referenceBy,
+              bloodgroup: row.bloodGroup,
+              marital_status: row.maritalStatus,
+              contractfrom_doj: row.doj,
+              birthdate: row.birthDate,
+              rejoin: row.reJoin,
+              oldemployeecode: row.oldEmployeeCode,
+              qualification: row.qualification,
+              contactnoprimary: row.phone,
+              emergencycontactno1: row.emergencyContactNo1,
+              lastworkingdate: row.lastWorkingDate,
+              region: row.region,
+              plant: row.plant,
+              departmentcode: row.department,
+              subdepartmentcode: row.subDepartment,
+              yc_category: row.ycCategory,
+              customer: row.customer,
+              line: row.line,
+              process: row.process,
+              bus: row.bus,
+              route_no: row.routeNo,
+              village_post_office: row.villagePostOffice,
+              distt: row.district,
+              state: row.state,
+              pin_code: row.pinCode,
+              aadharcardno: row.aadharCardNo,
+              panno: row.panNo,
+              uan: row.uan,
+              esino: row.esiNo,
+              bankname: row.bankName,
+              bankbranch: row.bankBranch,
+              ifsccode: row.ifscCode,
+              bankaccountno: row.bankAccountNo,
+              age: row.age,
+              apron: row.apron,
+              exp: row.experience,
+            }))
+          );
+
+      const timestamp = `${new Date().toISOString().slice(0, 10)} ${new Date().toLocaleTimeString(
+        'en-US',
+        { hour: '2-digit', minute: '2-digit', hour12: true }
+      )}`;
+
+      const createdTrainees: TraineeRecord[] = uploadResult.succeeded.map((s) => ({
+        id: s.workerId,
+        traineeId: s.workerCode,
+        lcEmplId: s.workerCode,
+        name: s.fullName,
+        email: `${s.fullName.toLowerCase().replace(/\s+/g, '.')}@yazaki.com`,
+        phone: '—',
+        gender: 'Male',
+        trade: 'Wire Harness',
+        batch: backendBatch!.batchNumber,
+        plant: first?.plant.trim() || plants[0]?.name || 'Gujarat Plant',
+        department:
+          first?.department.trim() || departments[0]?.name || 'Production',
+        shift: 'Shift A',
+        doj: s.dateOfJoining,
+        barcode: s.temporaryBarcode.barcodeValue,
+        barcodeStatus: 'Generated',
+        generatedAt: timestamp,
+      }));
+
+      const batchMeta: BatchMetaRecord = {
+        id: backendBatch.id,
+        batchCode: backendBatch.batchNumber,
+        batchName: backendBatch.batchName ?? resolvedBatchName,
+        plant: first?.plant.trim() || plants[0]?.name || 'Gujarat Plant',
+        department:
+          first?.department.trim() || departments[0]?.name || 'Production',
+        doj: backendBatch.startDate.slice(0, 10),
+        endDate: backendBatch.endDate.slice(0, 10),
+        traineeCount: uploadResult.successCount,
+        source: 'Excel Upload',
+        status: backendBatch.isActive ? 'Active' : 'Completed',
+      };
+
+      onBatchCreated(batchMeta, createdTrainees);
+      setSuccessSummary({
+        batchCode: batchMeta.batchCode,
+        totalAdded: uploadResult.successCount,
+        barcodesGenerated: uploadResult.successCount,
+        failedCount: uploadResult.failureCount,
+      });
+
+      if (uploadResult.failureCount > 0) {
+        toast.warning(
+          `Uploaded ${uploadResult.successCount} trainee(s); ${uploadResult.failureCount} row(s) skipped (${uploadResult.failed[0]?.errors[0] ?? 'validation error'}).`
+        );
+      }
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Failed to upload batch trainees.';
+      setUploadError(msg);
+      toast.error(msg);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleIndividualSubmit = (e: FormEvent) => {
+  const handleIndividualSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const normId = form.lcEmplId.trim().toUpperCase();
     const resolvedName =
@@ -717,103 +830,143 @@ export function AddUploadBatchModal({
     }
 
     const normBatch = form.batchCode.trim().toUpperCase();
-    const timestamp = `${new Date().toISOString().slice(0, 10)} ${new Date().toLocaleTimeString(
-      'en-US',
-      { hour: '2-digit', minute: '2-digit', hour12: true }
-    )}`;
+    setIsSubmitting(true);
+    setIndError('');
 
-    const regionName =
-      regionalUnits.find((r) => r.id === form.regionId)?.name ?? '';
-    const plantName =
-      plants.find((p) => p.id === form.plantId)?.name ??
-      plants[0]?.name ??
-      'Gujarat Plant';
-    const departmentName =
-      departments.find((d) => d.id === form.departmentId)?.name ??
-      departments[0]?.name ??
-      'Production';
-    const subDepartmentName =
-      subDepartments.find((s) => s.id === form.subDepartmentId)?.name ?? '';
-    const ycCategoryName =
-      ycCategories.find((yc) => yc.id === form.ycCategoryId)?.name ?? '';
-    const customerName =
-      customers.find((c) => c.id === form.customerId)?.name ?? '';
-    const lineName = lines.find((l) => l.id === form.lineId)?.name ?? '';
-    const processName =
-      processes.find((pr) => pr.id === form.processId)?.name ?? '';
-
-    const newTrainee: TraineeRecord = {
-      id: `tr-ind-${Date.now()}`,
-      traineeId: normId,
-      lcEmplId: normId,
-      employeeCode: '',
-      name: resolvedName,
-      firstName: form.firstName.trim(),
-      middleName: form.middleName.trim(),
-      lastName: form.lastName.trim(),
-      email: `${resolvedName.toLowerCase().replace(/\s+/g, '.')}@yazaki.com`,
-      phone: form.contactNoPrimary.trim(),
-      emergencyContactNo1: form.emergencyContactNo1.trim(),
-      gender: form.gender,
-      fathersName: form.fathersName.trim(),
-      referenceBy: form.referenceBy.trim(),
-      bloodGroup: form.bloodGroup,
-      maritalStatus: form.maritalStatus,
-      birthDate: form.birthDate,
-      reJoin: form.reJoin,
-      oldEmployeeCode: form.oldEmployeeCode.trim(),
-      qualification: form.qualification.trim(),
-      lastWorkingDate: form.lastWorkingDate,
-      trade: processName || 'Wire Harness',
-      batch: normBatch,
-      region: regionName,
-      plant: plantName,
-      department: departmentName,
-      subDepartment: subDepartmentName,
-      ycCategory: ycCategoryName,
-      customer: customerName,
-      line: lineName,
-      process: processName,
-      bus: form.bus,
-      routeNo: form.routeNo.trim(),
-      villagePostOffice: form.villagePostOffice.trim(),
-      district: form.district.trim(),
-      state: form.state.trim(),
-      pinCode: form.pinCode.trim(),
-      aadharCardNo: form.aadharCardNo.trim(),
-      panNo: form.panNo.trim().toUpperCase(),
-      uan: form.uan.trim(),
-      esiNo: form.esiNo.trim(),
-      bankName: form.bankName.trim(),
-      bankBranch: form.bankBranch.trim(),
-      ifscCode: form.ifscCode.trim().toUpperCase(),
-      bankAccountNo: form.bankAccountNo.trim(),
-      age: form.age.trim(),
-      apron: form.apron,
-      experience: form.experience.trim(),
-      shift: 'Shift A',
-      doj: form.doj,
-      barcode: buildBatchLinkedBarcode(normBatch, form.doj, normId),
-      barcodeStatus: 'Generated',
-      generatedAt: timestamp,
-    };
-
-    const batchExists = existingBatches.some((b) => b.batchCode === normBatch);
-    const newBatchMeta: BatchMetaRecord | undefined = batchExists
-      ? undefined
-      : {
-          batchCode: normBatch,
+    try {
+      const allBatches = await trainingService.getBatches();
+      let backendBatch = allBatches.find(
+        (b) => b.batchNumber.toUpperCase() === normBatch
+      );
+      if (!backendBatch) {
+        const endDateObj = new Date(`${form.doj}T00:00:00.000Z`);
+        endDateObj.setUTCDate(endDateObj.getUTCDate() + 5);
+        backendBatch = await trainingService.createBatch({
+          batchNumber: normBatch,
           batchName: `${normBatch} Manual Batch`,
-          plant: plantName,
-          department: departmentName,
-          doj: form.doj,
-          source: 'Manual',
-          status: 'Active',
-        };
+          startDate: form.doj,
+          endDate: endDateObj.toISOString().slice(0, 10),
+          isActive: true,
+        });
+      }
 
-    onIndividualAdded(newTrainee, newBatchMeta);
-    resetAll();
-    onOpenChange(false);
+      const nameParts = resolvedName.split(/\s+/).filter(Boolean);
+      const expNumMatch = form.experience.trim().match(/\d+(\.\d+)?/);
+      const expYears = expNumMatch ? Number(expNumMatch[0]) : null;
+      const maritalUpper = form.maritalStatus.trim().toUpperCase();
+      const normalizedMarital =
+        maritalUpper === 'MARRIED'
+          ? ('MARRIED' as const)
+          : maritalUpper === 'UNMARRIED' || maritalUpper === 'SINGLE'
+            ? ('UNMARRIED' as const)
+            : maritalUpper === 'OTHER'
+              ? ('OTHER' as const)
+              : null;
+
+      const registered = await workersService.registerTrainee({
+        workerCode: normId,
+        employeeCode: form.employeeCode.trim() || null,
+        firstName: form.firstName.trim() || nameParts[0] || resolvedName,
+        middleName: form.middleName.trim() || null,
+        lastName:
+          form.lastName.trim() ||
+          (nameParts.length > 1 ? nameParts[nameParts.length - 1] : null),
+        fullName: resolvedName,
+        fatherName: form.fathersName.trim() || null,
+        gender: form.gender.toUpperCase() as 'MALE' | 'FEMALE' | 'OTHER',
+        dateOfBirth: form.birthDate || null,
+        bloodGroup: form.bloodGroup || null,
+        maritalStatus: normalizedMarital,
+        qualification: form.qualification.trim() || null,
+        experienceYears: expYears,
+        dateOfJoining: form.doj,
+        isRejoin: form.reJoin.trim().toLowerCase() === 'yes',
+        oldEmployeeCode: form.oldEmployeeCode.trim() || null,
+        lastWorkingDate: form.lastWorkingDate || null,
+        contractorReference: form.referenceBy.trim() || null,
+        primaryContact: form.contactNoPrimary.trim(),
+        emergencyContact: form.emergencyContactNo1.trim() || null,
+        apronRequired: form.apron.trim().toLowerCase() !== 'no',
+        usesBus: form.bus.trim().toLowerCase() === 'yes',
+        routeNumber: form.routeNo.trim() || null,
+        villagePostOffice: form.villagePostOffice.trim() || null,
+        district: form.district.trim() || null,
+        state: form.state.trim() || null,
+        pinCode: form.pinCode.trim() || null,
+        aadhaar: form.aadharCardNo.trim() || null,
+        pan: form.panNo.trim().toUpperCase() || null,
+        uan: form.uan.trim() || null,
+        esiNumber: form.esiNo.trim() || null,
+        bankName: form.bankName.trim() || null,
+        bankBranch: form.bankBranch.trim() || null,
+        ifscCode: form.ifscCode.trim().toUpperCase() || null,
+        bankAccountNumber: form.bankAccountNo.trim() || null,
+        batchId: backendBatch.id,
+      });
+
+      const timestamp = `${new Date().toISOString().slice(0, 10)} ${new Date().toLocaleTimeString(
+        'en-US',
+        { hour: '2-digit', minute: '2-digit', hour12: true }
+      )}`;
+      const plantName =
+        plants.find((p) => p.id === form.plantId)?.name ??
+        plants[0]?.name ??
+        'Gujarat Plant';
+      const departmentName =
+        departments.find((d) => d.id === form.departmentId)?.name ??
+        departments[0]?.name ??
+        'Production';
+      const processName =
+        processes.find((pr) => pr.id === form.processId)?.name ?? '';
+
+      const newTrainee: TraineeRecord = {
+        id: registered.worker.id,
+        traineeId: registered.worker.workerCode,
+        lcEmplId: registered.worker.workerCode,
+        employeeCode: registered.worker.employeeCode ?? '',
+        name: registered.worker.fullName,
+        email: `${resolvedName.toLowerCase().replace(/\s+/g, '.')}@yazaki.com`,
+        phone: registered.worker.primaryContact,
+        gender: form.gender,
+        trade: processName || 'Wire Harness',
+        batch: backendBatch.batchNumber,
+        plant: plantName,
+        department: departmentName,
+        shift: 'Shift A',
+        doj: form.doj,
+        barcode:
+          (registered as { temporaryBarcode?: { barcodeValue?: string } | null })
+            .temporaryBarcode?.barcodeValue ??
+          buildBatchLinkedBarcode(normBatch, form.doj, normId),
+        barcodeStatus: 'Generated',
+        generatedAt: timestamp,
+      };
+
+      const batchExists = existingBatches.some((b) => b.batchCode === normBatch);
+      const newBatchMeta: BatchMetaRecord | undefined = batchExists
+        ? undefined
+        : {
+            id: backendBatch.id,
+            batchCode: backendBatch.batchNumber,
+            batchName: backendBatch.batchName ?? `${normBatch} Manual Batch`,
+            plant: plantName,
+            department: departmentName,
+            doj: form.doj,
+            endDate: backendBatch.endDate.slice(0, 10),
+            source: 'Manual',
+            status: 'Active',
+          };
+
+      onIndividualAdded(newTrainee, newBatchMeta);
+      resetAll();
+      onOpenChange(false);
+    } catch (err) {
+      setIndError(
+        err instanceof Error ? err.message : 'Failed to register trainee.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -1109,10 +1262,58 @@ export function AddUploadBatchModal({
                 </div>
               )}
 
+              {uploadedFile && /\.(xlsx|xls)$/i.test(uploadedFile.name) && (
+                <div className="grid grid-cols-1 gap-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 sm:grid-cols-3">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-navy-900">
+                      Batch Code
+                    </label>
+                    <input
+                      type="text"
+                      value={batchCodeInput}
+                      onChange={(e) =>
+                        setBatchCodeInput(e.target.value.toUpperCase())
+                      }
+                      className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-xs font-semibold text-navy-900 focus:border-navy-700 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-navy-900">
+                      Batch Name
+                    </label>
+                    <input
+                      type="text"
+                      value={batchName}
+                      onChange={(e) => setBatchName(e.target.value)}
+                      className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-navy-900 focus:border-navy-700 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-navy-900">
+                      Start Date (DOJ)
+                    </label>
+                    <input
+                      type="date"
+                      value={batchStartDate}
+                      onChange={(e) => setBatchStartDate(e.target.value)}
+                      className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-navy-900 focus:border-navy-700 focus:outline-none"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {uploadError && (
+                <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span>{uploadError}</span>
+                </div>
+              )}
+
               <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
                 <Button
                   variant="secondary"
                   size="sm"
+                  disabled={isSubmitting}
                   onClick={() => handleOpenChange(false)}
                 >
                   Cancel
@@ -1120,10 +1321,18 @@ export function AddUploadBatchModal({
                 <Button
                   variant="primary"
                   size="sm"
-                  disabled={validRows.length === 0}
-                  onClick={handleConfirmBatchUpload}
+                  disabled={
+                    isSubmitting ||
+                    (!(uploadedFile && /\.(xlsx|xls)$/i.test(uploadedFile.name)) &&
+                      validRows.length === 0)
+                  }
+                  onClick={() => void handleConfirmBatchUpload()}
                 >
-                  Confirm Batch Creation ({validRows.length} Valid)
+                  {isSubmitting
+                    ? 'Uploading Batch...'
+                    : uploadedFile && /\.(xlsx|xls)$/i.test(uploadedFile.name)
+                      ? 'Confirm & Upload Excel Batch'
+                      : `Confirm Batch Creation (${validRows.length} Valid)`}
                 </Button>
               </div>
             </div>

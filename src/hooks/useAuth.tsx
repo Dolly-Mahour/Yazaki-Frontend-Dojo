@@ -6,7 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { loginApi } from '../lib/api';
+import { useAuthService } from '../services';
 import type { AuthSession, User } from '../types';
 
 const STORAGE_KEY = 'dojo_2_0_auth_session';
@@ -72,13 +72,14 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const authService = useAuthService();
   const [session, setSession] = useState<AuthSession | null>(() =>
     loadStoredSession()
   );
 
   const login = useCallback(
     async (username: string, password: string, rememberMe: boolean) => {
-      const data = await loginApi({
+      const data = await authService.login({
         username: username.trim(),
         password,
         rememberMe,
@@ -105,7 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       saveStoredSession(nextSession);
       setSession(nextSession);
     },
-    []
+    [authService]
   );
 
   const logout = useCallback(() => {

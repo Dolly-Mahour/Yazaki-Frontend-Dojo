@@ -6,6 +6,7 @@ import {
   ClipboardList,
   Download,
   Eye,
+  FileSpreadsheet,
   Link2,
   MoreHorizontal,
   PauseCircle,
@@ -14,20 +15,28 @@ import {
   Search,
   UserCheck,
   UserMinus,
+  UserPlus,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { Button } from '../../../components/ui/Button';
 import { FilterPanelCard } from '../../../components/ui/FilterPanelCard';
+import {
+  useHierarchyService,
+  useWorkersService,
+  type FullHierarchyData,
+  type WorkerRecord,
+} from '../../../services';
 import { cn } from '../../../utils/cn';
 import { INITIAL_HIERARCHY_DATA } from '../RegionalHierarchy/mockData';
-import { useLmsDemo } from '../shared/LmsDemoContext';
+import { AddEmployeeModal } from './components/AddEmployeeModal';
 import { EmployeeEditModal } from './components/EmployeeEditModal';
 import {
   EmployeeProfileDrawer,
   type HierarchyLookupMaps,
 } from './components/EmployeeProfileDrawer';
+import { UploadEmployeesExcelModal } from './components/UploadEmployeesExcelModal';
 import {
   EMPLOYEE_STATUSES,
   getEmployeeInitials,
@@ -56,7 +65,74 @@ const SKILL_BADGE: Record<SkillLevel, string> = {
 };
 
 export function EmployeeManagementPage() {
-  const { employees, updateEmployeeRecord } = useLmsDemo();
+  const workersService = useWorkersService();
+  const hierarchyService = useHierarchyService();
+
+  const [liveWorkers, setLiveWorkers] = useState<WorkerRecord[]>([]);
+  const [liveHierarchy, setLiveHierarchy] = useState<FullHierarchyData | null>(
+    null
+  );
+  const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  const [addModalOpen, setAddModalOpen] = useState(false);
+
+  const loadLiveEmployees = useCallback(async () => {
+    try {
+      const [empRes, hierarchyRes] = await Promise.all([
+        workersService.getAllEmployees({ pageSize: 200 }),
+        hierarchyService.getFullHierarchy(),
+      ]);
+      setLiveWorkers(empRes.items);
+      setLiveHierarchy(hierarchyRes);
+    } catch {
+      // Keep empty live list if backend is unreachable
+    }
+  }, [workersService, hierarchyService]);
+
+  useEffect(() => {
+    void loadLiveEmployees();
+  }, [loadLiveEmployees]);
+
+  const employees: EmployeeRecord[] = useMemo(() => {
+    return liveWorkers.map((w) => {
+      const joined = (w.dateOfJoining ?? w.createdAt).slice(0, 10);
+      const converted = (w.convertedAt ?? w.createdAt).slice(0, 10);
+      return {
+        id: w.id,
+        employeeId: w.employeeCode ?? w.workerCode,
+        traineeId: w.workerCode,
+        fullName: w.fullName,
+        email: `${w.workerCode.toLowerCase()}@yazaki.com`,
+        mobileNumber: w.primaryContact,
+        joiningDate: joined,
+        regionalUnitId: w.regionId ? String(w.regionId) : '',
+        plantId: w.plantId ? String(w.plantId) : '',
+        departmentId: w.departmentId ? String(w.departmentId) : '',
+        subDepartmentId: w.subDepartmentId ? String(w.subDepartmentId) : '',
+        lineId: w.lineId ? String(w.lineId) : '',
+        processId: w.processId ? String(w.processId) : '',
+        shift: (w.shiftId ?? 'Shift A') as EmployeeRecord['shift'],
+        skillLevel: 'L1',
+        operatorLicenseStatus: 'Pending Evaluation',
+        status: w.status === 'INACTIVE' ? 'Inactive' : 'Active',
+        supervisorName: w.convertedBy ?? 'DOJO System',
+        avatarColor: 'bg-navy-800',
+        lastUpdated: w.updatedAt.slice(0, 10),
+        traineeHistory: {
+          batchCode: 'DOJO-LIVE',
+          inductionStartDate: joined,
+          inductionCompletionDate: converted,
+          conversionDate: converted,
+          day1To3Score: 0,
+          medicalStatus: 'Fit',
+          medicalClearedDate: joined,
+          approvedByInstructor: w.convertedBy ?? 'DOJO System',
+          ojtHoursCompleted: 0,
+          ojtHoursRequired: 48,
+          remarks: 'Employee record loaded from DOJO 2.0 backend.',
+        },
+      };
+    });
+  }, [liveWorkers]);
 
   // Filters & Search
   const [searchQuery, setSearchQuery] = useState('');
@@ -83,14 +159,69 @@ export function EmployeeManagementPage() {
     null
   );
 
-  const {
-    regionalUnits,
-    plants,
-    departments,
-    subDepartments,
-    lines,
-    processes,
-  } = INITIAL_HIERARCHY_DATA;
+  const regionalUnits = useMemo(
+    () =>
+      liveHierarchy
+        ? liveHierarchy.regionalUnits.map((r) => ({
+            id: String(r.id),
+            name: r.name,
+          }))
+        : INITIAL_HIERARCHY_DATA.regionalUnits,
+    [liveHierarchy]
+  );
+  const plants = useMemo(
+    () =>
+      liveHierarchy
+        ? liveHierarchy.units.map((u) => ({
+            id: String(u.id),
+            regionalUnitId: String(u.regionalUnitId),
+            name: u.name,
+          }))
+        : INITIAL_HIERARCHY_DATA.plants,
+    [liveHierarchy]
+  );
+  const departments = useMemo(
+    () =>
+      liveHierarchy
+        ? liveHierarchy.departments.map((d) => ({
+            id: String(d.id),
+            plantId: String(d.unitId),
+            name: d.name,
+          }))
+        : INITIAL_HIERARCHY_DATA.departments,
+    [liveHierarchy]
+  );
+  const subDepartments = useMemo(
+    () =>
+      liveHierarchy
+        ? liveHierarchy.subDepartments.map((s) => ({
+            id: String(s.id),
+            departmentId: String(s.departmentId),
+            name: s.name,
+          }))
+        : INITIAL_HIERARCHY_DATA.subDepartments,
+    [liveHierarchy]
+  );
+  const lines = useMemo(
+    () =>
+      liveHierarchy
+        ? liveHierarchy.lines.map((l) => ({
+            id: String(l.id),
+            name: l.name,
+          }))
+        : INITIAL_HIERARCHY_DATA.lines,
+    [liveHierarchy]
+  );
+  const processes = useMemo(
+    () =>
+      liveHierarchy
+        ? liveHierarchy.processes.map((p) => ({
+            id: String(p.id),
+            name: p.name,
+          }))
+        : INITIAL_HIERARCHY_DATA.processes,
+    [liveHierarchy]
+  );
 
   // Hierarchy lookup maps
   const lookups: HierarchyLookupMaps = useMemo(
@@ -218,22 +349,51 @@ export function EmployeeManagementPage() {
     setCurrentPage(1);
   };
 
-  const handleSaveEmployee = (updated: EmployeeRecord) => {
-    updateEmployeeRecord(updated);
-    toast.success(`Updated employee record for ${updated.fullName}.`);
+  const handleSaveEmployee = async (updated: EmployeeRecord) => {
+    try {
+      const nameParts = updated.fullName.trim().split(/\s+/).filter(Boolean);
+      await workersService.updateWorker(updated.id, {
+        firstName: nameParts[0] || updated.fullName,
+        lastName:
+          nameParts.length > 1 ? nameParts[nameParts.length - 1] : null,
+        fullName: updated.fullName,
+        primaryContact: updated.mobileNumber,
+        regionId: updated.regionalUnitId ? Number(updated.regionalUnitId) : null,
+        plantId: updated.plantId ? Number(updated.plantId) : null,
+        departmentId: updated.departmentId ? Number(updated.departmentId) : null,
+        subDepartmentId: updated.subDepartmentId
+          ? Number(updated.subDepartmentId)
+          : null,
+        lineId: updated.lineId ? Number(updated.lineId) : null,
+        processId: updated.processId ? Number(updated.processId) : null,
+        shiftId: updated.shift,
+        status: updated.status === 'Inactive' ? 'INACTIVE' : 'EMPLOYEE',
+      });
+      await loadLiveEmployees();
+      toast.success(`Updated employee record for ${updated.fullName}.`);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Failed to update employee record.'
+      );
+    }
   };
 
-  const handleQuickStatusChange = (
+  const handleQuickStatusChange = async (
     emp: EmployeeRecord,
     nextStatus: EmployeeStatus
   ) => {
     if (emp.status === nextStatus) return;
-    updateEmployeeRecord({
-      ...emp,
-      status: nextStatus,
-      lastUpdated: new Date().toISOString().slice(0, 10),
-    });
-    toast.info(`${emp.fullName} status updated to "${nextStatus}".`);
+    try {
+      await workersService.updateWorker(emp.id, {
+        status: nextStatus === 'Inactive' ? 'INACTIVE' : 'EMPLOYEE',
+      });
+      await loadLiveEmployees();
+      toast.info(`${emp.fullName} status updated to "${nextStatus}".`);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Failed to update status.'
+      );
+    }
   };
 
   const handleExportCsv = () => {
@@ -311,14 +471,32 @@ export function EmployeeManagementPage() {
           { label: 'Employee Management' },
         ]}
         actions={
-          <Button
-            variant="secondary"
-            size="sm"
-            leftIcon={<Download className="h-3.5 w-3.5" />}
-            onClick={handleExportCsv}
-          >
-            Export Employees
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="navy"
+              size="sm"
+              leftIcon={<UserPlus className="h-3.5 w-3.5" />}
+              onClick={() => setAddModalOpen(true)}
+            >
+              Add Employee
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              leftIcon={<FileSpreadsheet className="h-3.5 w-3.5" />}
+              onClick={() => setUploadModalOpen(true)}
+            >
+              Upload Excel
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<Download className="h-3.5 w-3.5" />}
+              onClick={handleExportCsv}
+            >
+              Export Employees
+            </Button>
+          </div>
         }
       />
 
@@ -816,6 +994,25 @@ export function EmployeeManagementPage() {
         onEdit={(emp) => setEditingEmployeeId(emp.id)}
       />
 
+      {/* Add Single Employee Modal */}
+      <AddEmployeeModal
+        open={addModalOpen}
+        onOpenChange={setAddModalOpen}
+        hierarchy={liveHierarchy}
+        onCreated={async () => {
+          await loadLiveEmployees();
+        }}
+      />
+
+      {/* Upload Employees Excel Modal (displays inline Excel & row-wise errors) */}
+      <UploadEmployeesExcelModal
+        open={uploadModalOpen}
+        onOpenChange={setUploadModalOpen}
+        onUploaded={async () => {
+          await loadLiveEmployees();
+        }}
+      />
+
       {/* Employee Edit Modal */}
       <EmployeeEditModal
         employee={editingEmployee}
@@ -823,7 +1020,7 @@ export function EmployeeManagementPage() {
         onOpenChange={(open) => {
           if (!open) setEditingEmployeeId(null);
         }}
-        onSave={handleSaveEmployee}
+        onSave={(updated) => void handleSaveEmployee(updated)}
       />
     </div>
   );

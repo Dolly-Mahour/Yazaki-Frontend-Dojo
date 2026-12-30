@@ -2,11 +2,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  FileSpreadsheet,
   Search,
+  Upload,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { toast } from 'sonner';
 import { Button } from '../../../../components/ui/Button';
 import { FilterPanelCard } from '../../../../components/ui/FilterPanelCard';
 import { cn } from '../../../../utils/cn';
@@ -17,6 +16,8 @@ import type {
 
 interface EmployeeAttendanceTabProps {
   records: EmployeeAttendanceRecord[];
+  onOpenUploadModal?: () => void;
+  dateRangeOverride?: { from: string; to: string } | null;
 }
 
 const EMP_STATUS_BADGE: Record<EmployeeAttendanceStatus, string> = {
@@ -26,18 +27,32 @@ const EMP_STATUS_BADGE: Record<EmployeeAttendanceStatus, string> = {
   'On Leave': 'border-slate-200 bg-slate-100 text-slate-600',
 };
 
-export function EmployeeAttendanceTab({ records }: EmployeeAttendanceTabProps) {
+export function EmployeeAttendanceTab({
+  records,
+  onOpenUploadModal,
+  dateRangeOverride = null,
+}: EmployeeAttendanceTabProps) {
   const [plantFilter, setPlantFilter] = useState('ALL');
   const [departmentFilter, setDepartmentFilter] = useState('ALL');
   const [shiftFilter, setShiftFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState<
     'ALL' | EmployeeAttendanceStatus
   >('ALL');
-  const [fromDate, setFromDate] = useState('2026-12-12');
-  const [toDate, setToDate] = useState('2026-12-15');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+
+  useEffect(() => {
+    if (!dateRangeOverride) return;
+    setFromDate((prev) =>
+      !prev || dateRangeOverride.from < prev ? dateRangeOverride.from : prev
+    );
+    setToDate((prev) =>
+      !prev || dateRangeOverride.to > prev ? dateRangeOverride.to : prev
+    );
+  }, [dateRangeOverride]);
 
   const plantOptions = useMemo(
     () => Array.from(new Set(records.map((r) => r.plant))),
@@ -104,58 +119,6 @@ export function EmployeeAttendanceTab({ records }: EmployeeAttendanceTabProps) {
     startIndex + pageSize
   );
 
-  const handleExportCsv = () => {
-    if (filteredRecords.length === 0) {
-      toast.warning('No employee attendance records available to export.');
-      return;
-    }
-    const headers = [
-      'Employee ID',
-      'Trainee ID',
-      'Employee Name',
-      'Plant',
-      'Department',
-      'Line',
-      'Shift',
-      'Skill Level',
-      'Date',
-      'Check-In',
-      'Check-Out',
-      'Status',
-      'Source',
-    ];
-    const rows = filteredRecords.map((r) => [
-      r.employeeId,
-      r.traineeId,
-      r.employeeName,
-      r.plant,
-      r.department,
-      r.line,
-      r.shift,
-      r.skillLevel,
-      r.date,
-      r.checkInTime,
-      r.checkOutTime,
-      r.status,
-      r.source,
-    ]);
-    const csv = [headers, ...rows]
-      .map((line) =>
-        line.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')
-      )
-      .join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `employee_attendance_${toDate || 'register'}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
-    toast.success(
-      `Exported ${filteredRecords.length} employee attendance record(s) to CSV.`
-    );
-  };
-
   return (
     <div className="space-y-5">
       {/* Unified Filter Panel Card */}
@@ -182,10 +145,10 @@ export function EmployeeAttendanceTab({ records }: EmployeeAttendanceTabProps) {
             <Button
               variant="secondary"
               size="sm"
-              leftIcon={<FileSpreadsheet className="h-3.5 w-3.5" />}
-              onClick={handleExportCsv}
+              leftIcon={<Upload className="h-3.5 w-3.5 text-emerald-600" />}
+              onClick={onOpenUploadModal}
             >
-              Export CSV
+              Upload Excel
             </Button>
           </div>
         }

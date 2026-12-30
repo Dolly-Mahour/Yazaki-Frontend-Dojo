@@ -56,6 +56,7 @@ export interface YcCategory {
 
 export interface Customer {
   id: string;
+  ycCategoryId?: string;
   name: string;
   code: string;
   description: string;
@@ -87,6 +88,7 @@ export interface ProcessItem {
   name: string;
   code: string;
   description: string;
+  isCritical?: boolean;
   status: EntityStatus;
 }
 
@@ -110,6 +112,7 @@ export interface TreeNodeView {
   status: EntityStatus;
   description?: string;
   location?: string;
+  isCritical?: boolean;
   childCount: number;
   childUnitLabel: string;
   parentChain: Array<{ level: HierarchyLevel; name: string }>;

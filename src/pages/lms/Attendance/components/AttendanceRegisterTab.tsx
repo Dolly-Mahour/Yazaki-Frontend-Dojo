@@ -2,30 +2,25 @@ import {
   ChevronLeft,
   ChevronRight,
   Eye,
-  FileDown,
-  FileSpreadsheet,
   Search,
+  Upload,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { toast } from 'sonner';
 import { Button } from '../../../../components/ui/Button';
 import { FilterPanelCard } from '../../../../components/ui/FilterPanelCard';
 import { cn } from '../../../../utils/cn';
-import { BATCHES, DEPARTMENTS, PLANTS } from '../mockData';
 import type {
   AttendanceRecord,
   AttendanceStatus,
   TraineeRecord,
 } from '../types';
-import {
-  exportAttendanceCsv,
-  openPrintableAttendanceRegister,
-} from '../utils/printBarcodes';
 
 interface AttendanceRegisterTabProps {
   trainees: TraineeRecord[];
   attendanceRecords: AttendanceRecord[];
+  onOpenUploadModal?: () => void;
+  dateRangeOverride?: { from: string; to: string } | null;
 }
 
 const ATTENDANCE_BADGE_CLASS: Record<AttendanceStatus, string> = {
@@ -37,6 +32,8 @@ const ATTENDANCE_BADGE_CLASS: Record<AttendanceStatus, string> = {
 export function AttendanceRegisterTab({
   trainees,
   attendanceRecords,
+  onOpenUploadModal,
+  dateRangeOverride = null,
 }: AttendanceRegisterTabProps) {
   const navigate = useNavigate();
   const [plantFilter, setPlantFilter] = useState('ALL');
@@ -45,11 +42,47 @@ export function AttendanceRegisterTab({
   const [statusFilter, setStatusFilter] = useState<'ALL' | AttendanceStatus>(
     'ALL'
   );
-  const [fromDate, setFromDate] = useState('2026-12-08');
-  const [toDate, setToDate] = useState('2026-12-15');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+
+  const plantOptions = useMemo(
+    () =>
+      Array.from(
+        new Set(attendanceRecords.map((r) => r.plant).filter((v) => v && v !== '—'))
+      ),
+    [attendanceRecords]
+  );
+  const departmentOptions = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          attendanceRecords
+            .map((r) => r.department)
+            .filter((v) => v && v !== '—')
+        )
+      ),
+    [attendanceRecords]
+  );
+  const batchOptions = useMemo(
+    () =>
+      Array.from(
+        new Set(attendanceRecords.map((r) => r.batch).filter(Boolean))
+      ),
+    [attendanceRecords]
+  );
+
+  useEffect(() => {
+    if (!dateRangeOverride) return;
+    setFromDate((prev) =>
+      !prev || dateRangeOverride.from < prev ? dateRangeOverride.from : prev
+    );
+    setToDate((prev) =>
+      !prev || dateRangeOverride.to > prev ? dateRangeOverride.to : prev
+    );
+  }, [dateRangeOverride]);
 
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -104,30 +137,6 @@ export function AttendanceRegisterTab({
     startIndex + pageSize
   );
 
-  const handleExportExcel = () => {
-    if (filteredRecords.length === 0) {
-      toast.warning('No attendance records available to export.');
-      return;
-    }
-    exportAttendanceCsv(filteredRecords);
-    toast.success(
-      `Exported ${filteredRecords.length} attendance record(s) to CSV (Excel compatible).`
-    );
-  };
-
-  const handleExportPdf = () => {
-    if (filteredRecords.length === 0) {
-      toast.warning('No attendance records available to export.');
-      return;
-    }
-    const opened = openPrintableAttendanceRegister(filteredRecords);
-    if (opened) {
-      toast.info('Use "Save as PDF" in the print dialog to download the PDF.');
-    } else {
-      toast.error('Please allow popups to open the printable PDF report.');
-    }
-  };
-
   return (
     <div className="space-y-5">
       {/* Unified Filter Panel Card */}
@@ -156,18 +165,10 @@ export function AttendanceRegisterTab({
             <Button
               variant="secondary"
               size="sm"
-              leftIcon={<FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />}
-              onClick={handleExportExcel}
+              leftIcon={<Upload className="h-3.5 w-3.5 text-emerald-600" />}
+              onClick={onOpenUploadModal}
             >
-              Excel
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              leftIcon={<FileDown className="h-3.5 w-3.5 text-brand-600" />}
-              onClick={handleExportPdf}
-            >
-              PDF
+              Upload Excel
             </Button>
           </div>
         }
@@ -194,7 +195,7 @@ export function AttendanceRegisterTab({
           className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
         >
           <option value="ALL">All Plants</option>
-          {PLANTS.map((p) => (
+          {plantOptions.map((p) => (
             <option key={p} value={p}>
               {p}
             </option>
@@ -209,7 +210,7 @@ export function AttendanceRegisterTab({
           className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
         >
           <option value="ALL">All Depts</option>
-          {DEPARTMENTS.map((d) => (
+          {departmentOptions.map((d) => (
             <option key={d} value={d}>
               {d}
             </option>
@@ -223,7 +224,7 @@ export function AttendanceRegisterTab({
           className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
         >
           <option value="ALL">All Batches</option>
-          {BATCHES.map((b) => (
+          {batchOptions.map((b) => (
             <option key={b} value={b}>
               {b}
             </option>

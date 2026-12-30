@@ -512,7 +512,9 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
     const subProcesses = dataset.processes.filter(
       (pr) => pr.subDepartmentId === subDeptId
     );
-    const subCustCount = new Set(subLines.flatMap((l) => l.customerIds)).size;
+    const subCustCount = dataset.customers.filter((c) =>
+      subYcCategories.some((yc) => yc.id === c.ycCategoryId)
+    ).length;
 
     title = 'YC Categories';
     subtitle = `Yazaki Corporation (YC) Categories under ${currentSub?.name ?? 'Sub-department'} (${currentDept?.name ?? ''}). Drill down to Customers.`;
@@ -578,8 +580,9 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
       },
     ];
     rows = subYcCategories.map((yc, idx) => {
-      const ycLines = dataset.lines.filter((l) => l.ycCategoryId === yc.id);
-      const custCount = new Set(ycLines.flatMap((l) => l.customerIds)).size;
+      const custCount = dataset.customers.filter(
+        (c) => c.ycCategoryId === yc.id
+      ).length;
       const node: TreeNodeView = {
         key: yc.id,
         entityId: yc.id,
@@ -634,8 +637,10 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
     const mappedCustomerIds = Array.from(
       new Set(ycLines.flatMap((l) => l.customerIds))
     );
-    const subCustomers = dataset.customers.filter((c) =>
-      mappedCustomerIds.includes(c.id)
+    const subCustomers = dataset.customers.filter(
+      (c) =>
+        (ycCategoryId && c.ycCategoryId === ycCategoryId) ||
+        mappedCustomerIds.includes(c.id)
     );
     const ycLineIdSet = new Set(ycLines.map((l) => l.id));
     const subProcesses = dataset.processes.filter((pr) =>
@@ -994,6 +999,7 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
         name: pr.name,
         code: pr.code,
         description: pr.description,
+        isCritical: pr.isCritical,
         status: pr.status,
         childCount: 0,
         childUnitLabel: '',

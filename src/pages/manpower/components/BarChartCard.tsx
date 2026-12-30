@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type MouseEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { cn } from '../../../utils/cn';
 
 export interface ChartSeries {
@@ -44,6 +45,26 @@ export function BarChartCard({
   compact = false,
 }: BarChartCardProps) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [tooltipPos, setTooltipPos] = useState<{
+    left: number;
+    top: number;
+  } | null>(null);
+
+  const handleBarEnter = (idx: number, e: MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setHoveredIdx(idx);
+    setTooltipPos({
+      left: rect.left + rect.width / 2,
+      top: rect.top - 8,
+    });
+  };
+
+  const handleBarLeave = () => {
+    setHoveredIdx(null);
+    setTooltipPos(null);
+  };
+
+  const hoveredDatum = hoveredIdx !== null ? data[hoveredIdx] ?? null : null;
 
   const computedMax = Math.max(
     1,
@@ -180,41 +201,13 @@ export function BarChartCard({
                   return (
                     <div
                       key={datum.label}
-                      onMouseEnter={() => setHoveredIdx(idx)}
-                      onMouseLeave={() => setHoveredIdx(null)}
+                      onMouseEnter={(e) => handleBarEnter(idx, e)}
+                      onMouseLeave={handleBarLeave}
                       className={cn(
                         'relative flex h-full min-w-0 flex-1 flex-col items-center justify-end',
                         compact ? 'px-0.5' : 'px-1'
                       )}
                     >
-                      {/* Hover Tooltip */}
-                      {isHovered && (
-                        <div className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1.5 w-max min-w-[136px] -translate-x-1/2 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-left shadow-lg">
-                          <p className="mb-1 text-[11px] font-bold text-navy-900">
-                            {datum.label}
-                          </p>
-                          <div className="space-y-0.5">
-                            {series.map((s) => (
-                              <div
-                                key={s.key}
-                                className="flex items-center justify-between gap-3 text-[11px]"
-                              >
-                                <span className="inline-flex items-center gap-1.5 text-slate-600">
-                                  <span
-                                    className="h-2 w-2 shrink-0 rounded-xs"
-                                    style={{ backgroundColor: s.color }}
-                                  />
-                                  {s.tooltipLabel ?? s.label}
-                                </span>
-                                <span className="font-bold text-navy-900">
-                                  {datum.values[s.key] ?? 0}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
                       {/* Bar Group */}
                       <div
                         className={cn(
@@ -303,6 +296,44 @@ export function BarChartCard({
           </div>
         ))}
       </div>
+
+      {/* Portal Hover Tooltip (never clipped by scrollable chart containers) */}
+      {hoveredDatum &&
+        tooltipPos &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="pointer-events-none fixed z-50 w-max min-w-[144px] -translate-x-1/2 -translate-y-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-left shadow-lg"
+            style={{
+              left: `${tooltipPos.left}px`,
+              top: `${tooltipPos.top}px`,
+            }}
+          >
+            <p className="mb-1 text-[11px] font-bold text-navy-900">
+              {hoveredDatum.label}
+            </p>
+            <div className="space-y-0.5">
+              {series.map((s) => (
+                <div
+                  key={s.key}
+                  className="flex items-center justify-between gap-4 text-[11px]"
+                >
+                  <span className="inline-flex items-center gap-1.5 text-slate-600">
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-xs"
+                      style={{ backgroundColor: s.color }}
+                    />
+                    {s.tooltipLabel ?? s.label}
+                  </span>
+                  <span className="font-bold text-navy-900">
+                    {hoveredDatum.values[s.key] ?? 0}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

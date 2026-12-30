@@ -14,14 +14,12 @@ import { toast } from 'sonner';
 import { Button } from '../../components/ui/Button';
 import { FilterPanelCard } from '../../components/ui/FilterPanelCard';
 import {
-  createManpowerRequirementApi,
-  deleteManpowerRequirementApi,
-  getManpowerRequirementsApi,
-  updateManpowerRequirementApi,
+  useHierarchyService,
+  useManpowerRequirementsService,
+  type FullHierarchyData,
   type ManpowerRequirementRecord,
-} from '../../lib/api';
+} from '../../services';
 import { cn } from '../../utils/cn';
-import { INITIAL_HIERARCHY_DATA } from '../lms/RegionalHierarchy/mockData';
 
 type ManpowerRequirementItem = ManpowerRequirementRecord;
 
@@ -42,24 +40,109 @@ const MONTHS = [
 
 const YEARS = [2025, 2026, 2027];
 const SKILL_LEVELS: ManpowerRequirementItem['skillLevel'][] = [
-  'L0',
   'L1',
   'L2',
   'L3',
   'L4',
 ];
 
+const EMPTY_HIERARCHY: FullHierarchyData = {
+  regionalUnits: [],
+  units: [],
+  departments: [],
+  subDepartments: [],
+  ycCategories: [],
+  customers: [],
+  lines: [],
+  processes: [],
+};
+
 export function ManpowerRequirementsPage() {
-  const {
-    regionalUnits,
-    plants,
-    departments,
-    subDepartments,
-    ycCategories,
-    customers,
-    lines,
-    processes,
-  } = INITIAL_HIERARCHY_DATA;
+  const manpowerRequirementsService = useManpowerRequirementsService();
+  const hierarchyService = useHierarchyService();
+
+  const [hierarchy, setHierarchy] =
+    useState<FullHierarchyData>(EMPTY_HIERARCHY);
+
+  const regionalUnits = useMemo(
+    () =>
+      hierarchy.regionalUnits.map((r) => ({
+        id: String(r.id),
+        name: r.name,
+      })),
+    [hierarchy.regionalUnits]
+  );
+  const plants = useMemo(
+    () =>
+      hierarchy.units.map((u) => ({
+        id: String(u.id),
+        regionalUnitId: String(u.regionalUnitId),
+        name: u.name,
+      })),
+    [hierarchy.units]
+  );
+  const departments = useMemo(
+    () =>
+      hierarchy.departments.map((d) => ({
+        id: String(d.id),
+        plantId: String(d.unitId),
+        name: d.name,
+      })),
+    [hierarchy.departments]
+  );
+  const subDepartments = useMemo(
+    () =>
+      hierarchy.subDepartments.map((s) => ({
+        id: String(s.id),
+        departmentId: String(s.departmentId),
+        name: s.name,
+      })),
+    [hierarchy.subDepartments]
+  );
+  const ycCategories = useMemo(
+    () =>
+      hierarchy.ycCategories.map((yc) => ({
+        id: String(yc.id),
+        subDepartmentId: String(yc.subDepartmentId),
+        name: yc.name,
+      })),
+    [hierarchy.ycCategories]
+  );
+  const customers = useMemo(
+    () =>
+      hierarchy.customers.map((c) => ({
+        id: String(c.id),
+        ycCategoryId: String(c.ycCategoryId),
+        name: c.name,
+      })),
+    [hierarchy.customers]
+  );
+  const lines = useMemo(() => {
+    const custMap = new Map(customers.map((c) => [c.id, c]));
+    const ycMap = new Map(ycCategories.map((yc) => [yc.id, yc]));
+    return hierarchy.lines.map((l) => {
+      const custId = String(l.customerId);
+      const cust = custMap.get(custId);
+      const yc = cust ? ycMap.get(cust.ycCategoryId) : undefined;
+      return {
+        id: String(l.id),
+        customerId: custId,
+        customerIds: [custId],
+        ycCategoryId: cust?.ycCategoryId ?? '',
+        subDepartmentId: yc?.subDepartmentId ?? '',
+        name: l.name,
+      };
+    });
+  }, [hierarchy.lines, customers, ycCategories]);
+  const processes = useMemo(
+    () =>
+      hierarchy.processes.map((p) => ({
+        id: String(p.id),
+        lineId: String(p.lineId),
+        name: p.name,
+      })),
+    [hierarchy.processes]
+  );
 
   const [records, setRecords] = useState<ManpowerRequirementItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -84,30 +167,32 @@ export function ManpowerRequirementsPage() {
   // Add / Edit Modal state
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [formRegionId, setFormRegionId] = useState(regionalUnits[0]?.id ?? '');
-  const [formPlantId, setFormPlantId] = useState(plants[0]?.id ?? '');
-  const [formDeptId, setFormDeptId] = useState(departments[0]?.id ?? '');
-  const [formSubDeptId, setFormSubDeptId] = useState(
-    subDepartments[0]?.id ?? ''
-  );
-  const [formCustomerId, setFormCustomerId] = useState(customers[0]?.id ?? '');
-  const [formLineId, setFormLineId] = useState(lines[0]?.id ?? '');
-  const [formProcessId, setFormProcessId] = useState(processes[0]?.id ?? '');
+  const [formRegionId, setFormRegionId] = useState('');
+  const [formPlantId, setFormPlantId] = useState('');
+  const [formDeptId, setFormDeptId] = useState('');
+  const [formSubDeptId, setFormSubDeptId] = useState('');
+  const [formCustomerId, setFormCustomerId] = useState('');
+  const [formLineId, setFormLineId] = useState('');
+  const [formProcessId, setFormProcessId] = useState('');
   const [formShift, setFormShift] =
     useState<ManpowerRequirementItem['shift']>('Shift A');
   const [formMonth, setFormMonth] = useState('December');
   const [formYear, setFormYear] = useState(2026);
   const [formSkill, setFormSkill] =
-    useState<ManpowerRequirementItem['skillLevel']>('L2');
-  const [formCount, setFormCount] = useState(5);
+    useState<ManpowerRequirementItem['skillLevel']>('L1');
+  const [formCount, setFormCount] = useState('');
 
   useEffect(() => {
     let active = true;
-    const loadRecords = async () => {
+    const loadData = async () => {
       try {
-        const data = await getManpowerRequirementsApi();
+        const [hierarchyData, recordsData] = await Promise.all([
+          hierarchyService.getFullHierarchy(),
+          manpowerRequirementsService.getAll(),
+        ]);
         if (active) {
-          setRecords(data);
+          setHierarchy(hierarchyData);
+          setRecords(recordsData);
         }
       } catch (err) {
         if (active) {
@@ -123,11 +208,11 @@ export function ManpowerRequirementsPage() {
         }
       }
     };
-    void loadRecords();
+    void loadData();
     return () => {
       active = false;
     };
-  }, []);
+  }, [hierarchyService, manpowerRequirementsService]);
 
   // Lookup maps
   const regionMap = useMemo(
@@ -221,28 +306,42 @@ export function ManpowerRequirementsPage() {
 
   // Cascading modal form options
   const formPlantOptions = useMemo(
-    () => plants.filter((p) => p.regionalUnitId === formRegionId),
+    () =>
+      formRegionId
+        ? plants.filter((p) => p.regionalUnitId === formRegionId)
+        : [],
     [plants, formRegionId]
   );
   const formDeptOptions = useMemo(
-    () => departments.filter((d) => d.plantId === formPlantId),
+    () =>
+      formPlantId ? departments.filter((d) => d.plantId === formPlantId) : [],
     [departments, formPlantId]
   );
   const formSubDeptOptions = useMemo(
-    () => subDepartments.filter((s) => s.departmentId === formDeptId),
+    () =>
+      formDeptId
+        ? subDepartments.filter((s) => s.departmentId === formDeptId)
+        : [],
     [subDepartments, formDeptId]
   );
+  const formCustomerOptions = useMemo(() => {
+    if (!formSubDeptId) return [];
+    const ycIdsForSub = new Set(
+      ycCategories
+        .filter((yc) => yc.subDepartmentId === formSubDeptId)
+        .map((yc) => yc.id)
+    );
+    return customers.filter((c) => ycIdsForSub.has(c.ycCategoryId));
+  }, [customers, ycCategories, formSubDeptId]);
   const formLineOptions = useMemo(
     () =>
-      lines.filter(
-        (l) =>
-          l.subDepartmentId === formSubDeptId &&
-          (l.customerIds.includes(formCustomerId) || formCustomerId === '')
-      ),
-    [lines, formSubDeptId, formCustomerId]
+      formCustomerId
+        ? lines.filter((l) => l.customerId === formCustomerId)
+        : [],
+    [lines, formCustomerId]
   );
   const formProcessOptions = useMemo(
-    () => processes.filter((p) => p.lineId === formLineId),
+    () => (formLineId ? processes.filter((p) => p.lineId === formLineId) : []),
     [processes, formLineId]
   );
 
@@ -311,26 +410,18 @@ export function ManpowerRequirementsPage() {
 
   const openAddModal = () => {
     setEditingId(null);
-    const r0 = regionalUnits[0]?.id ?? '';
-    const p0 = plants.find((p) => p.regionalUnitId === r0)?.id ?? '';
-    const d0 = departments.find((d) => d.plantId === p0)?.id ?? '';
-    const s0 = subDepartments.find((s) => s.departmentId === d0)?.id ?? '';
-    const l0 = lines.find((l) => l.subDepartmentId === s0);
-    const c0 = l0?.customerIds[0] ?? customers[0]?.id ?? '';
-    const pr0 = processes.find((pr) => pr.lineId === l0?.id)?.id ?? '';
-
-    setFormRegionId(r0);
-    setFormPlantId(p0);
-    setFormDeptId(d0);
-    setFormSubDeptId(s0);
-    setFormCustomerId(c0);
-    setFormLineId(l0?.id ?? '');
-    setFormProcessId(pr0);
+    setFormRegionId('');
+    setFormPlantId('');
+    setFormDeptId('');
+    setFormSubDeptId('');
+    setFormCustomerId('');
+    setFormLineId('');
+    setFormProcessId('');
     setFormShift('Shift A');
     setFormMonth('December');
     setFormYear(2026);
-    setFormSkill('L2');
-    setFormCount(5);
+    setFormSkill('L1');
+    setFormCount('');
     setModalOpen(true);
   };
 
@@ -346,8 +437,8 @@ export function ManpowerRequirementsPage() {
     setFormShift(item.shift);
     setFormMonth(item.month);
     setFormYear(item.year);
-    setFormSkill(item.skillLevel);
-    setFormCount(item.requirementCount);
+    setFormSkill(item.skillLevel === 'L0' ? 'L1' : item.skillLevel);
+    setFormCount(String(item.requirementCount));
     setModalOpen(true);
   };
 
@@ -356,7 +447,8 @@ export function ManpowerRequirementsPage() {
       toast.error('Please select the complete hierarchy from Regional Unit to Process.');
       return;
     }
-    if (formCount < 1) {
+    const parsedCount = Number(formCount);
+    if (!formCount.trim() || !Number.isInteger(parsedCount) || parsedCount < 1) {
       toast.error('Requirement count must be at least 1.');
       return;
     }
@@ -373,19 +465,22 @@ export function ManpowerRequirementsPage() {
       month: formMonth,
       year: formYear,
       skillLevel: formSkill,
-      requirementCount: formCount,
+      requirementCount: parsedCount,
     };
 
     setIsSaving(true);
     try {
       if (editingId !== null) {
-        const updated = await updateManpowerRequirementApi(editingId, payload);
+        const updated = await manpowerRequirementsService.update(
+          editingId,
+          payload
+        );
         setRecords((prev) =>
           prev.map((r) => (r.id === editingId ? updated : r))
         );
         toast.success('Manpower requirement updated.');
       } else {
-        const created = await createManpowerRequirementApi(payload);
+        const created = await manpowerRequirementsService.create(payload);
         setRecords((prev) => [created, ...prev]);
         toast.success('New manpower requirement added.');
       }
@@ -403,7 +498,7 @@ export function ManpowerRequirementsPage() {
 
   const handleDelete = async (id: number) => {
     try {
-      await deleteManpowerRequirementApi(id);
+      await manpowerRequirementsService.remove(id);
       setRecords((prev) => prev.filter((r) => r.id !== id));
       toast.info('Manpower requirement removed.');
     } catch (err) {
@@ -547,7 +642,10 @@ export function ManpowerRequirementsPage() {
           className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
         >
           <option value="ALL">All Customers</option>
-          {customers.map((c) => (
+          {(ycCategoryFilter === 'ALL'
+            ? customers
+            : customers.filter((c) => c.ycCategoryId === ycCategoryFilter)
+          ).map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
@@ -556,7 +654,7 @@ export function ManpowerRequirementsPage() {
 
         <select
           aria-label="Line"
-          disabled={subDeptFilter === 'ALL'}
+          disabled={customerFilter === 'ALL'}
           value={lineFilter}
           onChange={(e) => {
             setLineFilter(e.target.value);
@@ -676,10 +774,10 @@ export function ManpowerRequirementsPage() {
               setSkillFilter('ALL');
               setCurrentPage(1);
             }}
-            className="inline-flex h-8.5 cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-navy-900"
+            className="inline-flex h-7.5 cursor-pointer items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 text-[11px] font-semibold text-brand-600 transition-colors hover:bg-red-100"
           >
             <X className="h-3 w-3" />
-            Clear
+            Clear Filters
           </button>
         )}
       </FilterPanelCard>
@@ -929,32 +1027,17 @@ export function ManpowerRequirementsPage() {
                 <select
                   value={formRegionId}
                   onChange={(e) => {
-                    const rId = e.target.value;
-                    const nextPlant = plants.find(
-                      (p) => p.regionalUnitId === rId
-                    );
-                    const nextDept = departments.find(
-                      (d) => d.plantId === nextPlant?.id
-                    );
-                    const nextSub = subDepartments.find(
-                      (s) => s.departmentId === nextDept?.id
-                    );
-                    const nextLine = lines.find(
-                      (l) => l.subDepartmentId === nextSub?.id
-                    );
-                    const nextProc = processes.find(
-                      (pr) => pr.lineId === nextLine?.id
-                    );
-                    setFormRegionId(rId);
-                    setFormPlantId(nextPlant?.id ?? '');
-                    setFormDeptId(nextDept?.id ?? '');
-                    setFormSubDeptId(nextSub?.id ?? '');
-                    setFormCustomerId(nextLine?.customerIds[0] ?? '');
-                    setFormLineId(nextLine?.id ?? '');
-                    setFormProcessId(nextProc?.id ?? '');
+                    setFormRegionId(e.target.value);
+                    setFormPlantId('');
+                    setFormDeptId('');
+                    setFormSubDeptId('');
+                    setFormCustomerId('');
+                    setFormLineId('');
+                    setFormProcessId('');
                   }}
                   className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900"
                 >
+                  <option value="">Select Regional Unit</option>
                   {regionalUnits.map((r) => (
                     <option key={r.id} value={r.id}>
                       {r.name}
@@ -969,27 +1052,22 @@ export function ManpowerRequirementsPage() {
                 </label>
                 <select
                   value={formPlantId}
+                  disabled={!formRegionId}
                   onChange={(e) => {
-                    const pId = e.target.value;
-                    const nextDept = departments.find((d) => d.plantId === pId);
-                    const nextSub = subDepartments.find(
-                      (s) => s.departmentId === nextDept?.id
-                    );
-                    const nextLine = lines.find(
-                      (l) => l.subDepartmentId === nextSub?.id
-                    );
-                    const nextProc = processes.find(
-                      (pr) => pr.lineId === nextLine?.id
-                    );
-                    setFormPlantId(pId);
-                    setFormDeptId(nextDept?.id ?? '');
-                    setFormSubDeptId(nextSub?.id ?? '');
-                    setFormCustomerId(nextLine?.customerIds[0] ?? '');
-                    setFormLineId(nextLine?.id ?? '');
-                    setFormProcessId(nextProc?.id ?? '');
+                    setFormPlantId(e.target.value);
+                    setFormDeptId('');
+                    setFormSubDeptId('');
+                    setFormCustomerId('');
+                    setFormLineId('');
+                    setFormProcessId('');
                   }}
-                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900"
+                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
                 >
+                  <option value="">
+                    {!formRegionId
+                      ? 'Select Regional Unit first'
+                      : 'Select Plant / Unit'}
+                  </option>
                   {formPlantOptions.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
@@ -1004,25 +1082,21 @@ export function ManpowerRequirementsPage() {
                 </label>
                 <select
                   value={formDeptId}
+                  disabled={!formPlantId}
                   onChange={(e) => {
-                    const dId = e.target.value;
-                    const nextSub = subDepartments.find(
-                      (s) => s.departmentId === dId
-                    );
-                    const nextLine = lines.find(
-                      (l) => l.subDepartmentId === nextSub?.id
-                    );
-                    const nextProc = processes.find(
-                      (pr) => pr.lineId === nextLine?.id
-                    );
-                    setFormDeptId(dId);
-                    setFormSubDeptId(nextSub?.id ?? '');
-                    setFormCustomerId(nextLine?.customerIds[0] ?? '');
-                    setFormLineId(nextLine?.id ?? '');
-                    setFormProcessId(nextProc?.id ?? '');
+                    setFormDeptId(e.target.value);
+                    setFormSubDeptId('');
+                    setFormCustomerId('');
+                    setFormLineId('');
+                    setFormProcessId('');
                   }}
-                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900"
+                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
                 >
+                  <option value="">
+                    {!formPlantId
+                      ? 'Select Plant / Unit first'
+                      : 'Select Department'}
+                  </option>
                   {formDeptOptions.map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.name}
@@ -1037,21 +1111,20 @@ export function ManpowerRequirementsPage() {
                 </label>
                 <select
                   value={formSubDeptId}
+                  disabled={!formDeptId}
                   onChange={(e) => {
-                    const sId = e.target.value;
-                    const nextLine = lines.find(
-                      (l) => l.subDepartmentId === sId
-                    );
-                    const nextProc = processes.find(
-                      (pr) => pr.lineId === nextLine?.id
-                    );
-                    setFormSubDeptId(sId);
-                    setFormCustomerId(nextLine?.customerIds[0] ?? '');
-                    setFormLineId(nextLine?.id ?? '');
-                    setFormProcessId(nextProc?.id ?? '');
+                    setFormSubDeptId(e.target.value);
+                    setFormCustomerId('');
+                    setFormLineId('');
+                    setFormProcessId('');
                   }}
-                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900"
+                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
                 >
+                  <option value="">
+                    {!formDeptId
+                      ? 'Select Department first'
+                      : 'Select Sub-Department'}
+                  </option>
                   {formSubDeptOptions.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name}
@@ -1066,23 +1139,22 @@ export function ManpowerRequirementsPage() {
                 </label>
                 <select
                   value={formCustomerId}
+                  disabled={!formSubDeptId}
                   onChange={(e) => {
-                    const cId = e.target.value;
-                    const nextLine = lines.find(
-                      (l) =>
-                        l.subDepartmentId === formSubDeptId &&
-                        l.customerIds.includes(cId)
-                    );
-                    const nextProc = processes.find(
-                      (pr) => pr.lineId === nextLine?.id
-                    );
-                    setFormCustomerId(cId);
-                    setFormLineId(nextLine?.id ?? '');
-                    setFormProcessId(nextProc?.id ?? '');
+                    setFormCustomerId(e.target.value);
+                    setFormLineId('');
+                    setFormProcessId('');
                   }}
-                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900"
+                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
                 >
-                  {customers.map((c) => (
+                  <option value="">
+                    {!formSubDeptId
+                      ? 'Select Sub-Department first'
+                      : formCustomerOptions.length === 0
+                        ? 'No customers for selected sub-department'
+                        : 'Select Customer'}
+                  </option>
+                  {formCustomerOptions.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
                     </option>
@@ -1096,23 +1168,25 @@ export function ManpowerRequirementsPage() {
                 </label>
                 <select
                   value={formLineId}
+                  disabled={!formCustomerId}
                   onChange={(e) => {
-                    const lId = e.target.value;
-                    const nextProc = processes.find((pr) => pr.lineId === lId);
-                    setFormLineId(lId);
-                    setFormProcessId(nextProc?.id ?? '');
+                    setFormLineId(e.target.value);
+                    setFormProcessId('');
                   }}
-                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900"
+                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
                 >
-                  {formLineOptions.length === 0 ? (
-                    <option value="">No lines for selected customer</option>
-                  ) : (
-                    formLineOptions.map((l) => (
-                      <option key={l.id} value={l.id}>
-                        {l.name}
-                      </option>
-                    ))
-                  )}
+                  <option value="">
+                    {!formCustomerId
+                      ? 'Select Customer first'
+                      : formLineOptions.length === 0
+                        ? 'No lines for selected customer'
+                        : 'Select Line'}
+                  </option>
+                  {formLineOptions.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.name}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -1122,18 +1196,22 @@ export function ManpowerRequirementsPage() {
                 </label>
                 <select
                   value={formProcessId}
+                  disabled={!formLineId}
                   onChange={(e) => setFormProcessId(e.target.value)}
-                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900"
+                  className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
                 >
-                  {formProcessOptions.length === 0 ? (
-                    <option value="">No processes for selected line</option>
-                  ) : (
-                    formProcessOptions.map((pr) => (
-                      <option key={pr.id} value={pr.id}>
-                        {pr.name}
-                      </option>
-                    ))
-                  )}
+                  <option value="">
+                    {!formLineId
+                      ? 'Select Line first'
+                      : formProcessOptions.length === 0
+                        ? 'No processes for selected line'
+                        : 'Select Process'}
+                  </option>
+                  {formProcessOptions.map((pr) => (
+                    <option key={pr.id} value={pr.id}>
+                      {pr.name}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -1217,11 +1295,12 @@ export function ManpowerRequirementsPage() {
                   Requirement Count
                 </label>
                 <input
-                  type="number"
-                  min={1}
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="Enter requirement count"
                   value={formCount}
                   onChange={(e) =>
-                    setFormCount(Math.max(1, Number(e.target.value) || 1))
+                    setFormCount(e.target.value.replace(/\D/g, ''))
                   }
                   className="h-9.5 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-navy-900"
                 />
