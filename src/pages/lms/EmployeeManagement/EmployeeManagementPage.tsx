@@ -9,7 +9,6 @@ import {
   Download,
   Eye,
   FileSpreadsheet,
-  Link2,
   Loader2,
   MoreHorizontal,
   PauseCircle,
@@ -152,6 +151,7 @@ export function EmployeeManagementPage() {
         traineeId: w.workerCode,
         fullName: w.fullName,
         email: w.email ?? '',
+        role: w.role ?? 'OPERATOR',
         mobileNumber: w.primaryContact,
         joiningDate: joined,
         regionalUnitId: w.regionId ? String(w.regionId) : regionVal,
@@ -686,7 +686,7 @@ export function EmployeeManagementPage() {
               setSearchQuery(e.target.value);
               setCurrentPage(1);
             }}
-            placeholder="Search Name, Emp ID, Trainee ID..."
+            placeholder="Search Name, Emp ID..."
             aria-label="Search employees"
             className="h-7.5 w-48 rounded-full border border-slate-200 bg-slate-50/80 pl-7 pr-2.5 text-[11px] text-slate-800 placeholder:text-slate-400 focus:border-navy-700 focus:bg-white focus:outline-none"
           />
@@ -867,7 +867,6 @@ export function EmployeeManagementPage() {
                     <ArrowUpDown className="h-3 w-3" />
                   </button>
                 </th>
-                <th className="px-4 py-3">Trainee ID</th>
                 <th className="px-4 py-3">
                   <button
                     type="button"
@@ -903,7 +902,7 @@ export function EmployeeManagementPage() {
               {isLoading ? (
                 <tr>
                   <td
-                    colSpan={14}
+                    colSpan={13}
                     className="px-6 py-12 text-center text-slate-500"
                   >
                     <div className="inline-flex items-center gap-2 text-xs font-medium text-navy-900">
@@ -915,7 +914,7 @@ export function EmployeeManagementPage() {
               ) : paginatedEmployees.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={14}
+                    colSpan={13}
                     className="px-6 py-12 text-center text-slate-500"
                   >
                     <p className="text-sm font-semibold text-navy-900">
@@ -961,13 +960,6 @@ export function EmployeeManagementPage() {
                           </p>
                         </div>
                       </div>
-                    </td>
-
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-700">
-                        <Link2 className="h-3 w-3 text-slate-400" />
-                        {emp.traineeId}
-                      </span>
                     </td>
 
                     <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-600">

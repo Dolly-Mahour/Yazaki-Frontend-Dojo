@@ -29,6 +29,7 @@ export interface EmployeeRecord {
   traineeId: string;
   fullName: string;
   email: string;
+  role?: string;
   mobileNumber: string;
   joiningDate: string;
   regionalUnitId: string;

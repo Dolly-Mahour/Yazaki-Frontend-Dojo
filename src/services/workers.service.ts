@@ -109,6 +109,7 @@ export interface CreateWorkerPayload {
   batchNo?: string | null;
   employeeCode?: string | null;
   email?: string | null;
+  role?: string | null;
   firstName: string;
   middleName?: string | null;
   lastName?: string | null;

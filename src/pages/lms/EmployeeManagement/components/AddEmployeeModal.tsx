@@ -22,7 +22,6 @@ const LABEL_CLASS = 'mb-1 block text-[11px] font-semibold text-navy-900';
 
 const INITIAL_FORM = {
   employeeCode: '',
-  workerCode: '',
   firstName: '',
   middleName: '',
   lastName: '',
@@ -209,7 +208,7 @@ export function AddEmployeeModal({
         allProcesses.find((p) => p.id === form.processId)?.name ?? null;
 
       const res = await workersService.createEmployee({
-        ...(form.workerCode.trim() ? { workerCode: form.workerCode.trim().toUpperCase() } : {}),
+        lcEmplId: null,
         employeeCode: form.employeeCode.trim()
           ? form.employeeCode.trim().toUpperCase()
           : null,
@@ -307,18 +306,6 @@ export function AddEmployeeModal({
                     value={form.employeeCode}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, employeeCode: e.target.value }))
-                    }
-                    placeholder="Auto-generated if blank"
-                    className={`${INPUT_CLASS} font-mono uppercase`}
-                  />
-                </div>
-                <div>
-                  <label className={LABEL_CLASS}>LC Emp ID / Trainee ID</label>
-                  <input
-                    type="text"
-                    value={form.workerCode}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, workerCode: e.target.value }))
                     }
                     placeholder="Auto-generated if blank"
                     className={`${INPUT_CLASS} font-mono uppercase`}
