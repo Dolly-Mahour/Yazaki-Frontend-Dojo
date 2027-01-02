@@ -87,12 +87,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const user: User = {
         id: String(data.user.id),
-        employeeId: data.user.username,
+        employeeId: data.user.employeeCode || data.user.username,
         name: data.user.fullName,
-        email: data.user.username,
+        email: data.user.email || data.user.username,
         role: data.user.role,
-        department: 'DOJO 2.0',
-        plant: 'Yazaki Plant',
+        department: data.user.department || 'DOJO 2.0',
+        plant: data.user.plant || 'Yazaki Plant',
         avatarInitials: getInitials(data.user.fullName),
       };
 

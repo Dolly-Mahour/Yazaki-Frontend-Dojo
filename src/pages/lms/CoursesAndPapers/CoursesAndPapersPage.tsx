@@ -369,7 +369,7 @@ export function CoursesAndPapersPage() {
           description="Create and edit question papers using the two-pane question editor."
           showBreadcrumbs
           breadcrumbs={[
-            { label: 'Learning Center', path: '/lms/overview' },
+            { label: 'Learning Center', path: '/lc/overview' },
             { label: 'Courses and Papers' },
             { label: editorCourse.code },
           ]}
@@ -393,7 +393,7 @@ export function CoursesAndPapersPage() {
         description="Manage courses, study materials, and question papers for the first 5 training days and higher-level certification categories."
         showBreadcrumbs
         breadcrumbs={[
-          { label: 'Learning Center', path: '/lms/overview' },
+          { label: 'Learning Center', path: '/lc/overview' },
           { label: 'Courses and Papers' },
         ]}
         actions={

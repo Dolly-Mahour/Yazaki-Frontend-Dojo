@@ -22,6 +22,7 @@ export {
 } from './attendance.service';
 export {
   AuthService,
+  type AuthUser,
   type LoginRequest,
   type LoginResponseData,
 } from './auth.service';

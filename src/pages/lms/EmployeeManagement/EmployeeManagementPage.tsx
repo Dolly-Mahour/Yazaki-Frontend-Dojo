@@ -1,5 +1,7 @@
+import * as Dialog from '@radix-ui/react-dialog';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import {
+  AlertCircle,
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
@@ -8,14 +10,17 @@ import {
   Eye,
   FileSpreadsheet,
   Link2,
+  Loader2,
   MoreHorizontal,
   PauseCircle,
   Pencil,
   RotateCcw,
   Search,
+  Trash2,
   UserCheck,
   UserMinus,
   UserPlus,
+  X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -72,19 +77,53 @@ export function EmployeeManagementPage() {
   const [liveHierarchy, setLiveHierarchy] = useState<FullHierarchyData | null>(
     null
   );
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
+  const [deletingEmployee, setDeletingEmployee] =
+    useState<EmployeeRecord | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [addModalOpen, setAddModalOpen] = useState(false);
 
   const loadLiveEmployees = useCallback(async () => {
+    setIsLoading(true);
+    setLoadError(null);
     try {
-      const [empRes, hierarchyRes] = await Promise.all([
-        workersService.getAllEmployees({ pageSize: 200 }),
-        hierarchyService.getFullHierarchy(),
+      const [firstPage, hierarchyRes] = await Promise.all([
+        workersService.getAllEmployees({ page: 1, pageSize: 500 }),
+        hierarchyService.getFullHierarchy().catch(() => null),
       ]);
-      setLiveWorkers(empRes.items);
-      setLiveHierarchy(hierarchyRes);
-    } catch {
-      // Keep empty live list if backend is unreachable
+
+      let allItems = [...firstPage.items];
+      const totalPages =
+        firstPage.totalPages ??
+        Math.max(1, Math.ceil(firstPage.total / Math.max(1, firstPage.pageSize)));
+      if (totalPages > 1) {
+        const extraPages = await Promise.all(
+          Array.from({ length: totalPages - 1 }, (_, idx) =>
+            workersService.getAllEmployees({ page: idx + 2, pageSize: 500 })
+          )
+        );
+        for (const res of extraPages) {
+          allItems = allItems.concat(res.items);
+        }
+      }
+
+      setLiveWorkers(allItems);
+      setLiveHierarchy(
+        hierarchyRes && hierarchyRes.regionalUnits.length > 0
+          ? hierarchyRes
+          : null
+      );
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Failed to load employees from the backend.';
+      setLoadError(message);
+    } finally {
+      setIsLoading(false);
     }
   }, [workersService, hierarchyService]);
 
@@ -96,20 +135,39 @@ export function EmployeeManagementPage() {
     return liveWorkers.map((w) => {
       const joined = (w.dateOfJoining ?? w.createdAt).slice(0, 10);
       const converted = (w.convertedAt ?? w.createdAt).slice(0, 10);
+      const regionVal = w.regionName ?? (w.regionId ? String(w.regionId) : '');
+      const plantVal = w.plantName ?? (w.plantId ? String(w.plantId) : '');
+      const deptVal =
+        w.departmentName ?? (w.departmentId ? String(w.departmentId) : '');
+      const subDeptVal =
+        w.subDepartmentName ??
+        (w.subDepartmentId ? String(w.subDepartmentId) : '');
+      const lineVal = w.lineName ?? (w.lineId ? String(w.lineId) : '');
+      const processVal =
+        w.processName ?? (w.processId ? String(w.processId) : '');
+
       return {
         id: w.id,
         employeeId: w.employeeCode ?? w.workerCode,
         traineeId: w.workerCode,
         fullName: w.fullName,
-        email: `${w.workerCode.toLowerCase()}@yazaki.com`,
+        email: w.email ?? '',
         mobileNumber: w.primaryContact,
         joiningDate: joined,
-        regionalUnitId: w.regionId ? String(w.regionId) : '',
-        plantId: w.plantId ? String(w.plantId) : '',
-        departmentId: w.departmentId ? String(w.departmentId) : '',
-        subDepartmentId: w.subDepartmentId ? String(w.subDepartmentId) : '',
-        lineId: w.lineId ? String(w.lineId) : '',
-        processId: w.processId ? String(w.processId) : '',
+        regionalUnitId: w.regionId ? String(w.regionId) : regionVal,
+        plantId: w.plantId ? String(w.plantId) : plantVal,
+        departmentId: w.departmentId ? String(w.departmentId) : deptVal,
+        subDepartmentId: w.subDepartmentId
+          ? String(w.subDepartmentId)
+          : subDeptVal,
+        lineId: w.lineId ? String(w.lineId) : lineVal,
+        processId: w.processId ? String(w.processId) : processVal,
+        regionName: regionVal || undefined,
+        plantName: plantVal || undefined,
+        departmentName: deptVal || undefined,
+        subDepartmentName: subDeptVal || undefined,
+        lineName: lineVal || undefined,
+        processName: processVal || undefined,
         shift: (w.shiftId ?? 'Shift A') as EmployeeRecord['shift'],
         skillLevel: 'L1',
         operatorLicenseStatus: 'Pending Evaluation',
@@ -118,7 +176,7 @@ export function EmployeeManagementPage() {
         avatarColor: 'bg-navy-800',
         lastUpdated: w.updatedAt.slice(0, 10),
         traineeHistory: {
-          batchCode: 'DOJO-LIVE',
+          batchCode: w.batchNo ?? 'DOJO-LIVE',
           inductionStartDate: joined,
           inductionCompletionDate: converted,
           conversionDate: converted,
@@ -159,38 +217,94 @@ export function EmployeeManagementPage() {
     null
   );
 
-  const regionalUnits = useMemo(
-    () =>
-      liveHierarchy
-        ? liveHierarchy.regionalUnits.map((r) => ({
-            id: String(r.id),
-            name: r.name,
-          }))
-        : INITIAL_HIERARCHY_DATA.regionalUnits,
-    [liveHierarchy]
-  );
-  const plants = useMemo(
-    () =>
-      liveHierarchy
-        ? liveHierarchy.units.map((u) => ({
-            id: String(u.id),
-            regionalUnitId: String(u.regionalUnitId),
-            name: u.name,
-          }))
-        : INITIAL_HIERARCHY_DATA.plants,
-    [liveHierarchy]
-  );
-  const departments = useMemo(
-    () =>
-      liveHierarchy
-        ? liveHierarchy.departments.map((d) => ({
-            id: String(d.id),
-            plantId: String(d.unitId),
+  const regionalUnits = useMemo(() => {
+    const base = liveHierarchy
+      ? liveHierarchy.regionalUnits.map((r) => ({
+          id: String(r.id),
+          name: r.name,
+        }))
+      : INITIAL_HIERARCHY_DATA.regionalUnits.map((r) => ({
+          id: r.name,
+          name: r.name,
+        }));
+    const seen = new Set(base.map((r) => r.name.toLowerCase()));
+    const extra: Array<{ id: string; name: string }> = [];
+    for (const emp of employees) {
+      const name = emp.regionName?.trim();
+      if (name && !seen.has(name.toLowerCase())) {
+        seen.add(name.toLowerCase());
+        extra.push({ id: name, name });
+      }
+    }
+    return [...base, ...extra];
+  }, [liveHierarchy, employees]);
+
+  const plants = useMemo(() => {
+    const base = liveHierarchy
+      ? liveHierarchy.units.map((u) => ({
+          id: String(u.id),
+          regionalUnitId: String(u.regionalUnitId),
+          name: u.name,
+        }))
+      : INITIAL_HIERARCHY_DATA.plants.map((p) => {
+          const parent = INITIAL_HIERARCHY_DATA.regionalUnits.find(
+            (r) => r.id === p.regionalUnitId
+          );
+          return {
+            id: p.name,
+            regionalUnitId: parent?.name ?? '',
+            name: p.name,
+          };
+        });
+    const seen = new Set(base.map((p) => p.name.toLowerCase()));
+    const extra: Array<{ id: string; regionalUnitId: string; name: string }> = [];
+    for (const emp of employees) {
+      const name = emp.plantName?.trim();
+      if (name && !seen.has(name.toLowerCase())) {
+        seen.add(name.toLowerCase());
+        extra.push({
+          id: name,
+          regionalUnitId: emp.regionName?.trim() ?? '',
+          name,
+        });
+      }
+    }
+    return [...base, ...extra];
+  }, [liveHierarchy, employees]);
+
+  const departments = useMemo(() => {
+    const base = liveHierarchy
+      ? liveHierarchy.departments.map((d) => ({
+          id: String(d.id),
+          plantId: String(d.unitId),
+          name: d.name,
+        }))
+      : INITIAL_HIERARCHY_DATA.departments.map((d) => {
+          const parent = INITIAL_HIERARCHY_DATA.plants.find(
+            (p) => p.id === d.plantId
+          );
+          return {
+            id: d.name,
+            plantId: parent?.name ?? '',
             name: d.name,
-          }))
-        : INITIAL_HIERARCHY_DATA.departments,
-    [liveHierarchy]
-  );
+          };
+        });
+    const seen = new Set(base.map((d) => d.name.toLowerCase()));
+    const extra: Array<{ id: string; plantId: string; name: string }> = [];
+    for (const emp of employees) {
+      const name = emp.departmentName?.trim();
+      if (name && !seen.has(name.toLowerCase())) {
+        seen.add(name.toLowerCase());
+        extra.push({
+          id: name,
+          plantId: emp.plantName?.trim() ?? '',
+          name,
+        });
+      }
+    }
+    return [...base, ...extra];
+  }, [liveHierarchy, employees]);
+
   const subDepartments = useMemo(
     () =>
       liveHierarchy
@@ -199,7 +313,14 @@ export function EmployeeManagementPage() {
             departmentId: String(s.departmentId),
             name: s.name,
           }))
-        : INITIAL_HIERARCHY_DATA.subDepartments,
+        : INITIAL_HIERARCHY_DATA.subDepartments.map((s) => ({
+            id: s.name,
+            departmentId:
+              INITIAL_HIERARCHY_DATA.departments.find(
+                (d) => d.id === s.departmentId
+              )?.name ?? '',
+            name: s.name,
+          })),
     [liveHierarchy]
   );
   const lines = useMemo(
@@ -209,7 +330,10 @@ export function EmployeeManagementPage() {
             id: String(l.id),
             name: l.name,
           }))
-        : INITIAL_HIERARCHY_DATA.lines,
+        : INITIAL_HIERARCHY_DATA.lines.map((l) => ({
+            id: l.name,
+            name: l.name,
+          })),
     [liveHierarchy]
   );
   const processes = useMemo(
@@ -219,7 +343,10 @@ export function EmployeeManagementPage() {
             id: String(p.id),
             name: p.name,
           }))
-        : INITIAL_HIERARCHY_DATA.processes,
+        : INITIAL_HIERARCHY_DATA.processes.map((p) => ({
+            id: p.name,
+            name: p.name,
+          })),
     [liveHierarchy]
   );
 
@@ -270,10 +397,26 @@ export function EmployeeManagementPage() {
       if (statusFilter !== 'ALL' && emp.status !== statusFilter) return false;
 
       if (q) {
-        const plantName = (lookups.plantMap.get(emp.plantId) ?? '').toLowerCase();
-        const deptName = (lookups.deptMap.get(emp.departmentId) ?? '').toLowerCase();
-        const lineName = (lookups.lineMap.get(emp.lineId) ?? '').toLowerCase();
-        const procName = (lookups.processMap.get(emp.processId) ?? '').toLowerCase();
+        const plantName = (
+          lookups.plantMap.get(emp.plantId) ??
+          emp.plantName ??
+          ''
+        ).toLowerCase();
+        const deptName = (
+          lookups.deptMap.get(emp.departmentId) ??
+          emp.departmentName ??
+          ''
+        ).toLowerCase();
+        const lineName = (
+          lookups.lineMap.get(emp.lineId) ??
+          emp.lineName ??
+          ''
+        ).toLowerCase();
+        const procName = (
+          lookups.processMap.get(emp.processId) ??
+          emp.processName ??
+          ''
+        ).toLowerCase();
 
         const matches =
           emp.fullName.toLowerCase().includes(q) ||
@@ -350,31 +493,71 @@ export function EmployeeManagementPage() {
   };
 
   const handleSaveEmployee = async (updated: EmployeeRecord) => {
+    const nameParts = updated.fullName.trim().split(/\s+/).filter(Boolean);
+    const regionVal =
+      lookups.regionMap.get(updated.regionalUnitId) ??
+      (updated.regionName || updated.regionalUnitId || null);
+    const plantVal =
+      lookups.plantMap.get(updated.plantId) ??
+      (updated.plantName || updated.plantId || null);
+    const deptVal =
+      lookups.deptMap.get(updated.departmentId) ??
+      (updated.departmentName || updated.departmentId || null);
+    const subDeptVal =
+      lookups.subDeptMap.get(updated.subDepartmentId) ??
+      (updated.subDepartmentName || updated.subDepartmentId || null);
+    const lineVal =
+      lookups.lineMap.get(updated.lineId) ??
+      (updated.lineName || updated.lineId || null);
+    const processVal =
+      lookups.processMap.get(updated.processId) ??
+      (updated.processName || updated.processId || null);
+
+    await workersService.updateWorker(updated.id, {
+      firstName: nameParts[0] || updated.fullName,
+      middleName:
+        nameParts.length > 2 ? nameParts.slice(1, -1).join(' ') : null,
+      lastName: nameParts.length > 1 ? nameParts[nameParts.length - 1] : null,
+      fullName: updated.fullName,
+      email: updated.email.trim() || null,
+      primaryContact: updated.mobileNumber,
+      region: regionVal,
+      plant: plantVal,
+      departmentCode: deptVal,
+      subDepartmentCode: subDeptVal,
+      line: lineVal,
+      process: processVal,
+      shiftId: updated.shift,
+      status: updated.status === 'Inactive' ? 'INACTIVE' : 'EMPLOYEE',
+      isActive: updated.status !== 'Inactive',
+    });
+    await loadLiveEmployees();
+    toast.success(`Updated employee record for ${updated.fullName}.`);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deletingEmployee) return;
+    setIsDeleting(true);
     try {
-      const nameParts = updated.fullName.trim().split(/\s+/).filter(Boolean);
-      await workersService.updateWorker(updated.id, {
-        firstName: nameParts[0] || updated.fullName,
-        lastName:
-          nameParts.length > 1 ? nameParts[nameParts.length - 1] : null,
-        fullName: updated.fullName,
-        primaryContact: updated.mobileNumber,
-        regionId: updated.regionalUnitId ? Number(updated.regionalUnitId) : null,
-        plantId: updated.plantId ? Number(updated.plantId) : null,
-        departmentId: updated.departmentId ? Number(updated.departmentId) : null,
-        subDepartmentId: updated.subDepartmentId
-          ? Number(updated.subDepartmentId)
-          : null,
-        lineId: updated.lineId ? Number(updated.lineId) : null,
-        processId: updated.processId ? Number(updated.processId) : null,
-        shiftId: updated.shift,
-        status: updated.status === 'Inactive' ? 'INACTIVE' : 'EMPLOYEE',
-      });
+      const res = await workersService.removeWorker(deletingEmployee.id);
+      if (viewingEmployeeId === deletingEmployee.id) {
+        setViewingEmployeeId(null);
+      }
+      if (editingEmployeeId === deletingEmployee.id) {
+        setEditingEmployeeId(null);
+      }
+      setDeletingEmployee(null);
       await loadLiveEmployees();
-      toast.success(`Updated employee record for ${updated.fullName}.`);
+      toast.success(
+        res.message ||
+          `Employee ${deletingEmployee.fullName} has been deactivated.`
+      );
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : 'Failed to update employee record.'
+        err instanceof Error ? err.message : 'Failed to delete employee.'
       );
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -386,6 +569,7 @@ export function EmployeeManagementPage() {
     try {
       await workersService.updateWorker(emp.id, {
         status: nextStatus === 'Inactive' ? 'INACTIVE' : 'EMPLOYEE',
+        isActive: nextStatus !== 'Inactive',
       });
       await loadLiveEmployees();
       toast.info(`${emp.fullName} status updated to "${nextStatus}".`);
@@ -396,62 +580,52 @@ export function EmployeeManagementPage() {
     }
   };
 
-  const handleExportCsv = () => {
+  const handleExportExcel = async () => {
     if (processedEmployees.length === 0) {
       toast.warning('No employee records match the current filters.');
       return;
     }
 
-    const headers = [
-      'Employee ID',
-      'Employee Name',
-      'Trainee ID',
-      'Joining Date',
-      'Regional Unit',
-      'Plant',
-      'Department',
-      'Sub-department',
-      'Line',
-      'Process',
-      'Shift',
-      'Skill Level',
-      'Operator License',
-      'Employee Status',
-    ];
+    setIsExporting(true);
+    try {
+      const blob = await workersService.exportEmployeesExcel({
+        search: searchQuery.trim() || undefined,
+        region:
+          regionFilter !== 'ALL'
+            ? (lookups.regionMap.get(regionFilter) ?? regionFilter)
+            : undefined,
+        plant:
+          plantFilter !== 'ALL'
+            ? (lookups.plantMap.get(plantFilter) ?? plantFilter)
+            : undefined,
+        department:
+          departmentFilter !== 'ALL'
+            ? (lookups.deptMap.get(departmentFilter) ?? departmentFilter)
+            : undefined,
+        status:
+          statusFilter === 'Inactive'
+            ? 'INACTIVE'
+            : statusFilter !== 'ALL'
+              ? 'EMPLOYEE'
+              : undefined,
+      });
 
-    const rows = processedEmployees.map((emp) => [
-      emp.employeeId,
-      emp.fullName,
-      emp.traineeId,
-      emp.joiningDate,
-      lookups.regionMap.get(emp.regionalUnitId) ?? '',
-      lookups.plantMap.get(emp.plantId) ?? '',
-      lookups.deptMap.get(emp.departmentId) ?? '',
-      lookups.subDeptMap.get(emp.subDepartmentId) ?? '',
-      lookups.lineMap.get(emp.lineId) ?? '',
-      lookups.processMap.get(emp.processId) ?? '',
-      emp.shift,
-      emp.skillLevel,
-      emp.operatorLicenseStatus,
-      emp.status,
-    ]);
-
-    const csv = [headers, ...rows]
-      .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','))
-      .join('\n');
-
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `DOJO-Employees-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    toast.success(
-      `Exported ${processedEmployees.length} employee record(s) to CSV.`
-    );
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `DOJO-Employees-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      toast.success('Exported employees to Excel (.xlsx).');
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Failed to export employees.'
+      );
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const viewingEmployee =
@@ -467,7 +641,7 @@ export function EmployeeManagementPage() {
         // description="Manage converted employees, linked trainee records, organizational work assignments, skill levels, and status."
         showBreadcrumbs
         breadcrumbs={[
-          { label: 'LMS', path: '/lms/overview' },
+          { label: 'LC', path: '/lc/overview' },
           { label: 'Employee Management' },
         ]}
         actions={
@@ -491,10 +665,11 @@ export function EmployeeManagementPage() {
             <Button
               variant="secondary"
               size="sm"
+              disabled={isExporting}
               leftIcon={<Download className="h-3.5 w-3.5" />}
-              onClick={handleExportCsv}
+              onClick={() => void handleExportExcel()}
             >
-              Export Employees
+              {isExporting ? 'Exporting...' : 'Export Employees'}
             </Button>
           </div>
         }
@@ -636,6 +811,23 @@ export function EmployeeManagementPage() {
         )}
       </FilterPanelCard>
 
+      {/* Error Banner */}
+      {loadError && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
+            <span>{loadError}</span>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void loadLiveEmployees()}
+          >
+            Retry
+          </Button>
+        </div>
+      )}
+
       {/* Employee Data Table */}
       <div className="dojo-card overflow-hidden rounded-2xl">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
@@ -708,7 +900,19 @@ export function EmployeeManagementPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
-              {paginatedEmployees.length === 0 ? (
+              {isLoading ? (
+                <tr>
+                  <td
+                    colSpan={14}
+                    className="px-6 py-12 text-center text-slate-500"
+                  >
+                    <div className="inline-flex items-center gap-2 text-xs font-medium text-navy-900">
+                      <Loader2 className="h-4 w-4 animate-spin text-brand-600" />
+                      <span>Loading employees...</span>
+                    </div>
+                  </td>
+                </tr>
+              ) : paginatedEmployees.length === 0 ? (
                 <tr>
                   <td
                     colSpan={14}
@@ -771,27 +975,37 @@ export function EmployeeManagementPage() {
                     </td>
 
                     <td className="whitespace-nowrap px-4 py-3 text-slate-700">
-                      {lookups.regionMap.get(emp.regionalUnitId) ?? '—'}
+                      {lookups.regionMap.get(emp.regionalUnitId) ??
+                        emp.regionName ??
+                        '—'}
                     </td>
 
                     <td className="whitespace-nowrap px-4 py-3 font-medium text-navy-900">
-                      {lookups.plantMap.get(emp.plantId) ?? '—'}
+                      {lookups.plantMap.get(emp.plantId) ??
+                        emp.plantName ??
+                        '—'}
                     </td>
 
                     <td className="whitespace-nowrap px-4 py-3 text-slate-700">
-                      {lookups.deptMap.get(emp.departmentId) ?? '—'}
+                      {lookups.deptMap.get(emp.departmentId) ??
+                        emp.departmentName ??
+                        '—'}
                     </td>
 
                     <td className="whitespace-nowrap px-4 py-3 text-slate-600">
-                      {lookups.subDeptMap.get(emp.subDepartmentId) ?? '—'}
+                      {lookups.subDeptMap.get(emp.subDepartmentId) ??
+                        emp.subDepartmentName ??
+                        '—'}
                     </td>
 
                     <td className="whitespace-nowrap px-4 py-3 text-slate-700">
-                      {lookups.lineMap.get(emp.lineId) ?? '—'}
+                      {lookups.lineMap.get(emp.lineId) ?? emp.lineName ?? '—'}
                     </td>
 
                     <td className="whitespace-nowrap px-4 py-3 text-slate-600">
-                      {lookups.processMap.get(emp.processId) ?? '—'}
+                      {lookups.processMap.get(emp.processId) ??
+                        emp.processName ??
+                        '—'}
                     </td>
 
                     <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-700">
@@ -840,6 +1054,16 @@ export function EmployeeManagementPage() {
                         >
                           <Pencil className="h-3 w-3" />
                           <span>Edit</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setDeletingEmployee(emp)}
+                          title="Delete / deactivate employee"
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          <span>Delete</span>
                         </button>
 
                         <DropdownMenu.Root>
@@ -911,6 +1135,16 @@ export function EmployeeManagementPage() {
                               >
                                 <UserMinus className="h-3.5 w-3.5" />
                                 <span>Mark Inactive</span>
+                              </DropdownMenu.Item>
+
+                              <DropdownMenu.Separator className="my-1 h-px bg-slate-100" />
+
+                              <DropdownMenu.Item
+                                onSelect={() => setDeletingEmployee(emp)}
+                                className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-red-600 outline-none hover:bg-red-50"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                                <span>Delete Employee</span>
                               </DropdownMenu.Item>
                             </DropdownMenu.Content>
                           </DropdownMenu.Portal>
@@ -1020,8 +1254,82 @@ export function EmployeeManagementPage() {
         onOpenChange={(open) => {
           if (!open) setEditingEmployeeId(null);
         }}
-        onSave={(updated) => void handleSaveEmployee(updated)}
+        hierarchy={liveHierarchy}
+        onSave={handleSaveEmployee}
       />
+
+      {/* Delete / Soft-Deactivate Confirmation Modal */}
+      <Dialog.Root
+        open={Boolean(deletingEmployee)}
+        onOpenChange={(open) => {
+          if (!open && !isDeleting) setDeletingEmployee(null);
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-navy-950/45 backdrop-blur-[2px]" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[95vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl focus:outline-none">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
+                  <Trash2 className="h-5 w-5" />
+                </div>
+                <div>
+                  <Dialog.Title className="text-base font-bold text-navy-900">
+                    Delete Employee
+                  </Dialog.Title>
+                  <Dialog.Description className="text-xs text-slate-500">
+                    This will deactivate the employee record in the backend
+                    directory.
+                  </Dialog.Description>
+                </div>
+              </div>
+              <Dialog.Close asChild>
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  aria-label="Close modal"
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-navy-900 disabled:opacity-40"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </Dialog.Close>
+            </div>
+
+            {deletingEmployee && (
+              <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 text-xs">
+                <p className="font-semibold text-navy-900">
+                  {deletingEmployee.fullName}
+                </p>
+                <p className="mt-0.5 font-mono text-[11px] text-slate-500">
+                  Employee ID: {deletingEmployee.employeeId} • Trainee ID:{' '}
+                  {deletingEmployee.traineeId}
+                </p>
+              </div>
+            )}
+
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={isDeleting}
+                onClick={() => setDeletingEmployee(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={isDeleting}
+                leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                onClick={() => void handleConfirmDelete()}
+                className="bg-red-600 hover:bg-red-700"
+              >
+                {isDeleting ? 'Deleting...' : 'Confirm Delete'}
+              </Button>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </div>
   );
 }

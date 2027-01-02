@@ -62,12 +62,7 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
     []
   );
   const [liveWorkers, setLiveWorkers] = useState<WorkerRecord[]>([]);
-  const [markWorkerId, setMarkWorkerId] = useState('');
-  const [markDate, setMarkDate] = useState(
-    new Date().toISOString().slice(0, 10)
-  );
-  const [markStatus, setMarkStatus] = useState<ApiAttendanceStatus>('PRESENT');
-  const [isMarking, setIsMarking] = useState(false);
+
   const [attendanceUploadModalOpen, setAttendanceUploadModalOpen] =
     useState(false);
   const [uploadedDateRange, setUploadedDateRange] = useState<{
@@ -161,11 +156,11 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
         date: a.date.slice(0, 10),
         checkInTime: a.checkIn
           ? new Date(a.checkIn).toLocaleTimeString('en-US', {
-              hour: '2-digit',
-              minute: '2-digit',
-              second: '2-digit',
-              hour12: true,
-            })
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: true,
+          })
           : '—',
         status: mappedStatus,
         source:
@@ -204,17 +199,17 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
         date: a.date.slice(0, 10),
         checkInTime: a.checkIn
           ? new Date(a.checkIn).toLocaleTimeString('en-US', {
-              hour: '2-digit',
-              minute: '2-digit',
-              hour12: true,
-            })
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true,
+          })
           : '—',
         checkOutTime: a.checkOut
           ? new Date(a.checkOut).toLocaleTimeString('en-US', {
-              hour: '2-digit',
-              minute: '2-digit',
-              hour12: true,
-            })
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true,
+          })
           : '—',
         status: mappedStatus,
         source:
@@ -223,44 +218,6 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
     });
   }, [liveAttendance, liveWorkers]);
 
-  const handleMarkLiveAttendance = async () => {
-    if (!markWorkerId) {
-      toast.error('Please select a worker.');
-      return;
-    }
-    setIsMarking(true);
-    try {
-      const res = await attendanceService.mark({
-        workerId: markWorkerId,
-        date: markDate,
-        type:
-          activeAttendanceTab === 'trainee'
-            ? 'DOJO_TRAINING'
-            : 'REGULAR_EMPLOYEE',
-        status: markStatus,
-        checkIn: markStatus === 'PRESENT' ? new Date().toISOString() : null,
-        source: 'MANUAL',
-      });
-      await loadLiveAttendanceData();
-      const elig = res.eligibility as
-        | { employeeCode?: string | null; conversion?: { converted?: boolean } | null }
-        | null
-        | undefined;
-      if (elig?.conversion?.converted && elig.employeeCode) {
-        toast.success(
-          `Attendance marked! Early eligibility achieved — Employee ID generated: ${elig.employeeCode}`
-        );
-      } else {
-        toast.success(`Attendance marked as ${markStatus} for ${markDate}.`);
-      }
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : 'Failed to mark attendance.'
-      );
-    } finally {
-      setIsMarking(false);
-    }
-  };
 
   const handleAttendanceExcelUploaded = useCallback(
     async (result: BulkAttendanceUploadResult) => {
@@ -430,7 +387,7 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
         showBreadcrumbs
         breadcrumbs={[
           isBarcodePage
-            ? { label: 'Learning Center', path: '/lms/overview' }
+            ? { label: 'Learning Center', path: '/lc/overview' }
             : { label: 'Manpower Portal', path: '/manpower/overview' },
           {
             label: isBarcodePage
@@ -578,7 +535,7 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
                             leftIcon={<Pencil className="h-3.5 w-3.5" />}
                             onClick={() =>
                               navigate(
-                                `/lms/barcode/batch/${encodeURIComponent(
+                                `/lc/barcode/batch/${encodeURIComponent(
                                   row.batchCode
                                 )}/edit`,
                                 {
@@ -599,7 +556,7 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
                             leftIcon={<QrCode className="h-3.5 w-3.5" />}
                             onClick={() => {
                               navigate(
-                                `/lms/barcode/batch/${encodeURIComponent(
+                                `/lc/barcode/batch/${encodeURIComponent(
                                   row.batchCode
                                 )}`,
                                 {
@@ -627,7 +584,7 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
       {/* Attendance Management: Two Large Tabs (Trainee Attendance & Employee Attendance) */}
       {!isBarcodePage && (
         <div className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/90 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div
               role="tablist"
               aria-label="Attendance registers"
@@ -683,51 +640,6 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
 
           </div>
 
-          {liveWorkers.length > 0 && (
-            <div className="dojo-card flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3">
-              <span className="text-xs font-bold text-navy-900">
-                Mark Live Attendance:
-              </span>
-              <select
-                value={markWorkerId}
-                onChange={(e) => setMarkWorkerId(e.target.value)}
-                className="h-8 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs text-navy-900"
-              >
-                <option value="">Select Worker</option>
-                {liveWorkers.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.fullName} ({w.employeeCode ?? w.workerCode} · {w.status})
-                  </option>
-                ))}
-              </select>
-              <input
-                type="date"
-                value={markDate}
-                onChange={(e) => setMarkDate(e.target.value)}
-                className="h-8 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs text-navy-900"
-              />
-              <select
-                value={markStatus}
-                onChange={(e) =>
-                  setMarkStatus(e.target.value as ApiAttendanceStatus)
-                }
-                className="h-8 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs text-navy-900"
-              >
-                <option value="PRESENT">Present</option>
-                <option value="ABSENT">Absent</option>
-                <option value="APPROVED_LEAVE">Approved Leave</option>
-                <option value="HOLIDAY">Holiday</option>
-              </select>
-              <Button
-                variant="primary"
-                size="sm"
-                disabled={isMarking}
-                onClick={() => void handleMarkLiveAttendance()}
-              >
-                {isMarking ? 'Saving...' : 'Mark Attendance'}
-              </Button>
-            </div>
-          )}
 
           {activeAttendanceTab === 'trainee' ? (
             <AttendanceRegisterTab

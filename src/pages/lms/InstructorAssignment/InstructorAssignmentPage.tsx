@@ -159,7 +159,7 @@ export function InstructorAssignmentPage() {
         description="Assign qualified instructors to training batches, stages and assessment sessions."
         showBreadcrumbs
         breadcrumbs={[
-          { label: 'LMS', path: '/lms/overview' },
+          { label: 'LC', path: '/lc/overview' },
           { label: 'Instructor Assignment' },
         ]}
         actions={

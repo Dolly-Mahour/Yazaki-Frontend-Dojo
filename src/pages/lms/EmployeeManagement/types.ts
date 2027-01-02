@@ -37,6 +37,12 @@ export interface EmployeeRecord {
   subDepartmentId: string;
   lineId: string;
   processId: string;
+  regionName?: string;
+  plantName?: string;
+  departmentName?: string;
+  subDepartmentName?: string;
+  lineName?: string;
+  processName?: string;
   shift: ShiftCode;
   skillLevel: SkillLevel;
   operatorLicenseStatus: OperatorLicenseStatus;

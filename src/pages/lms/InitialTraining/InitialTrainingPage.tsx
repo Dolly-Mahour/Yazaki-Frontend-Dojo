@@ -60,7 +60,7 @@ const MAIN_TABS: Array<{
     {
       id: 'overview',
       label: 'Training Overview',
-      path: '/lms/foundation-training',
+      path: '/lc/foundation-training',
       description:
         'Manage initial trainee induction, medical clearance, aptitude and foundation assessments.',
       icon: LayoutGrid,
@@ -68,7 +68,7 @@ const MAIN_TABS: Array<{
     {
       id: 'day-wise',
       label: 'Day-wise Training',
-      path: '/lms/foundation-training/day-1/aptitude-questions',
+      path: '/lc/foundation-training/day-1/aptitude-questions',
       description:
         'Step-by-step Day 1 through Day 5 training activities, sheets, and assessments.',
       icon: CalendarClock,
@@ -76,7 +76,7 @@ const MAIN_TABS: Array<{
     {
       id: 'test-management',
       label: 'Test Management',
-      path: '/lms/foundation-training/test-management',
+      path: '/lc/foundation-training/test-management',
       description:
         'Configure foundation question papers, pair classroom remotes, and run live projector tests.',
       icon: Monitor,
@@ -84,7 +84,7 @@ const MAIN_TABS: Array<{
     {
       id: 'results-approval',
       label: 'Results & Approval',
-      path: '/lms/foundation-training/results-approval',
+      path: '/lc/foundation-training/results-approval',
       description:
         'Review foundation assessment results, approve or reject scores, and issue L0 decisions.',
       icon: Award,
@@ -155,7 +155,7 @@ export function InitialTrainingPage() {
   const navigateToTab = useCallback(
     (tabId: InitialTrainingTabId) => {
       const match = MAIN_TABS.find((t) => t.id === tabId);
-      navigate(match?.path ?? '/lms/foundation-training');
+      navigate(match?.path ?? '/lc/foundation-training');
     },
     [navigate]
   );
@@ -464,25 +464,25 @@ export function InitialTrainingPage() {
   const pageBreadcrumbs =
     activeTab === 'overview'
       ? [
-          { label: 'LMS', path: '/lms/overview' },
+          { label: 'LC', path: '/lc/overview' },
           { label: '5-Days Training' },
         ]
       : activeTab === 'day-wise'
         ? activeDayFromRoute === 1 && isDay1SubPage
           ? [
-              { label: 'LMS', path: '/lms/overview' },
-              { label: '5-Days Training', path: '/lms/foundation-training' },
+              { label: 'LC', path: '/lc/overview' },
+              { label: '5-Days Training', path: '/lc/foundation-training' },
               { label: 'Day 1' },
               { label: day1SubPageMeta[activeDay1Step].breadcrumb },
             ]
           : [
-              { label: 'LMS', path: '/lms/overview' },
-              { label: '5-Days Training', path: '/lms/foundation-training' },
+              { label: 'LC', path: '/lc/overview' },
+              { label: '5-Days Training', path: '/lc/foundation-training' },
               { label: dayHeaderMeta[activeDayFromRoute].breadcrumb },
             ]
         : [
-            { label: 'LMS', path: '/lms/overview' },
-            { label: '5-Days Training', path: '/lms/foundation-training' },
+            { label: 'LC', path: '/lc/overview' },
+            { label: '5-Days Training', path: '/lc/foundation-training' },
             { label: currentTabMeta.label },
           ];
 
@@ -770,7 +770,7 @@ export function InitialTrainingPage() {
           activeDayFromRoute === 1 &&
           !isDay1SubPage && (
             <Navigate
-              to="/lms/foundation-training/day-1/aptitude-questions"
+              to="/lc/foundation-training/day-1/aptitude-questions"
               replace
             />
           )}

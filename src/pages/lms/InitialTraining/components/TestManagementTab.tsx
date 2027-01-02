@@ -519,7 +519,7 @@ export function TestManagementTab({
   };
 
   const handleOpenProjectorWindow = () => {
-    window.open('/lms/initial-training/projector', '_blank');
+    window.open('/lc/initial-training/projector', '_blank');
   };
 
   return (

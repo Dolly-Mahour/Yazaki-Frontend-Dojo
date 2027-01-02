@@ -104,8 +104,8 @@ export function BatchTraineesPage() {
         }
         showBreadcrumbs
         breadcrumbs={[
-          { label: 'LMS', path: '/lms/overview' },
-          { label: 'Batch and Barcode', path: '/lms/barcode' },
+          { label: 'LC', path: '/lc/overview' },
+          { label: 'Batch and Barcode', path: '/lc/barcode' },
           { label: `Barcode Assignment (${batchCode})` },
         ]}
         actions={
@@ -123,7 +123,7 @@ export function BatchTraineesPage() {
               variant="secondary"
               size="sm"
               leftIcon={<ArrowLeft className="h-3.5 w-3.5" />}
-              onClick={() => navigate('/lms/barcode')}
+              onClick={() => navigate('/lc/barcode')}
             >
               Back to Batches
             </Button>

@@ -203,37 +203,49 @@ export function EmployeeProfileDrawer({
                 <div>
                   <p className="text-[11px] text-slate-400">Regional Unit</p>
                   <p className="mt-0.5 font-semibold text-navy-900">
-                    {lookups.regionMap.get(employee.regionalUnitId) ?? '—'}
+                    {lookups.regionMap.get(employee.regionalUnitId) ??
+                      employee.regionName ??
+                      '—'}
                   </p>
                 </div>
                 <div>
                   <p className="text-[11px] text-slate-400">Plant</p>
                   <p className="mt-0.5 font-semibold text-navy-900">
-                    {lookups.plantMap.get(employee.plantId) ?? '—'}
+                    {lookups.plantMap.get(employee.plantId) ??
+                      employee.plantName ??
+                      '—'}
                   </p>
                 </div>
                 <div>
                   <p className="text-[11px] text-slate-400">Department</p>
                   <p className="mt-0.5 font-semibold text-navy-900">
-                    {lookups.deptMap.get(employee.departmentId) ?? '—'}
+                    {lookups.deptMap.get(employee.departmentId) ??
+                      employee.departmentName ??
+                      '—'}
                   </p>
                 </div>
                 <div>
                   <p className="text-[11px] text-slate-400">Sub-department</p>
                   <p className="mt-0.5 font-semibold text-navy-900">
-                    {lookups.subDeptMap.get(employee.subDepartmentId) ?? '—'}
+                    {lookups.subDeptMap.get(employee.subDepartmentId) ??
+                      employee.subDepartmentName ??
+                      '—'}
                   </p>
                 </div>
                 <div>
                   <p className="text-[11px] text-slate-400">Production Line</p>
                   <p className="mt-0.5 font-semibold text-navy-900">
-                    {lookups.lineMap.get(employee.lineId) ?? '—'}
+                    {lookups.lineMap.get(employee.lineId) ??
+                      employee.lineName ??
+                      '—'}
                   </p>
                 </div>
                 <div>
                   <p className="text-[11px] text-slate-400">Process</p>
                   <p className="mt-0.5 font-semibold text-navy-900">
-                    {lookups.processMap.get(employee.processId) ?? '—'}
+                    {lookups.processMap.get(employee.processId) ??
+                      employee.processName ??
+                      '—'}
                   </p>
                 </div>
                 <div>

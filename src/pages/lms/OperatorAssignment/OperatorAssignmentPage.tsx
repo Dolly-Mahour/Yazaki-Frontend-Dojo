@@ -276,7 +276,7 @@ export function OperatorAssignmentPage() {
         description="Manage employee deployment across plants, departments, lines and workstations."
         showBreadcrumbs
         breadcrumbs={[
-          { label: 'LMS', path: '/lms/overview' },
+          { label: 'LC', path: '/lc/overview' },
           { label: 'Operator Assignment' },
         ]}
         actions={

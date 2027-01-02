@@ -11,7 +11,7 @@ export const PORTAL_PERMISSIONS: PortalPermissionConfig[] = [
       {
         id: 'lms-overview',
         name: 'Overview',
-        route: '/lms/overview',
+        route: '/lc/overview',
         description:
           'Centralized overview of DOJO training operations, active trainee batches, audits, and compliance reports',
         actions: [
@@ -34,7 +34,7 @@ export const PORTAL_PERMISSIONS: PortalPermissionConfig[] = [
       {
         id: 'lms-barcode',
         name: 'Batch and Barcode',
-        route: '/lms/barcode',
+        route: '/lc/barcode',
         description:
           'Upload training batches, generate unique trainee barcodes, and print barcode labels',
         actions: [
@@ -71,7 +71,7 @@ export const PORTAL_PERMISSIONS: PortalPermissionConfig[] = [
       {
         id: 'lms-users',
         name: 'User Management',
-        route: '/lms/users',
+        route: '/lc/users',
         description:
           'Manage system users, roles, plant scope mapping, and organizational access',
         actions: [
@@ -108,7 +108,7 @@ export const PORTAL_PERMISSIONS: PortalPermissionConfig[] = [
       {
         id: 'lms-employees',
         name: 'Employee Management',
-        route: '/lms/employees',
+        route: '/lc/employees',
         description:
           'Manage converted employees, linked trainee records, work assignments, and employment status',
         actions: [
@@ -145,7 +145,7 @@ export const PORTAL_PERMISSIONS: PortalPermissionConfig[] = [
       {
         id: 'lms-foundation-training',
         name: '5-Days Training',
-        route: '/lms/foundation-training',
+        route: '/lc/foundation-training',
         description:
           'Day 1 aptitude test (25Q remotes), color blindness & doctor health sheets, Day 2–4 modules, and Day 5 final L0 assessment',
         actions: [
@@ -189,7 +189,7 @@ export const PORTAL_PERMISSIONS: PortalPermissionConfig[] = [
       {
         id: 'lms-ojt-training',
         name: '6 Days OJT Training',
-        route: '/lms/ojt-training',
+        route: '/lc/ojt-training',
         description:
           'Track 6-day theoretical and practical on-the-job training, daily station evaluations, and L2 progression',
         actions: [
@@ -226,7 +226,7 @@ export const PORTAL_PERMISSIONS: PortalPermissionConfig[] = [
       {
         id: 'lms-courses-papers',
         name: 'Courses and Papers',
-        route: '/lms/courses-papers',
+        route: '/lc/courses-papers',
         description:
           'Create and manage courses, study materials, and question papers for the first 5 days and higher-level categories',
         actions: [
@@ -263,7 +263,7 @@ export const PORTAL_PERMISSIONS: PortalPermissionConfig[] = [
       {
         id: 'lms-instructor-assignment',
         name: 'Instructor Assignment',
-        route: '/lms/instructor-assignment',
+        route: '/lc/instructor-assignment',
         description:
           'Assign qualified Grade 1 & Grade 2 instructors to training batches, stages, and assessment sessions',
         actions: [
@@ -300,7 +300,7 @@ export const PORTAL_PERMISSIONS: PortalPermissionConfig[] = [
       {
         id: 'lms-operator-assignment',
         name: 'Operator Assignment',
-        route: '/lms/operator-assignment',
+        route: '/lc/operator-assignment',
         description:
           'Manage certified employee deployment across plants, departments, lines, and workstations',
         actions: [
@@ -337,7 +337,7 @@ export const PORTAL_PERMISSIONS: PortalPermissionConfig[] = [
       {
         id: 'lms-regional-hierarchy',
         name: 'Regional Units',
-        route: '/lms/regional-hierarchy',
+        route: '/lc/regional-hierarchy',
         description:
           'Manage and view the 8-level organizational structure of regions, plants, departments, sub-departments, YC categories, customers, lines, and processes',
         actions: [
@@ -374,7 +374,7 @@ export const PORTAL_PERMISSIONS: PortalPermissionConfig[] = [
       {
         id: 'lms-roles-permissions',
         name: 'Roles & Permissions',
-        route: '/lms/roles-permissions',
+        route: '/lc/roles-permissions',
         description:
           'Control system access, role assignments, portal visibility, and granular action policies',
         actions: [

@@ -411,7 +411,7 @@ export function UserManagementPage() {
         // description="Manage system users, roles and organizational access."
         showBreadcrumbs
         breadcrumbs={[
-          { label: 'LMS', path: '/lms/overview' },
+          { label: 'LC', path: '/lc/overview' },
           { label: 'User Management' },
         ]}
         actions={

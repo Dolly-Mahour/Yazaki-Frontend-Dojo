@@ -38,56 +38,70 @@ export interface ManpowerRequirementFilters {
 }
 
 export class ManpowerRequirementsService {
-  private readonly http: IHttpClient;
-  private readonly basePath = '/manpower-requirements';
+  // Temporarily disabled while only the Login API is integrated.
+  // private readonly http: IHttpClient;
+  // private readonly basePath = '/api/v1/manpower-requirements';
 
-  constructor(http: IHttpClient) {
-    this.http = http;
+  constructor(_http: IHttpClient) {
+    // this.http = http;
   }
 
   getAll(
-    filters?: ManpowerRequirementFilters
+    _filters?: ManpowerRequirementFilters
   ): Promise<ManpowerRequirementRecord[]> {
-    return this.http.get<ManpowerRequirementRecord[]>(this.basePath, {
-      params: filters
-        ? {
-            regionalUnitId: filters.regionalUnitId,
-            plantId: filters.plantId,
-            departmentId: filters.departmentId,
-            subDepartmentId: filters.subDepartmentId,
-            customerId: filters.customerId,
-            lineId: filters.lineId,
-            processId: filters.processId,
-            shift: filters.shift,
-            month: filters.month,
-            year: filters.year,
-            skillLevel: filters.skillLevel,
-          }
-        : undefined,
-    });
+    // return this.http.get<ManpowerRequirementRecord[]>(this.basePath, {
+    //   params: filters
+    //     ? {
+    //         regionalUnitId: filters.regionalUnitId,
+    //         plantId: filters.plantId,
+    //         departmentId: filters.departmentId,
+    //         subDepartmentId: filters.subDepartmentId,
+    //         customerId: filters.customerId,
+    //         lineId: filters.lineId,
+    //         processId: filters.processId,
+    //         shift: filters.shift,
+    //         month: filters.month,
+    //         year: filters.year,
+    //         skillLevel: filters.skillLevel,
+    //       }
+    //     : undefined,
+    // });
+    return Promise.resolve([]);
   }
 
-  getById(id: number): Promise<ManpowerRequirementRecord> {
-    return this.http.get<ManpowerRequirementRecord>(`${this.basePath}/${id}`);
-  }
-
-  create(
-    payload: ManpowerRequirementPayload
-  ): Promise<ManpowerRequirementRecord> {
-    return this.http.post<ManpowerRequirementRecord>(this.basePath, payload);
-  }
-
-  update(
-    id: number,
-    payload: ManpowerRequirementPayload
-  ): Promise<ManpowerRequirementRecord> {
-    return this.http.put<ManpowerRequirementRecord>(
-      `${this.basePath}/${id}`,
-      payload
+  getById(_id: number): Promise<ManpowerRequirementRecord> {
+    // return this.http.get<ManpowerRequirementRecord>(`${this.basePath}/${id}`);
+    return Promise.reject(
+      new Error('Manpower Requirements API is temporarily disabled.')
     );
   }
 
-  remove(id: number): Promise<{ id: number }> {
-    return this.http.delete<{ id: number }>(`${this.basePath}/${id}`);
+  create(
+    _payload: ManpowerRequirementPayload
+  ): Promise<ManpowerRequirementRecord> {
+    // return this.http.post<ManpowerRequirementRecord>(this.basePath, payload);
+    return Promise.reject(
+      new Error('Manpower Requirements API is temporarily disabled.')
+    );
+  }
+
+  update(
+    _id: number,
+    _payload: ManpowerRequirementPayload
+  ): Promise<ManpowerRequirementRecord> {
+    // return this.http.put<ManpowerRequirementRecord>(
+    //   `${this.basePath}/${id}`,
+    //   payload
+    // );
+    return Promise.reject(
+      new Error('Manpower Requirements API is temporarily disabled.')
+    );
+  }
+
+  remove(_id: number): Promise<{ id: number }> {
+    // return this.http.delete<{ id: number }>(`${this.basePath}/${id}`);
+    return Promise.reject(
+      new Error('Manpower Requirements API is temporarily disabled.')
+    );
   }
 }

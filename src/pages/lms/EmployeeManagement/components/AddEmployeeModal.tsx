@@ -7,6 +7,7 @@ import {
   useWorkersService,
   type FullHierarchyData,
 } from '../../../../services';
+import { INITIAL_HIERARCHY_DATA } from '../../RegionalHierarchy/mockData';
 
 interface AddEmployeeModalProps {
   open: boolean;
@@ -65,35 +66,106 @@ export function AddEmployeeModal({
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const regionalUnits = hierarchy?.regionalUnits ?? [];
+  const regionalUnits = useMemo(
+    () =>
+      hierarchy && hierarchy.regionalUnits.length > 0
+        ? hierarchy.regionalUnits.map((r) => ({ id: String(r.id), name: r.name }))
+        : INITIAL_HIERARCHY_DATA.regionalUnits.map((r) => ({
+            id: r.id,
+            name: r.name,
+          })),
+    [hierarchy]
+  );
+  const allPlants = useMemo(
+    () =>
+      hierarchy && hierarchy.units.length > 0
+        ? hierarchy.units.map((u) => ({
+            id: String(u.id),
+            regionalUnitId: String(u.regionalUnitId),
+            name: u.name,
+          }))
+        : INITIAL_HIERARCHY_DATA.plants.map((p) => ({
+            id: p.id,
+            regionalUnitId: p.regionalUnitId,
+            name: p.name,
+          })),
+    [hierarchy]
+  );
   const plants = useMemo(
     () =>
-      (hierarchy?.units ?? []).filter(
-        (u) => !form.regionId || String(u.regionalUnitId) === form.regionId
+      allPlants.filter(
+        (u) => !form.regionId || u.regionalUnitId === form.regionId
       ),
-    [hierarchy, form.regionId]
+    [allPlants, form.regionId]
+  );
+  const allDepartments = useMemo(
+    () =>
+      hierarchy && hierarchy.departments.length > 0
+        ? hierarchy.departments.map((d) => ({
+            id: String(d.id),
+            unitId: String(d.unitId),
+            name: d.name,
+          }))
+        : INITIAL_HIERARCHY_DATA.departments.map((d) => ({
+            id: d.id,
+            unitId: d.plantId,
+            name: d.name,
+          })),
+    [hierarchy]
   );
   const departments = useMemo(
     () =>
-      (hierarchy?.departments ?? []).filter(
-        (d) => !form.plantId || String(d.unitId) === form.plantId
-      ),
-    [hierarchy, form.plantId]
+      allDepartments.filter((d) => !form.plantId || d.unitId === form.plantId),
+    [allDepartments, form.plantId]
+  );
+  const allSubDepartments = useMemo(
+    () =>
+      hierarchy && hierarchy.subDepartments.length > 0
+        ? hierarchy.subDepartments.map((s) => ({
+            id: String(s.id),
+            departmentId: String(s.departmentId),
+            name: s.name,
+          }))
+        : INITIAL_HIERARCHY_DATA.subDepartments.map((s) => ({
+            id: s.id,
+            departmentId: s.departmentId,
+            name: s.name,
+          })),
+    [hierarchy]
   );
   const subDepartments = useMemo(
     () =>
-      (hierarchy?.subDepartments ?? []).filter(
-        (s) => !form.departmentId || String(s.departmentId) === form.departmentId
+      allSubDepartments.filter(
+        (s) => !form.departmentId || s.departmentId === form.departmentId
       ),
-    [hierarchy, form.departmentId]
+    [allSubDepartments, form.departmentId]
   );
-  const lines = hierarchy?.lines ?? [];
+  const lines = useMemo(
+    () =>
+      hierarchy && hierarchy.lines.length > 0
+        ? hierarchy.lines.map((l) => ({ id: String(l.id), name: l.name }))
+        : INITIAL_HIERARCHY_DATA.lines.map((l) => ({ id: l.id, name: l.name })),
+    [hierarchy]
+  );
+  const allProcesses = useMemo(
+    () =>
+      hierarchy && hierarchy.processes.length > 0
+        ? hierarchy.processes.map((p) => ({
+            id: String(p.id),
+            lineId: String(p.lineId),
+            name: p.name,
+          }))
+        : INITIAL_HIERARCHY_DATA.processes.map((p) => ({
+            id: p.id,
+            lineId: p.lineId,
+            name: p.name,
+          })),
+    [hierarchy]
+  );
   const processes = useMemo(
     () =>
-      (hierarchy?.processes ?? []).filter(
-        (p) => !form.lineId || String(p.lineId) === form.lineId
-      ),
-    [hierarchy, form.lineId]
+      allProcesses.filter((p) => !form.lineId || p.lineId === form.lineId),
+    [allProcesses, form.lineId]
   );
 
   const handleOpenChange = (next: boolean) => {
@@ -122,6 +194,20 @@ export function AddEmployeeModal({
     setIsSaving(true);
     setErrorMessage(null);
     try {
+      const selectedRegionName =
+        regionalUnits.find((r) => r.id === form.regionId)?.name ?? null;
+      const selectedPlantName =
+        allPlants.find((p) => p.id === form.plantId)?.name ?? null;
+      const selectedDeptName =
+        allDepartments.find((d) => d.id === form.departmentId)?.name ?? null;
+      const selectedSubDeptName =
+        allSubDepartments.find((s) => s.id === form.subDepartmentId)?.name ??
+        null;
+      const selectedLineName =
+        lines.find((l) => l.id === form.lineId)?.name ?? null;
+      const selectedProcessName =
+        allProcesses.find((p) => p.id === form.processId)?.name ?? null;
+
       const res = await workersService.createEmployee({
         ...(form.workerCode.trim() ? { workerCode: form.workerCode.trim().toUpperCase() } : {}),
         employeeCode: form.employeeCode.trim()
@@ -139,14 +225,12 @@ export function AddEmployeeModal({
         dateOfJoining: form.dateOfJoining || null,
         primaryContact: form.primaryContact.trim(),
         emergencyContact: form.emergencyContact.trim() || null,
-        regionId: form.regionId ? Number(form.regionId) : null,
-        plantId: form.plantId ? Number(form.plantId) : null,
-        departmentId: form.departmentId ? Number(form.departmentId) : null,
-        subDepartmentId: form.subDepartmentId
-          ? Number(form.subDepartmentId)
-          : null,
-        lineId: form.lineId ? Number(form.lineId) : null,
-        processId: form.processId ? Number(form.processId) : null,
+        region: selectedRegionName,
+        plant: selectedPlantName,
+        departmentCode: selectedDeptName,
+        subDepartmentCode: selectedSubDeptName,
+        line: selectedLineName,
+        process: selectedProcessName,
         shiftId: form.shiftId || null,
         district: form.district.trim() || null,
         state: form.state.trim() || null,

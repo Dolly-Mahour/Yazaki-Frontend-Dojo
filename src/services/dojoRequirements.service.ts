@@ -30,46 +30,60 @@ export interface DojoRequirementFilters {
 }
 
 export class DojoRequirementsService {
-  private readonly http: IHttpClient;
-  private readonly basePath = '/dojo-requirements';
+  // Temporarily disabled while only the Login API is integrated.
+  // private readonly http: IHttpClient;
+  // private readonly basePath = '/api/v1/dojo-requirements';
 
-  constructor(http: IHttpClient) {
-    this.http = http;
+  constructor(_http: IHttpClient) {
+    // this.http = http;
   }
 
-  getAll(filters?: DojoRequirementFilters): Promise<DojoRequirementRecord[]> {
-    return this.http.get<DojoRequirementRecord[]>(this.basePath, {
-      params: filters
-        ? {
-            region: filters.region,
-            plant: filters.plant,
-            month: filters.month,
-            year: filters.year,
-            skillLevel: filters.skillLevel,
-          }
-        : undefined,
-    });
+  getAll(_filters?: DojoRequirementFilters): Promise<DojoRequirementRecord[]> {
+    // return this.http.get<DojoRequirementRecord[]>(this.basePath, {
+    //   params: filters
+    //     ? {
+    //         region: filters.region,
+    //         plant: filters.plant,
+    //         month: filters.month,
+    //         year: filters.year,
+    //         skillLevel: filters.skillLevel,
+    //       }
+    //     : undefined,
+    // });
+    return Promise.resolve([]);
   }
 
-  getById(id: number): Promise<DojoRequirementRecord> {
-    return this.http.get<DojoRequirementRecord>(`${this.basePath}/${id}`);
-  }
-
-  create(payload: DojoRequirementPayload): Promise<DojoRequirementRecord> {
-    return this.http.post<DojoRequirementRecord>(this.basePath, payload);
-  }
-
-  update(
-    id: number,
-    payload: DojoRequirementPayload
-  ): Promise<DojoRequirementRecord> {
-    return this.http.put<DojoRequirementRecord>(
-      `${this.basePath}/${id}`,
-      payload
+  getById(_id: number): Promise<DojoRequirementRecord> {
+    // return this.http.get<DojoRequirementRecord>(`${this.basePath}/${id}`);
+    return Promise.reject(
+      new Error('DOJO Requirements API is temporarily disabled.')
     );
   }
 
-  remove(id: number): Promise<{ id: number }> {
-    return this.http.delete<{ id: number }>(`${this.basePath}/${id}`);
+  create(_payload: DojoRequirementPayload): Promise<DojoRequirementRecord> {
+    // return this.http.post<DojoRequirementRecord>(this.basePath, payload);
+    return Promise.reject(
+      new Error('DOJO Requirements API is temporarily disabled.')
+    );
+  }
+
+  update(
+    _id: number,
+    _payload: DojoRequirementPayload
+  ): Promise<DojoRequirementRecord> {
+    // return this.http.put<DojoRequirementRecord>(
+    //   `${this.basePath}/${id}`,
+    //   payload
+    // );
+    return Promise.reject(
+      new Error('DOJO Requirements API is temporarily disabled.')
+    );
+  }
+
+  remove(_id: number): Promise<{ id: number }> {
+    // return this.http.delete<{ id: number }>(`${this.basePath}/${id}`);
+    return Promise.reject(
+      new Error('DOJO Requirements API is temporarily disabled.')
+    );
   }
 }

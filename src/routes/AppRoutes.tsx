@@ -15,6 +15,8 @@ import { BatchTraineesPage } from '../pages/lms/Attendance/BatchTraineesPage';
 import { TraineeDetailPage } from '../pages/lms/Attendance/TraineeDetailPage';
 import { CoursesAndPapersPage } from '../pages/lms/CoursesAndPapers/CoursesAndPapersPage';
 import { EmployeeManagementPage } from '../pages/lms/EmployeeManagement/EmployeeManagementPage';
+import { FeedbackPage } from '../pages/lms/Feedback/FeedbackPage';
+import { PublicFeedbackFormPage } from '../pages/lms/Feedback/PublicFeedbackFormPage';
 import { InitialTrainingPage } from '../pages/lms/InitialTraining/InitialTrainingPage';
 import { MaterialProjectorPage } from '../pages/lms/InitialTraining/MaterialProjectorPage';
 import { ProjectorDisplayPage } from '../pages/lms/InitialTraining/ProjectorDisplayPage';
@@ -42,14 +44,15 @@ export function AppRoutes() {
 
       {/* Public Routes */}
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/feedback" element={<PublicFeedbackFormPage />} />
 
       {/* Standalone Projector Display Routes (No Sidebar/Navbar, Public Classroom Display) */}
       <Route
-        path="/lms/initial-training/projector"
+        path="/lc/initial-training/projector"
         element={<ProjectorDisplayPage />}
       />
       <Route
-        path="/lms/initial-training/material-projector"
+        path="/lc/initial-training/material-projector"
         element={<MaterialProjectorPage />}
       />
 
@@ -57,9 +60,9 @@ export function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route path="/portals" element={<PortalSelectionPage />} />
 
-        {/* LMS Portal */}
-        <Route path="/lms" element={<LMSLayout />}>
-          <Route index element={<Navigate to="/lms/overview" replace />} />
+        {/* Learning Center (LC) Portal */}
+        <Route path="/lc" element={<LMSLayout />}>
+          <Route index element={<Navigate to="/lc/overview" replace />} />
           <Route path="overview" element={<OverviewPage />} />
           <Route
             path="barcode"
@@ -75,7 +78,7 @@ export function AppRoutes() {
           />
           <Route
             path="initial-training"
-            element={<Navigate to="/lms/foundation-training" replace />}
+            element={<Navigate to="/lc/foundation-training" replace />}
           />
           <Route
             path="foundation-training/*"
@@ -102,7 +105,11 @@ export function AppRoutes() {
             path="operator-assignment"
             element={<OperatorAssignmentPage />}
           />
+          <Route path="feedback" element={<FeedbackPage />} />
         </Route>
+
+        {/* Legacy /lms/* Redirect to /lc/overview */}
+        <Route path="/lms/*" element={<Navigate to="/lc/overview" replace />} />
 
         {/* Manpower Management Portal */}
         <Route path="/manpower" element={<ManpowerLayout />}>

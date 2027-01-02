@@ -18,7 +18,11 @@ import {
 } from 'react';
 import { toast } from 'sonner';
 import { Button } from '../../../../components/ui/Button';
-import { useTrainingService, useWorkersService } from '../../../../services';
+import {
+  useTrainingService,
+  useWorkersService,
+  type BulkTraineeUploadResult,
+} from '../../../../services';
 import { cn } from '../../../../utils/cn';
 import { INITIAL_HIERARCHY_DATA } from '../../RegionalHierarchy/mockData';
 import type { BatchMetaRecord, TraineeRecord } from '../types';
@@ -488,6 +492,9 @@ export function AddUploadBatchModal({
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const [backendFailures, setBackendFailures] = useState<
+    BulkTraineeUploadResult['failed']
+  >([]);
   const [successSummary, setSuccessSummary] = useState<{
     batchCode: string;
     totalAdded: number;
@@ -649,6 +656,14 @@ export function AddUploadBatchModal({
     const hasBinaryExcel = Boolean(uploadedFile && /\.(xlsx|xls)$/i.test(uploadedFile.name));
     if (!hasBinaryExcel && validRows.length === 0) return;
 
+    // Strict all-or-nothing check for CSV uploads: block if any preview row has errors
+    if (!hasBinaryExcel && invalidRows.length > 0) {
+      const msg = `Upload blocked: ${invalidRows.length} row(s) have validation errors. Fix all rows and re-upload.`;
+      setUploadError(msg);
+      toast.error(msg);
+      return;
+    }
+
     const first = validRows[0];
     const resolvedBatchCode = (
       first?.batchCode ||
@@ -666,7 +681,9 @@ export function AddUploadBatchModal({
 
     setIsSubmitting(true);
     setUploadError('');
+    setBackendFailures([]);
 
+    let createdNewBatchId: string | null = null;
     try {
       // 1. Ensure batch exists in backend (or create it)
       const allBatches = await trainingService.getBatches();
@@ -685,6 +702,7 @@ export function AddUploadBatchModal({
           maximumAbsences: 1,
           isActive: true,
         });
+        createdNewBatchId = backendBatch.id;
       }
 
       // 2. Call the real backend trainee Excel upload API
@@ -744,6 +762,18 @@ export function AddUploadBatchModal({
             }))
           );
 
+      // Strict all-or-nothing: if backend reports ANY row/column failure, rollback newly created empty batch
+      if (uploadResult.failureCount > 0) {
+        if (createdNewBatchId) {
+          await trainingService.deleteBatch(createdNewBatchId).catch(() => {});
+        }
+        setBackendFailures(uploadResult.failed);
+        const msg = `No batch or trainees were added because ${uploadResult.failureCount} row/column error(s) were found. Fix the Excel file and re-upload.`;
+        setUploadError(msg);
+        toast.error(msg);
+        return;
+      }
+
       const timestamp = `${new Date().toISOString().slice(0, 10)} ${new Date().toLocaleTimeString(
         'en-US',
         { hour: '2-digit', minute: '2-digit', hour12: true }
@@ -788,15 +818,12 @@ export function AddUploadBatchModal({
         batchCode: batchMeta.batchCode,
         totalAdded: uploadResult.successCount,
         barcodesGenerated: uploadResult.successCount,
-        failedCount: uploadResult.failureCount,
+        failedCount: 0,
       });
-
-      if (uploadResult.failureCount > 0) {
-        toast.warning(
-          `Uploaded ${uploadResult.successCount} trainee(s); ${uploadResult.failureCount} row(s) skipped (${uploadResult.failed[0]?.errors[0] ?? 'validation error'}).`
-        );
-      }
     } catch (err) {
+      if (createdNewBatchId) {
+        await trainingService.deleteBatch(createdNewBatchId).catch(() => {});
+      }
       const msg =
         err instanceof Error ? err.message : 'Failed to upload batch trainees.';
       setUploadError(msg);
@@ -1306,6 +1333,40 @@ export function AddUploadBatchModal({
                 <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
                   <AlertCircle className="h-4 w-4 shrink-0" />
                   <span>{uploadError}</span>
+                </div>
+              )}
+
+              {backendFailures.length > 0 && (
+                <div className="overflow-hidden rounded-xl border border-red-200 bg-white">
+                  <div className="border-b border-red-100 bg-red-50/70 px-3.5 py-2 text-[11px] font-bold text-red-800">
+                    Validation Errors ({backendFailures.length}) — Zero trainees were added
+                  </div>
+                  <div className="max-h-48 overflow-y-auto">
+                    <table className="w-full border-collapse text-left text-[11px]">
+                      <thead className="sticky top-0 bg-slate-50 text-[10px] font-bold uppercase text-slate-500">
+                        <tr>
+                          <th className="px-3 py-2">Row #</th>
+                          <th className="px-3 py-2">Column / Identifier</th>
+                          <th className="px-3 py-2">Error Details</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {backendFailures.map((f, idx) => (
+                          <tr key={`${f.rowNumber}-${idx}`}>
+                            <td className="whitespace-nowrap px-3 py-2 font-mono font-semibold text-navy-900">
+                              {f.rowNumber === 1 ? 'Header (Row 1)' : f.rowNumber}
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-2 font-mono text-slate-700">
+                              {f.identifier ?? '—'}
+                            </td>
+                            <td className="px-3 py-2 text-red-700">
+                              {f.errors.join('; ')}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
 

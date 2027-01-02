@@ -153,7 +153,7 @@ export function MaterialStudyTab({
     setIsProjecting(true);
     publishProjectorState(true, safeSlideIndex);
     window.open(
-      '/lms/initial-training/material-projector',
+      '/lc/initial-training/material-projector',
       'dojo-material-projector',
       'noopener,noreferrer'
     );
@@ -228,7 +228,7 @@ export function MaterialStudyTab({
 
           <button
             type="button"
-            onClick={() => navigate('/lms/courses-papers')}
+            onClick={() => navigate('/lc/courses-papers')}
             className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
           >
             <ExternalLink className="h-3.5 w-3.5" />
@@ -255,7 +255,7 @@ export function MaterialStudyTab({
           </h3>
           <button
             type="button"
-            onClick={() => navigate('/lms/courses-papers')}
+            onClick={() => navigate('/lc/courses-papers')}
             className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-brand-700"
           >
             <ExternalLink className="h-3.5 w-3.5" />

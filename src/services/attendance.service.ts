@@ -55,51 +55,61 @@ export interface MarkAttendancePayload {
 }
 
 export class AttendanceService {
-  private readonly http: IHttpClient;
+  // Temporarily disabled while only the Login API is integrated.
+  // private readonly http: IHttpClient;
 
-  constructor(http: IHttpClient) {
-    this.http = http;
+  constructor(_http: IHttpClient) {
+    // this.http = http;
   }
 
-  mark(payload: MarkAttendancePayload): Promise<{
+  mark(_payload: MarkAttendancePayload): Promise<{
     attendance: AttendanceRecord;
     eligibility: unknown;
   }> {
-    return this.http.post('/attendance/mark', payload);
+    // return this.http.post('/api/v1/attendance/mark', payload);
+    return Promise.reject(
+      new Error('Attendance API is temporarily disabled.')
+    );
   }
 
-  bulkMark(records: MarkAttendancePayload[]): Promise<{
+  bulkMark(_records: MarkAttendancePayload[]): Promise<{
     marked: AttendanceRecord[];
     failed: Array<{ index: number; workerId: string; date: string; error: string }>;
     evaluatedEnrollments: unknown[];
   }> {
-    return this.http.post('/attendance/bulk', { records });
-  }
-
-  async uploadExcel(
-    file: File,
-    defaultType?: AttendanceType
-  ): Promise<BulkAttendanceUploadResult> {
-    const buffer = await file.arrayBuffer();
-    const bytes = new Uint8Array(buffer);
-    let binary = '';
-    const chunkSize = 0x8000;
-    for (let i = 0; i < bytes.length; i += chunkSize) {
-      binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
-    }
-    const fileBase64 = btoa(binary);
-
-    return this.http.post<BulkAttendanceUploadResult>(
-      '/attendance/bulk-upload',
-      { fileBase64, fileName: file.name },
-      {
-        ...(defaultType ? { params: { type: defaultType } } : {}),
-        fallbackErrorMessage: 'Failed to upload attendance Excel file.',
-      }
+    // return this.http.post('/api/v1/attendance/bulk', { records });
+    return Promise.reject(
+      new Error('Attendance API is temporarily disabled.')
     );
   }
 
-  getAll(filters?: {
+  async uploadExcel(
+    _file: File,
+    _defaultType?: AttendanceType
+  ): Promise<BulkAttendanceUploadResult> {
+    // const buffer = await file.arrayBuffer();
+    // const bytes = new Uint8Array(buffer);
+    // let binary = '';
+    // const chunkSize = 0x8000;
+    // for (let i = 0; i < bytes.length; i += chunkSize) {
+    //   binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+    // }
+    // const fileBase64 = btoa(binary);
+    //
+    // return this.http.post<BulkAttendanceUploadResult>(
+    //   '/api/v1/attendance/bulk-upload',
+    //   { fileBase64, fileName: file.name },
+    //   {
+    //     ...(defaultType ? { params: { type: defaultType } } : {}),
+    //     fallbackErrorMessage: 'Failed to upload attendance Excel file.',
+    //   }
+    // );
+    return Promise.reject(
+      new Error('Attendance API is temporarily disabled.')
+    );
+  }
+
+  getAll(_filters?: {
     workerId?: string;
     enrollmentId?: string;
     type?: AttendanceType;
@@ -107,34 +117,40 @@ export class AttendanceService {
     dateFrom?: string;
     dateTo?: string;
   }): Promise<AttendanceRecord[]> {
-    return this.http.get<AttendanceRecord[]>('/attendance', {
-      params: filters,
-    });
+    // return this.http.get<AttendanceRecord[]>('/api/v1/attendance', {
+    //   params: filters,
+    // });
+    return Promise.resolve([]);
   }
 
   correct(
-    id: string,
-    payload: {
+    _id: string,
+    _payload: {
       status?: AttendanceStatus;
       checkIn?: string | null;
       checkOut?: string | null;
       remarks?: string | null;
     }
   ): Promise<{ attendance: AttendanceRecord; eligibility: unknown }> {
-    return this.http.patch(`/attendance/${id}`, payload);
-  }
-
-  getByWorker(workerId: string): Promise<AttendanceRecord[]> {
-    return this.http.get<AttendanceRecord[]>(`/attendance/worker/${workerId}`);
-  }
-
-  getByEnrollment(enrollmentId: string): Promise<AttendanceRecord[]> {
-    return this.http.get<AttendanceRecord[]>(
-      `/attendance/enrollment/${enrollmentId}`
+    // return this.http.patch(`/api/v1/attendance/${id}`, payload);
+    return Promise.reject(
+      new Error('Attendance API is temporarily disabled.')
     );
   }
 
-  getSummary(filters?: {
+  getByWorker(_workerId: string): Promise<AttendanceRecord[]> {
+    // return this.http.get<AttendanceRecord[]>(`/api/v1/attendance/worker/${workerId}`);
+    return Promise.resolve([]);
+  }
+
+  getByEnrollment(_enrollmentId: string): Promise<AttendanceRecord[]> {
+    // return this.http.get<AttendanceRecord[]>(
+    //   `/api/v1/attendance/enrollment/${enrollmentId}`
+    // );
+    return Promise.resolve([]);
+  }
+
+  getSummary(_filters?: {
     workerId?: string;
     enrollmentId?: string;
     type?: AttendanceType;
@@ -150,6 +166,16 @@ export class AttendanceService {
     dojoTrainingRecords: number;
     regularEmployeeRecords: number;
   }> {
-    return this.http.get('/attendance/summary', { params: filters });
+    // return this.http.get('/api/v1/attendance/summary', { params: filters });
+    return Promise.resolve({
+      totalRecords: 0,
+      present: 0,
+      absent: 0,
+      approvedLeave: 0,
+      holiday: 0,
+      notMarked: 0,
+      dojoTrainingRecords: 0,
+      regularEmployeeRecords: 0,
+    });
   }
 }

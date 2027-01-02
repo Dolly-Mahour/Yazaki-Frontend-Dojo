@@ -96,98 +96,114 @@ export interface BulkTraineeUploadResult {
 }
 
 export class TrainingService {
-  private readonly http: IHttpClient;
+  // Temporarily disabled while only the Login API is integrated.
+  // private readonly http: IHttpClient;
 
-  constructor(http: IHttpClient) {
-    this.http = http;
+  constructor(_http: IHttpClient) {
+    // this.http = http;
   }
 
-  getBatches(isActive?: boolean): Promise<TrainingBatchRecord[]> {
-    return this.http.get<TrainingBatchRecord[]>('/training/batches', {
-      params: isActive !== undefined ? { isActive } : undefined,
-    });
+  getBatches(_isActive?: boolean): Promise<TrainingBatchRecord[]> {
+    // return this.http.get<TrainingBatchRecord[]>('/api/v1/training/batches', {
+    //   params: isActive !== undefined ? { isActive } : undefined,
+    // });
+    return Promise.resolve([]);
   }
 
-  getBatchById(id: string): Promise<TrainingBatchRecord> {
-    return this.http.get<TrainingBatchRecord>(`/training/batches/${id}`);
+  getBatchById(_id: string): Promise<TrainingBatchRecord> {
+    // return this.http.get<TrainingBatchRecord>(`/api/v1/training/batches/${id}`);
+    return Promise.reject(new Error('Training API is temporarily disabled.'));
   }
 
-  createBatch(payload: CreateBatchPayload): Promise<TrainingBatchRecord> {
-    return this.http.post<TrainingBatchRecord>('/training/batches', payload);
+  createBatch(_payload: CreateBatchPayload): Promise<TrainingBatchRecord> {
+    // return this.http.post<TrainingBatchRecord>('/api/v1/training/batches', payload);
+    return Promise.reject(new Error('Training API is temporarily disabled.'));
   }
 
   updateBatch(
-    id: string,
-    payload: Partial<CreateBatchPayload>
+    _id: string,
+    _payload: Partial<CreateBatchPayload>
   ): Promise<TrainingBatchRecord> {
-    return this.http.patch<TrainingBatchRecord>(
-      `/training/batches/${id}`,
-      payload
-    );
+    // return this.http.patch<TrainingBatchRecord>(
+    //   `/api/v1/training/batches/${id}`,
+    //   payload
+    // );
+    return Promise.reject(new Error('Training API is temporarily disabled.'));
   }
 
-  getBatchTrainees(batchId: string): Promise<TrainingEnrollmentRecord[]> {
-    return this.http.get<TrainingEnrollmentRecord[]>(
-      `/training/batches/${batchId}/trainees`
-    );
+  deleteBatch(_id: string): Promise<TrainingBatchRecord> {
+    // return this.http.delete<TrainingBatchRecord>(`/api/v1/training/batches/${id}`);
+    return Promise.reject(new Error('Training API is temporarily disabled.'));
+  }
+
+  getBatchTrainees(_batchId: string): Promise<TrainingEnrollmentRecord[]> {
+    // return this.http.get<TrainingEnrollmentRecord[]>(
+    //   `/api/v1/training/batches/${batchId}/trainees`
+    // );
+    return Promise.resolve([]);
   }
 
   async uploadBatchTraineesExcel(
-    batchId: string,
-    file: File
+    _batchId: string,
+    _file: File
   ): Promise<BulkTraineeUploadResult> {
-    const buffer = await file.arrayBuffer();
-    const bytes = new Uint8Array(buffer);
-    let binary = '';
-    const chunkSize = 0x8000;
-    for (let i = 0; i < bytes.length; i += chunkSize) {
-      binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
-    }
-    const fileBase64 = btoa(binary);
-
-    return this.http.post<BulkTraineeUploadResult>(
-      `/training/batches/${batchId}/upload-trainees`,
-      { fileBase64, fileName: file.name },
-      { fallbackErrorMessage: 'Failed to upload trainee Excel file.' }
-    );
+    // const buffer = await file.arrayBuffer();
+    // const bytes = new Uint8Array(buffer);
+    // let binary = '';
+    // const chunkSize = 0x8000;
+    // for (let i = 0; i < bytes.length; i += chunkSize) {
+    //   binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+    // }
+    // const fileBase64 = btoa(binary);
+    //
+    // return this.http.post<BulkTraineeUploadResult>(
+    //   `/api/v1/training/batches/${batchId}/upload-trainees`,
+    //   { fileBase64, fileName: file.name },
+    //   { fallbackErrorMessage: 'Failed to upload trainee Excel file.' }
+    // );
+    return Promise.reject(new Error('Training API is temporarily disabled.'));
   }
 
   uploadBatchTraineesRows(
-    batchId: string,
-    rows: Array<Record<string, unknown>>
+    _batchId: string,
+    _rows: Array<Record<string, unknown>>
   ): Promise<BulkTraineeUploadResult> {
-    return this.http.post<BulkTraineeUploadResult>(
-      `/training/batches/${batchId}/upload-trainees`,
-      { rows },
-      { fallbackErrorMessage: 'Failed to upload trainees to batch.' }
-    );
+    // return this.http.post<BulkTraineeUploadResult>(
+    //   `/api/v1/training/batches/${batchId}/upload-trainees`,
+    //   { rows },
+    //   { fallbackErrorMessage: 'Failed to upload trainees to batch.' }
+    // );
+    return Promise.reject(new Error('Training API is temporarily disabled.'));
   }
 
-  enrollWorker(payload: {
+  enrollWorker(_payload: {
     workerId: string;
     batchId: string;
     totalRequiredTests?: number;
   }): Promise<TrainingEnrollmentRecord> {
-    return this.http.post<TrainingEnrollmentRecord>(
-      '/training/enrollments',
-      payload
-    );
+    // return this.http.post<TrainingEnrollmentRecord>(
+    //   '/api/v1/training/enrollments',
+    //   payload
+    // );
+    return Promise.reject(new Error('Training API is temporarily disabled.'));
   }
 
-  getEnrollments(filters?: {
+  getEnrollments(_filters?: {
     workerId?: string;
     batchId?: string;
     eligibilityStatus?: string;
     trainingStatus?: string;
   }): Promise<TrainingEnrollmentRecord[]> {
-    return this.http.get<TrainingEnrollmentRecord[]>('/training/enrollments', {
-      params: filters,
-    });
+    // return this.http.get<TrainingEnrollmentRecord[]>('/api/v1/training/enrollments', {
+    //   params: filters,
+    // });
+    return Promise.resolve([]);
   }
 
-  evaluateEligibility(enrollmentId: string): Promise<unknown> {
-    return this.http.post(
-      `/training/enrollments/${enrollmentId}/evaluate-eligibility`
-    );
+  evaluateEligibility(_enrollmentId: string): Promise<unknown> {
+    // return this.http.post(
+    //   `/api/v1/training/enrollments/${enrollmentId}/evaluate-eligibility`
+    // );
+    return Promise.reject(new Error('Training API is temporarily disabled.'));
   }
 }

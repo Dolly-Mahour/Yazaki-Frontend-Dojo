@@ -49,7 +49,7 @@ function HierarchyDrilldownContent({ level }: { level: HierarchyLevel }) {
     editingNode: null,
   });
 
-  const base = '/lms/regional-hierarchy';
+  const base = '/lc/regional-hierarchy';
 
   const currentRegion = dataset.regionalUnits.find((r) => r.id === regionId);
   const currentPlant = dataset.plants.find((p) => p.id === plantId);

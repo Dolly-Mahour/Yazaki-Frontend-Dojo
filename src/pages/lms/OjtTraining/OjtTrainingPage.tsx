@@ -40,6 +40,7 @@ export const OjtTrainingPage: React.FC = () => {
 
   // Search & filter state
   const [searchQuery, setSearchQuery] = useState('');
+  const [regionFilter, setRegionFilter] = useState('ALL');
   const [plantFilter, setPlantFilter] = useState('ALL');
   const [departmentFilter, setDepartmentFilter] = useState('ALL');
   const [customerFilter, setCustomerFilter] = useState('ALL');
@@ -50,6 +51,9 @@ export const OjtTrainingPage: React.FC = () => {
 
   // Lookup maps from shared hierarchy master data
   const maps = useMemo(() => {
+    const plantRegion = new Map(
+      INITIAL_HIERARCHY_DATA.plants.map((p) => [p.id, p.regionalUnitId])
+    );
     const plants = new Map(
       INITIAL_HIERARCHY_DATA.plants.map((p) => [p.id, p.name])
     );
@@ -68,7 +72,7 @@ export const OjtTrainingPage: React.FC = () => {
     const processes = new Map(
       INITIAL_HIERARCHY_DATA.processes.map((p) => [p.id, p.name])
     );
-    return { plants, departments, subDepartments, customers, lines, processes };
+    return { plantRegion, plants, departments, subDepartments, customers, lines, processes };
   }, []);
 
   const getLookup = (t: OjtTraineeRecord) => ({
@@ -82,14 +86,23 @@ export const OjtTrainingPage: React.FC = () => {
   });
 
   // Cascading filter options
-  const plantOptions = INITIAL_HIERARCHY_DATA.plants;
+  const regionOptions = INITIAL_HIERARCHY_DATA.regionalUnits;
+  const plantOptions = useMemo(
+    () =>
+      regionFilter === 'ALL'
+        ? INITIAL_HIERARCHY_DATA.plants
+        : INITIAL_HIERARCHY_DATA.plants.filter(
+            (p) => p.regionalUnitId === regionFilter
+          ),
+    [regionFilter]
+  );
   const departmentOptions = useMemo(
     () =>
       plantFilter === 'ALL'
         ? INITIAL_HIERARCHY_DATA.departments
         : INITIAL_HIERARCHY_DATA.departments.filter(
-            (d) => d.plantId === plantFilter
-          ),
+          (d) => d.plantId === plantFilter
+        ),
     [plantFilter]
   );
   const customerOptions = INITIAL_HIERARCHY_DATA.customers;
@@ -118,6 +131,11 @@ export const OjtTrainingPage: React.FC = () => {
   const filteredTrainees = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return trainees.filter((t) => {
+      if (
+        regionFilter !== 'ALL' &&
+        maps.plantRegion.get(t.plantId) !== regionFilter
+      )
+        return false;
       if (plantFilter !== 'ALL' && t.plantId !== plantFilter) return false;
       if (departmentFilter !== 'ALL' && t.departmentId !== departmentFilter)
         return false;
@@ -138,7 +156,9 @@ export const OjtTrainingPage: React.FC = () => {
     });
   }, [
     trainees,
+    maps.plantRegion,
     searchQuery,
+    regionFilter,
     plantFilter,
     departmentFilter,
     customerFilter,
@@ -150,6 +170,7 @@ export const OjtTrainingPage: React.FC = () => {
 
   const hasActiveFilters =
     searchQuery.trim() !== '' ||
+    regionFilter !== 'ALL' ||
     plantFilter !== 'ALL' ||
     departmentFilter !== 'ALL' ||
     customerFilter !== 'ALL' ||
@@ -160,6 +181,7 @@ export const OjtTrainingPage: React.FC = () => {
 
   const resetFilters = () => {
     setSearchQuery('');
+    setRegionFilter('ALL');
     setPlantFilter('ALL');
     setDepartmentFilter('ALL');
     setCustomerFilter('ALL');
@@ -190,8 +212,8 @@ export const OjtTrainingPage: React.FC = () => {
               mode === 'submit'
                 ? ('Completed' as const)
                 : d.status === 'Pending Evaluation'
-                ? ('Pending Evaluation' as const)
-                : ('In Progress' as const),
+                  ? ('Pending Evaluation' as const)
+                  : ('In Progress' as const),
           };
         });
 
@@ -299,12 +321,12 @@ export const OjtTrainingPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="6 Days OJT Training"
-        description="Track 6-day theoretical and practical on-the-job training, daily station evaluations, and L1 to L2 skill progression."
+        title="OJT Training"
+        description="Track theoretical and practical on-the-job training, daily station evaluations, and L1 to L2 skill progression."
       />
 
       {/* Unified Filter Panel Card (Above KPIs so KPIs update dynamically) */}
-      <FilterPanelCard title="6 Days OJT Training">
+      <FilterPanelCard title="OJT Training">
         <div className="relative">
           <Search className="h-3 w-3 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
           <input
@@ -317,6 +339,29 @@ export const OjtTrainingPage: React.FC = () => {
         </div>
 
         <select
+          aria-label="Filter by Region"
+          value={regionFilter}
+          onChange={(e) => {
+            setRegionFilter(e.target.value);
+            setPlantFilter('ALL');
+            setDepartmentFilter('ALL');
+            setCustomerFilter('ALL');
+            setLineFilter('ALL');
+            setProcessFilter('ALL');
+          }}
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+        >
+          <option value="ALL">All Regions</option>
+          {regionOptions.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.name}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Filter by Plant"
+          disabled={regionFilter === 'ALL'}
           value={plantFilter}
           onChange={(e) => {
             setPlantFilter(e.target.value);
@@ -325,7 +370,7 @@ export const OjtTrainingPage: React.FC = () => {
             setLineFilter('ALL');
             setProcessFilter('ALL');
           }}
-          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
+          className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
         >
           <option value="ALL">All Plants</option>
           {plantOptions.map((p) => (
@@ -461,7 +506,6 @@ export const OjtTrainingPage: React.FC = () => {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500 whitespace-nowrap">
-                <th className="py-3 px-3">Trainee ID</th>
                 <th className="py-3 px-3">Employee ID</th>
                 <th className="py-3 px-3">Trainee Name</th>
                 <th className="py-3 px-3">Plant</th>
@@ -484,7 +528,7 @@ export const OjtTrainingPage: React.FC = () => {
               {filteredTrainees.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={17}
+                    colSpan={16}
                     className="py-10 text-center text-sm text-slate-500"
                   >
                     No OJT trainees match the selected search or filter
@@ -503,9 +547,6 @@ export const OjtTrainingPage: React.FC = () => {
                       key={t.id}
                       className="hover:bg-slate-50/80 transition-colors whitespace-nowrap"
                     >
-                      <td className="py-3 px-3 font-mono font-medium text-slate-700">
-                        {t.traineeId}
-                      </td>
                       <td className="py-3 px-3 font-mono text-slate-600">
                         {t.employeeId}
                       </td>

@@ -9,6 +9,7 @@ import {
   FileText,
   GraduationCap,
   LayoutDashboard,
+  MessageSquareText,
   Network,
   QrCode,
   ShieldAlert,
@@ -29,14 +30,14 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
     description:
       'Manage trainee registration, training, assessments, employee skills and certifications.',
     buttonLabel: 'Open Learning Center',
-    basePath: '/lms',
-    defaultPath: '/lms/overview',
+    basePath: '/lc',
+    defaultPath: '/lc/overview',
     icon: GraduationCap,
     navItems: [
       {
         id: 'lms-overview',
         label: 'Overview',
-        path: '/lms/overview',
+        path: '/lc/overview',
         icon: LayoutDashboard,
         description:
           'Centralized overview of DOJO training operations, active trainee batches, audits, and compliance reports.',
@@ -44,7 +45,7 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
       {
         id: 'lms-barcode',
         label: 'Batch and Barcode',
-        path: '/lms/barcode',
+        path: '/lc/barcode',
         icon: QrCode,
         description:
           'Upload training batches, generate unique trainee barcodes, and print barcode labels.',
@@ -52,7 +53,7 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
       {
         id: 'lms-users',
         label: 'User Management',
-        path: '/lms/users',
+        path: '/lc/users',
         icon: UserCog,
         description:
           'Manage system users, roles and organizational access.',
@@ -60,7 +61,7 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
       {
         id: 'lms-employees',
         label: 'Employee Management',
-        path: '/lms/employees',
+        path: '/lc/employees',
         icon: UserCheck,
         description:
           'Manage converted employees, linked trainee records, work assignments, and status.',
@@ -68,7 +69,7 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
       {
         id: 'lms-foundation-training',
         label: '5-Days Training',
-        path: '/lms/foundation-training',
+        path: '/lc/foundation-training',
         icon: BookOpen,
         description:
           'Manage 5-day initial trainee induction, medical clearance, aptitude and foundation assessments.',
@@ -76,21 +77,21 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
           {
             id: 'lms-foundation-day-1',
             label: 'Day 1 — Aptitude & Medical',
-            path: '/lms/foundation-training/day-1',
+            path: '/lc/foundation-training/day-1',
             description:
               'Aptitude test (25Q remotes), batch color blindness sheet, and doctor health checkup.',
             children: [
               {
                 id: 'lms-foundation-day-1-aptitude',
                 label: 'Aptitude Test',
-                path: '/lms/foundation-training/day-1/aptitude-questions',
+                path: '/lc/foundation-training/day-1/aptitude-questions',
                 description:
                   '25-question shuffled aptitude test conducted via classroom remotes.',
               },
               {
                 id: 'lms-foundation-day-1-health',
                 label: 'Health Checkups',
-                path: '/lms/foundation-training/day-1/health-sheet',
+                path: '/lc/foundation-training/day-1/health-sheet',
                 description:
                   'Combined Medical Examination Checksheet (IA-HS-xx-F-069) and Color Blindness screening filled by Doctor.',
               },
@@ -99,41 +100,41 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
           {
             id: 'lms-foundation-day-2',
             label: 'Day 2 — Training & Test',
-            path: '/lms/foundation-training/day-2',
+            path: '/lc/foundation-training/day-2',
             description: 'Day 2 foundation training modules and assessment.',
           },
           {
             id: 'lms-foundation-day-3',
             label: 'Day 3 — Training & Test',
-            path: '/lms/foundation-training/day-3',
+            path: '/lc/foundation-training/day-3',
             description: 'Day 3 foundation training modules and assessment.',
           },
           {
             id: 'lms-foundation-day-4',
             label: 'Day 4 — Training & Test',
-            path: '/lms/foundation-training/day-4',
+            path: '/lc/foundation-training/day-4',
             description: 'Day 4 foundation training modules and assessment.',
           },
           {
             id: 'lms-foundation-day-5',
             label: 'Day 5 — Final & L0',
-            path: '/lms/foundation-training/day-5',
+            path: '/lc/foundation-training/day-5',
             description: 'Day 5 final assessment and L0 progression.',
           },
         ],
       },
       {
         id: 'lms-ojt-training',
-        label: '6 Days OJT Training',
-        path: '/lms/ojt-training',
+        label: 'OJT Training',
+        path: '/lc/ojt-training',
         icon: CalendarClock,
         description:
-          'Track 6-day theoretical and practical on-the-job training, daily station evaluations, and L2 progression.',
+          'Track theoretical and practical on-the-job training, daily station evaluations, and L2 progression.',
       },
       {
         id: 'lms-courses-papers',
         label: 'Courses and Papers',
-        path: '/lms/courses-papers',
+        path: '/lc/courses-papers',
         icon: FileText,
         description:
           'Create and manage courses, study materials, and question papers for the first 5 days and higher-level categories.',
@@ -141,7 +142,7 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
       {
         id: 'lms-instructor-assignment',
         label: 'Instructor Assignment',
-        path: '/lms/instructor-assignment',
+        path: '/lc/instructor-assignment',
         icon: GraduationCap,
         description:
           'Assign qualified instructors to training batches, stages and assessment sessions.',
@@ -150,7 +151,7 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
       {
         id: 'lms-operator-assignment',
         label: 'Operator Assignment',
-        path: '/lms/operator-assignment',
+        path: '/lc/operator-assignment',
         icon: Wrench,
         description:
           'Manage employee deployment across plants, departments, lines and workstations.',
@@ -158,7 +159,7 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
       {
         id: 'lms-regional-hierarchy',
         label: 'Regional Units',
-        path: '/lms/regional-hierarchy',
+        path: '/lc/regional-hierarchy',
         icon: Network,
         description:
           'Manage and view the organizational structure of all manufacturing units.',
@@ -167,16 +168,24 @@ export const PORTALS: Record<PortalId, PortalConfig> = {
       {
         id: 'lms-roles-permissions',
         label: 'Roles & Permissions',
-        path: '/lms/roles-permissions',
+        path: '/lc/roles-permissions',
         icon: ShieldCheck,
         description:
           'Control system access, role assignments and permissions across the organization.',
+      },
+      {
+        id: 'lms-feedback',
+        label: 'Plant Feedback',
+        path: '/lc/feedback',
+        icon: MessageSquareText,
+        description:
+          'View feedback submitted by plant personnel via QR code scans and generate printable plant QR codes.',
       },
 
       // {
       //   id: 'lms-skill-management',
       //   label: 'Skill Management',
-      //   path: '/lms/skill-management',
+      //   path: '/lc/skill-management',
       //   icon: Award,
       //   description:
       //     'Track employee competencies, process-wise skill levels, evaluations and skill development.',

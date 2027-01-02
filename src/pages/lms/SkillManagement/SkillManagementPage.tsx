@@ -516,7 +516,7 @@ export function SkillManagementPage() {
         description="Track employee competencies, skill levels, evaluations and skill development."
         showBreadcrumbs
         breadcrumbs={[
-          { label: 'LMS', path: '/lms/overview' },
+          { label: 'LC', path: '/lc/overview' },
           { label: 'Skill Management' },
         ]}
         actions={

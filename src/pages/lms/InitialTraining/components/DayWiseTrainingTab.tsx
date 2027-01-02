@@ -719,7 +719,7 @@ export function DayWiseTrainingTab({
                 leftIcon={<Monitor className="h-3.5 w-3.5" />}
                 onClick={() =>
                   window.open(
-                    '/lms/initial-training/projector',
+                    '/lc/initial-training/projector',
                     '_blank',
                     'noopener,noreferrer'
                   )

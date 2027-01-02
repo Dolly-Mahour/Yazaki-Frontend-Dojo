@@ -107,7 +107,8 @@ export interface HierarchyCrudResource<TRecord, TPayload> {
 }
 
 export class HierarchyService {
-  private readonly http: IHttpClient;
+  // Temporarily disabled while only the Login API is integrated.
+  // private readonly http: IHttpClient;
 
   readonly regionalUnits: HierarchyCrudResource<
     HierarchyRegionalUnitRecord,
@@ -142,50 +143,80 @@ export class HierarchyService {
     Omit<HierarchyProcessRecord, 'id' | 'createdAt' | 'updatedAt'>
   >;
 
-  constructor(http: IHttpClient) {
-    this.http = http;
+  constructor(_http: IHttpClient) {
+    // this.http = http;
 
-    this.regionalUnits = this.createResource('/hierarchy/regional-units');
-    this.units = this.createResource('/hierarchy/units', 'regionalUnitId');
-    this.departments = this.createResource('/hierarchy/departments', 'unitId');
+    this.regionalUnits = this.createResource('/api/v1/hierarchy/regional-units');
+    this.units = this.createResource('/api/v1/hierarchy/units', 'regionalUnitId');
+    this.departments = this.createResource('/api/v1/hierarchy/departments', 'unitId');
     this.subDepartments = this.createResource(
-      '/hierarchy/sub-departments',
+      '/api/v1/hierarchy/sub-departments',
       'departmentId'
     );
     this.ycCategories = this.createResource(
-      '/hierarchy/yc-categories',
+      '/api/v1/hierarchy/yc-categories',
       'subDepartmentId'
     );
     this.customers = this.createResource(
-      '/hierarchy/customers',
+      '/api/v1/hierarchy/customers',
       'ycCategoryId'
     );
-    this.lines = this.createResource('/hierarchy/lines', 'customerId');
-    this.processes = this.createResource('/hierarchy/processes', 'lineId');
+    this.lines = this.createResource('/api/v1/hierarchy/lines', 'customerId');
+    this.processes = this.createResource('/api/v1/hierarchy/processes', 'lineId');
   }
 
   private createResource<TRecord, TPayload>(
-    basePath: string,
-    parentQueryKey?: string
+    _basePath: string,
+    _parentQueryKey?: string
   ): HierarchyCrudResource<TRecord, TPayload> {
     return {
-      getAll: (parentId?: number) =>
-        this.http.get<TRecord[]>(basePath, {
-          params:
-            parentQueryKey && parentId !== undefined
-              ? { [parentQueryKey]: parentId }
-              : undefined,
-        }),
-      getById: (id: number) => this.http.get<TRecord>(`${basePath}/${id}`),
-      create: (payload: TPayload) => this.http.post<TRecord>(basePath, payload),
-      update: (id: number, payload: TPayload) =>
-        this.http.put<TRecord>(`${basePath}/${id}`, payload),
-      remove: (id: number) =>
-        this.http.delete<{ id: number }>(`${basePath}/${id}`),
+      getAll: (_parentId?: number) => {
+        // return this.http.get<TRecord[]>(basePath, {
+        //   params:
+        //     parentQueryKey && parentId !== undefined
+        //       ? { [parentQueryKey]: parentId }
+        //       : undefined,
+        // });
+        return Promise.resolve([]);
+      },
+      getById: (_id: number) => {
+        // return this.http.get<TRecord>(`${basePath}/${id}`);
+        return Promise.reject(
+          new Error('Hierarchy API is temporarily disabled.')
+        );
+      },
+      create: (_payload: TPayload) => {
+        // return this.http.post<TRecord>(basePath, payload);
+        return Promise.reject(
+          new Error('Hierarchy API is temporarily disabled.')
+        );
+      },
+      update: (_id: number, _payload: TPayload) => {
+        // return this.http.put<TRecord>(`${basePath}/${id}`, payload);
+        return Promise.reject(
+          new Error('Hierarchy API is temporarily disabled.')
+        );
+      },
+      remove: (_id: number) => {
+        // return this.http.delete<{ id: number }>(`${basePath}/${id}`);
+        return Promise.reject(
+          new Error('Hierarchy API is temporarily disabled.')
+        );
+      },
     };
   }
 
   getFullHierarchy(): Promise<FullHierarchyData> {
-    return this.http.get<FullHierarchyData>('/hierarchy');
+    // return this.http.get<FullHierarchyData>('/api/v1/hierarchy');
+    return Promise.resolve({
+      regionalUnits: [],
+      units: [],
+      departments: [],
+      subDepartments: [],
+      ycCategories: [],
+      customers: [],
+      lines: [],
+      processes: [],
+    });
   }
 }

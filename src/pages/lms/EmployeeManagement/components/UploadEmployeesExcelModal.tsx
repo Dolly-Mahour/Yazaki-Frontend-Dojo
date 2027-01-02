@@ -181,6 +181,13 @@ export function UploadEmployeesExcelModal({
                     <p className="text-lg font-extrabold text-emerald-700">
                       {uploadResult.successCount}
                     </p>
+                    {(uploadResult.insertedCount !== undefined ||
+                      uploadResult.updatedCount !== undefined) && (
+                      <p className="text-[10px] font-medium text-emerald-700/80">
+                        {uploadResult.insertedCount ?? 0} new ·{' '}
+                        {uploadResult.updatedCount ?? 0} updated
+                      </p>
+                    )}
                   </div>
                   <div className="rounded-xl border border-amber-200 bg-amber-50/60 px-3.5 py-2.5">
                     <p className="text-[10px] font-bold uppercase text-amber-700">

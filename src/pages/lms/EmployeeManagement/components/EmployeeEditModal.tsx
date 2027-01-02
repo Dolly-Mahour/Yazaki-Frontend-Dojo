@@ -1,7 +1,9 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { Link2, UserCog, X } from 'lucide-react';
+import { AlertCircle, Link2, UserCog, X } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { toast } from 'sonner';
 import { Button } from '../../../../components/ui/Button';
+import type { FullHierarchyData } from '../../../../services';
 import { INITIAL_HIERARCHY_DATA } from '../../RegionalHierarchy/mockData';
 import {
   EMPLOYEE_STATUSES,
@@ -21,23 +23,134 @@ interface EmployeeEditModalProps {
   employee: EmployeeRecord | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSave: (updated: EmployeeRecord) => void;
+  hierarchy: FullHierarchyData | null;
+  onSave: (updated: EmployeeRecord) => Promise<void> | void;
 }
 
 export function EmployeeEditModal({
   employee,
   open,
   onOpenChange,
+  hierarchy,
   onSave,
 }: EmployeeEditModalProps) {
-  const {
-    regionalUnits,
-    plants,
-    departments,
-    subDepartments,
-    lines,
-    processes,
-  } = INITIAL_HIERARCHY_DATA;
+  const regionalUnits = useMemo(
+    () =>
+      hierarchy && hierarchy.regionalUnits.length > 0
+        ? hierarchy.regionalUnits.map((r) => ({
+            id: String(r.id),
+            name: r.name,
+          }))
+        : INITIAL_HIERARCHY_DATA.regionalUnits.map((r) => ({
+            id: r.name,
+            name: r.name,
+          })),
+    [hierarchy]
+  );
+
+  const plants = useMemo(
+    () =>
+      hierarchy && hierarchy.units.length > 0
+        ? hierarchy.units.map((u) => ({
+            id: String(u.id),
+            regionalUnitId: String(u.regionalUnitId),
+            name: u.name,
+          }))
+        : INITIAL_HIERARCHY_DATA.plants.map((p) => ({
+            id: p.name,
+            regionalUnitId:
+              INITIAL_HIERARCHY_DATA.regionalUnits.find(
+                (r) => r.id === p.regionalUnitId
+              )?.name ?? '',
+            name: p.name,
+          })),
+    [hierarchy]
+  );
+
+  const departments = useMemo(
+    () =>
+      hierarchy && hierarchy.departments.length > 0
+        ? hierarchy.departments.map((d) => ({
+            id: String(d.id),
+            plantId: String(d.unitId),
+            name: d.name,
+          }))
+        : INITIAL_HIERARCHY_DATA.departments.map((d) => ({
+            id: d.name,
+            plantId:
+              INITIAL_HIERARCHY_DATA.plants.find((p) => p.id === d.plantId)
+                ?.name ?? '',
+            name: d.name,
+          })),
+    [hierarchy]
+  );
+
+  const subDepartments = useMemo(
+    () =>
+      hierarchy && hierarchy.subDepartments.length > 0
+        ? hierarchy.subDepartments.map((s) => ({
+            id: String(s.id),
+            departmentId: String(s.departmentId),
+            name: s.name,
+          }))
+        : INITIAL_HIERARCHY_DATA.subDepartments.map((s) => ({
+            id: s.name,
+            departmentId:
+              INITIAL_HIERARCHY_DATA.departments.find(
+                (d) => d.id === s.departmentId
+              )?.name ?? '',
+            name: s.name,
+          })),
+    [hierarchy]
+  );
+
+  const lines = useMemo(() => {
+    if (hierarchy && hierarchy.lines.length > 0) {
+      const ycMap = new Map(
+        hierarchy.ycCategories.map((yc) => [
+          String(yc.id),
+          String(yc.subDepartmentId),
+        ])
+      );
+      const custMap = new Map(
+        hierarchy.customers.map((c) => [
+          String(c.id),
+          ycMap.get(String(c.ycCategoryId)) ?? '',
+        ])
+      );
+      return hierarchy.lines.map((l) => ({
+        id: String(l.id),
+        subDepartmentId: custMap.get(String(l.customerId)) ?? '',
+        name: l.name,
+      }));
+    }
+    return INITIAL_HIERARCHY_DATA.lines.map((l) => ({
+      id: l.name,
+      subDepartmentId:
+        INITIAL_HIERARCHY_DATA.subDepartments.find(
+          (s) => s.id === l.subDepartmentId
+        )?.name ?? '',
+      name: l.name,
+    }));
+  }, [hierarchy]);
+
+  const processes = useMemo(
+    () =>
+      hierarchy && hierarchy.processes.length > 0
+        ? hierarchy.processes.map((p) => ({
+            id: String(p.id),
+            lineId: String(p.lineId),
+            name: p.name,
+          }))
+        : INITIAL_HIERARCHY_DATA.processes.map((p) => ({
+            id: p.name,
+            lineId:
+              INITIAL_HIERARCHY_DATA.lines.find((l) => l.id === p.lineId)
+                ?.name ?? '',
+            name: p.name,
+          })),
+    [hierarchy]
+  );
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -50,11 +163,13 @@ export function EmployeeEditModal({
   const [lineId, setLineId] = useState('');
   const [processId, setProcessId] = useState('');
   const [shift, setShift] = useState<ShiftCode>('Shift A');
-  const [skillLevel, setSkillLevel] = useState<SkillLevel>('L0');
+  const [skillLevel, setSkillLevel] = useState<SkillLevel>('L1');
   const [operatorLicenseStatus, setOperatorLicenseStatus] =
     useState<OperatorLicenseStatus>('Not Issued');
   const [operatorLicenseNumber, setOperatorLicenseNumber] = useState('');
   const [status, setStatus] = useState<EmployeeStatus>('Active');
+  const [isSaving, setIsSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (!employee || !open) return;
@@ -62,133 +177,172 @@ export function EmployeeEditModal({
     setEmail(employee.email);
     setMobileNumber(employee.mobileNumber);
     setSupervisorName(employee.supervisorName);
-    setRegionalUnitId(employee.regionalUnitId);
-    setPlantId(employee.plantId);
-    setDepartmentId(employee.departmentId);
-    setSubDepartmentId(employee.subDepartmentId);
-    setLineId(employee.lineId);
-    setProcessId(employee.processId);
+    setRegionalUnitId(employee.regionalUnitId || employee.regionName || '');
+    setPlantId(employee.plantId || employee.plantName || '');
+    setDepartmentId(employee.departmentId || employee.departmentName || '');
+    setSubDepartmentId(
+      employee.subDepartmentId || employee.subDepartmentName || ''
+    );
+    setLineId(employee.lineId || employee.lineName || '');
+    setProcessId(employee.processId || employee.processName || '');
     setShift(employee.shift);
-    setSkillLevel(employee.skillLevel);
+    setSkillLevel(employee.skillLevel === 'L0' ? 'L1' : employee.skillLevel);
     setOperatorLicenseStatus(employee.operatorLicenseStatus);
     setOperatorLicenseNumber(employee.operatorLicenseNumber ?? '');
     setStatus(employee.status);
+    setErrorMessage(null);
+    setIsSaving(false);
   }, [employee, open]);
 
-  const plantOptions = useMemo(
-    () => plants.filter((p) => p.regionalUnitId === regionalUnitId),
-    [plants, regionalUnitId]
-  );
+  const regionOptions = useMemo(() => {
+    if (
+      regionalUnitId &&
+      !regionalUnits.some((r) => r.id === regionalUnitId)
+    ) {
+      return [...regionalUnits, { id: regionalUnitId, name: regionalUnitId }];
+    }
+    return regionalUnits;
+  }, [regionalUnits, regionalUnitId]);
 
-  const deptOptions = useMemo(
-    () => departments.filter((d) => d.plantId === plantId),
-    [departments, plantId]
-  );
+  const plantOptions = useMemo(() => {
+    const filtered = plants.filter((p) => p.regionalUnitId === regionalUnitId);
+    if (plantId && !filtered.some((p) => p.id === plantId)) {
+      return [...filtered, { id: plantId, regionalUnitId, name: plantId }];
+    }
+    return filtered;
+  }, [plants, regionalUnitId, plantId]);
 
-  const subDeptOptions = useMemo(
-    () => subDepartments.filter((s) => s.departmentId === departmentId),
-    [subDepartments, departmentId]
-  );
+  const deptOptions = useMemo(() => {
+    const filtered = departments.filter((d) => d.plantId === plantId);
+    if (departmentId && !filtered.some((d) => d.id === departmentId)) {
+      return [...filtered, { id: departmentId, plantId, name: departmentId }];
+    }
+    return filtered;
+  }, [departments, plantId, departmentId]);
 
-  const lineOptions = useMemo(
-    () => lines.filter((l) => l.subDepartmentId === subDepartmentId),
-    [lines, subDepartmentId]
-  );
+  const subDeptOptions = useMemo(() => {
+    const filtered = subDepartments.filter(
+      (s) => s.departmentId === departmentId
+    );
+    if (subDepartmentId && !filtered.some((s) => s.id === subDepartmentId)) {
+      return [
+        ...filtered,
+        { id: subDepartmentId, departmentId, name: subDepartmentId },
+      ];
+    }
+    return filtered;
+  }, [subDepartments, departmentId, subDepartmentId]);
 
-  const processOptions = useMemo(
-    () => processes.filter((pr) => pr.lineId === lineId),
-    [processes, lineId]
-  );
+  const lineOptions = useMemo(() => {
+    const filtered = lines.filter((l) => l.subDepartmentId === subDepartmentId);
+    if (lineId && !filtered.some((l) => l.id === lineId)) {
+      return [...filtered, { id: lineId, subDepartmentId, name: lineId }];
+    }
+    return filtered;
+  }, [lines, subDepartmentId, lineId]);
+
+  const processOptions = useMemo(() => {
+    const filtered = processes.filter((pr) => pr.lineId === lineId);
+    if (processId && !filtered.some((pr) => pr.id === processId)) {
+      return [...filtered, { id: processId, lineId, name: processId }];
+    }
+    return filtered;
+  }, [processes, lineId, processId]);
 
   const handleRegionChange = (nextRegionId: string) => {
     setRegionalUnitId(nextRegionId);
-    const nextPlant = plants.find((p) => p.regionalUnitId === nextRegionId);
-    const nextPlantId = nextPlant?.id ?? '';
-    setPlantId(nextPlantId);
-    const nextDept = departments.find((d) => d.plantId === nextPlantId);
-    const nextDeptId = nextDept?.id ?? '';
-    setDepartmentId(nextDeptId);
-    const nextSub = subDepartments.find((s) => s.departmentId === nextDeptId);
-    const nextSubId = nextSub?.id ?? '';
-    setSubDepartmentId(nextSubId);
-    const nextLine = lines.find((l) => l.subDepartmentId === nextSubId);
-    const nextLineId = nextLine?.id ?? '';
-    setLineId(nextLineId);
-    const nextProc = processes.find((pr) => pr.lineId === nextLineId);
-    setProcessId(nextProc?.id ?? '');
+    setPlantId('');
+    setDepartmentId('');
+    setSubDepartmentId('');
+    setLineId('');
+    setProcessId('');
   };
 
   const handlePlantChange = (nextPlantId: string) => {
     setPlantId(nextPlantId);
-    const nextDept = departments.find((d) => d.plantId === nextPlantId);
-    const nextDeptId = nextDept?.id ?? '';
-    setDepartmentId(nextDeptId);
-    const nextSub = subDepartments.find((s) => s.departmentId === nextDeptId);
-    const nextSubId = nextSub?.id ?? '';
-    setSubDepartmentId(nextSubId);
-    const nextLine = lines.find((l) => l.subDepartmentId === nextSubId);
-    const nextLineId = nextLine?.id ?? '';
-    setLineId(nextLineId);
-    const nextProc = processes.find((pr) => pr.lineId === nextLineId);
-    setProcessId(nextProc?.id ?? '');
+    setDepartmentId('');
+    setSubDepartmentId('');
+    setLineId('');
+    setProcessId('');
   };
 
   const handleDepartmentChange = (nextDeptId: string) => {
     setDepartmentId(nextDeptId);
-    const nextSub = subDepartments.find((s) => s.departmentId === nextDeptId);
-    const nextSubId = nextSub?.id ?? '';
-    setSubDepartmentId(nextSubId);
-    const nextLine = lines.find((l) => l.subDepartmentId === nextSubId);
-    const nextLineId = nextLine?.id ?? '';
-    setLineId(nextLineId);
-    const nextProc = processes.find((pr) => pr.lineId === nextLineId);
-    setProcessId(nextProc?.id ?? '');
+    setSubDepartmentId('');
+    setLineId('');
+    setProcessId('');
   };
 
   const handleSubDepartmentChange = (nextSubId: string) => {
     setSubDepartmentId(nextSubId);
-    const nextLine = lines.find((l) => l.subDepartmentId === nextSubId);
-    const nextLineId = nextLine?.id ?? '';
-    setLineId(nextLineId);
-    const nextProc = processes.find((pr) => pr.lineId === nextLineId);
-    setProcessId(nextProc?.id ?? '');
+    setLineId('');
+    setProcessId('');
   };
 
   const handleLineChange = (nextLineId: string) => {
     setLineId(nextLineId);
-    const nextProc = processes.find((pr) => pr.lineId === nextLineId);
-    setProcessId(nextProc?.id ?? '');
+    setProcessId('');
   };
 
   if (!employee) return null;
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!fullName.trim()) return;
+    if (!fullName.trim()) {
+      setErrorMessage('Employee Name is required.');
+      return;
+    }
 
-    onSave({
-      ...employee,
-      fullName: fullName.trim(),
-      email: email.trim(),
-      mobileNumber: mobileNumber.trim(),
-      supervisorName: supervisorName.trim(),
-      regionalUnitId,
-      plantId,
-      departmentId,
-      subDepartmentId,
-      lineId,
-      processId,
-      shift,
-      skillLevel,
-      operatorLicenseStatus,
-      operatorLicenseNumber:
-        operatorLicenseStatus === 'Certified'
-          ? operatorLicenseNumber.trim() || `OP-LIC-${Date.now().toString().slice(-4)}`
-          : undefined,
-      status,
-      lastUpdated: new Date().toISOString().slice(0, 10),
-    });
-    onOpenChange(false);
+    setIsSaving(true);
+    setErrorMessage(null);
+    try {
+      await onSave({
+        ...employee,
+        fullName: fullName.trim(),
+        email: email.trim(),
+        mobileNumber: mobileNumber.trim(),
+        supervisorName: supervisorName.trim(),
+        regionalUnitId,
+        plantId,
+        departmentId,
+        subDepartmentId,
+        lineId,
+        processId,
+        regionName:
+          regionOptions.find((r) => r.id === regionalUnitId)?.name ??
+          regionalUnitId,
+        plantName:
+          plantOptions.find((p) => p.id === plantId)?.name ?? plantId,
+        departmentName:
+          deptOptions.find((d) => d.id === departmentId)?.name ?? departmentId,
+        subDepartmentName:
+          subDeptOptions.find((s) => s.id === subDepartmentId)?.name ??
+          subDepartmentId,
+        lineName: lineOptions.find((l) => l.id === lineId)?.name ?? lineId,
+        processName:
+          processOptions.find((p) => p.id === processId)?.name ?? processId,
+        shift,
+        skillLevel,
+        operatorLicenseStatus,
+        operatorLicenseNumber:
+          operatorLicenseStatus === 'Certified'
+            ? operatorLicenseNumber.trim() ||
+              `OP-LIC-${Date.now().toString().slice(-4)}`
+            : undefined,
+        status,
+        lastUpdated: new Date().toISOString().slice(0, 10),
+      });
+      onOpenChange(false);
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Failed to update employee record.';
+      setErrorMessage(msg);
+      toast.error(msg);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -222,7 +376,13 @@ export function EmployeeEditModal({
             </Dialog.Close>
           </div>
 
-          <form onSubmit={handleSubmit} className="mt-5 space-y-5">
+          <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 space-y-5">
+            {errorMessage && (
+              <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                <span>{errorMessage}</span>
+              </div>
+            )}
             {/* Preserved Linked IDs */}
             <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 sm:grid-cols-2">
               <div>
@@ -264,9 +424,9 @@ export function EmployeeEditModal({
                 </label>
                 <input
                   type="email"
-                  required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Optional email address"
                   className="h-9.5 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-xs text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none"
                 />
               </div>
@@ -309,7 +469,8 @@ export function EmployeeEditModal({
                     onChange={(e) => handleRegionChange(e.target.value)}
                     className="h-9.5 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-xs text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none"
                   >
-                    {regionalUnits.map((r) => (
+                    <option value="">Select Regional Unit</option>
+                    {regionOptions.map((r) => (
                       <option key={r.id} value={r.id}>
                         {r.name}
                       </option>
@@ -323,9 +484,11 @@ export function EmployeeEditModal({
                   </label>
                   <select
                     value={plantId}
+                    disabled={!regionalUnitId}
                     onChange={(e) => handlePlantChange(e.target.value)}
-                    className="h-9.5 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-xs text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none"
+                    className="h-9.5 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-xs text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
                   >
+                    <option value="">Select Plant</option>
                     {plantOptions.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name}
@@ -340,9 +503,11 @@ export function EmployeeEditModal({
                   </label>
                   <select
                     value={departmentId}
+                    disabled={!plantId}
                     onChange={(e) => handleDepartmentChange(e.target.value)}
-                    className="h-9.5 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-xs text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none"
+                    className="h-9.5 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-xs text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
                   >
+                    <option value="">Select Department</option>
                     {deptOptions.map((d) => (
                       <option key={d.id} value={d.id}>
                         {d.name}
@@ -357,9 +522,11 @@ export function EmployeeEditModal({
                   </label>
                   <select
                     value={subDepartmentId}
+                    disabled={!departmentId}
                     onChange={(e) => handleSubDepartmentChange(e.target.value)}
-                    className="h-9.5 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-xs text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none"
+                    className="h-9.5 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-xs text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
                   >
+                    <option value="">Select Sub-department</option>
                     {subDeptOptions.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.name}
@@ -374,9 +541,11 @@ export function EmployeeEditModal({
                   </label>
                   <select
                     value={lineId}
+                    disabled={!subDepartmentId}
                     onChange={(e) => handleLineChange(e.target.value)}
-                    className="h-9.5 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-xs text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none"
+                    className="h-9.5 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-xs text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
                   >
+                    <option value="">Select Line</option>
                     {lineOptions.map((l) => (
                       <option key={l.id} value={l.id}>
                         {l.name}
@@ -391,9 +560,11 @@ export function EmployeeEditModal({
                   </label>
                   <select
                     value={processId}
+                    disabled={!lineId}
                     onChange={(e) => setProcessId(e.target.value)}
-                    className="h-9.5 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-xs text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none"
+                    className="h-9.5 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-xs text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
                   >
+                    <option value="">Select Process</option>
                     {processOptions.map((pr) => (
                       <option key={pr.id} value={pr.id}>
                         {pr.name}
@@ -436,7 +607,7 @@ export function EmployeeEditModal({
                     onChange={(e) => setSkillLevel(e.target.value as SkillLevel)}
                     className="h-9.5 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-xs text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none"
                   >
-                    {SKILL_LEVELS.map((lvl) => (
+                    {SKILL_LEVELS.filter((lvl) => lvl !== 'L0').map((lvl) => (
                       <option key={lvl} value={lvl}>
                         {lvl}
                       </option>
@@ -505,12 +676,18 @@ export function EmployeeEditModal({
               <Button
                 variant="secondary"
                 size="sm"
+                disabled={isSaving}
                 onClick={() => onOpenChange(false)}
               >
                 Cancel
               </Button>
-              <Button type="submit" variant="primary" size="sm">
-                Save Changes
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+                disabled={isSaving}
+              >
+                {isSaving ? 'Saving...' : 'Save Changes'}
               </Button>
             </div>
           </form>

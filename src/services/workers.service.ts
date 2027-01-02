@@ -1,24 +1,30 @@
 import type { AttendanceRecord } from './attendance.service';
-import type { IHttpClient } from './httpClient';
+import { API_BASE_URL, type IHttpClient } from './httpClient';
 import type { TrainingEnrollmentRecord } from './training.service';
 
 export type WorkerStatus = 'TRAINEE' | 'EMPLOYEE' | 'INACTIVE';
 
 export interface WorkerRecord {
   id: string;
+  dbId?: number;
   workerCode: string;
   employeeCode: string | null;
+  lcEmplId?: string | null;
+  batchNo?: string | null;
+  email?: string | null;
+  role?: string;
+  isActive?: boolean;
   status: WorkerStatus;
   firstName: string;
   middleName: string | null;
   lastName: string | null;
   fullName: string;
   fatherName: string | null;
-  gender: 'MALE' | 'FEMALE' | 'OTHER' | null;
+  gender: 'MALE' | 'FEMALE' | 'OTHER' | string | null;
   dateOfBirth: string | null;
   age?: number | null;
   bloodGroup: string | null;
-  maritalStatus: 'MARRIED' | 'UNMARRIED' | 'OTHER' | null;
+  maritalStatus: 'MARRIED' | 'UNMARRIED' | 'OTHER' | string | null;
   qualification: string | null;
   experienceYears: number | null;
   dateOfJoining: string | null;
@@ -72,33 +78,45 @@ export interface PaginatedWorkersResponse {
   total: number;
   page: number;
   pageSize: number;
+  totalPages?: number;
 }
 
 export interface WorkerListFilters {
   status?: WorkerStatus | 'ALL';
-  regionId?: number;
-  plantId?: number;
-  departmentId?: number;
-  lineId?: number;
-  processId?: number;
+  region?: string;
+  plant?: string;
+  department?: string;
+  subDepartment?: string;
+  line?: string;
+  process?: string;
+  regionId?: number | string;
+  plantId?: number | string;
+  departmentId?: number | string;
+  lineId?: number | string;
+  processId?: number | string;
   shiftId?: string;
   search?: string;
+  sortBy?: string;
+  sortDir?: 'asc' | 'desc';
   page?: number;
   pageSize?: number;
 }
 
 export interface CreateWorkerPayload {
   workerCode?: string;
+  lcEmplId?: string | null;
+  batchNo?: string | null;
   employeeCode?: string | null;
+  email?: string | null;
   firstName: string;
   middleName?: string | null;
   lastName?: string | null;
   fullName?: string | null;
   fatherName?: string | null;
-  gender?: 'MALE' | 'FEMALE' | 'OTHER' | null;
+  gender?: 'MALE' | 'FEMALE' | 'OTHER' | string | null;
   dateOfBirth?: string | null;
   bloodGroup?: string | null;
-  maritalStatus?: 'MARRIED' | 'UNMARRIED' | 'OTHER' | null;
+  maritalStatus?: 'MARRIED' | 'UNMARRIED' | 'OTHER' | string | null;
   qualification?: string | null;
   experienceYears?: number | null;
   dateOfJoining?: string | null;
@@ -109,14 +127,22 @@ export interface CreateWorkerPayload {
   primaryContact: string;
   emergencyContact?: string | null;
   apronRequired?: boolean;
-  regionId?: number | null;
-  plantId?: number | null;
-  departmentId?: number | null;
-  subDepartmentId?: number | null;
-  ycCategoryId?: number | null;
-  customerId?: number | null;
-  lineId?: number | null;
-  processId?: number | null;
+  region?: string | null;
+  plant?: string | null;
+  departmentCode?: string | null;
+  subDepartmentCode?: string | null;
+  ycCategory?: string | null;
+  customer?: string | null;
+  line?: string | null;
+  process?: string | null;
+  regionId?: number | string | null;
+  plantId?: number | string | null;
+  departmentId?: number | string | null;
+  subDepartmentId?: number | string | null;
+  ycCategoryId?: number | string | null;
+  customerId?: number | string | null;
+  lineId?: number | string | null;
+  processId?: number | string | null;
   shiftId?: string | null;
   usesBus?: boolean;
   routeNumber?: string | null;
@@ -149,14 +175,18 @@ export interface WorkerConversionRecord {
 
 export interface BulkEmployeeUploadResult {
   totalRows: number;
+  insertedCount?: number;
+  updatedCount?: number;
+  skippedCount?: number;
   successCount: number;
   failureCount: number;
   succeeded: Array<{
     rowNumber: number;
     workerId: string;
     workerCode: string;
-    employeeCode: string;
+    employeeCode: string | null;
     fullName: string;
+    action?: 'INSERTED' | 'UPDATED';
     permanentBarcode: string | null;
   }>;
   failed: Array<{
@@ -177,6 +207,12 @@ export class WorkersService {
     if (!filters) return undefined;
     return {
       status: filters.status,
+      region: filters.region,
+      plant: filters.plant,
+      department: filters.department,
+      subDepartment: filters.subDepartment,
+      line: filters.line,
+      process: filters.process,
       regionId: filters.regionId,
       plantId: filters.plantId,
       departmentId: filters.departmentId,
@@ -184,37 +220,48 @@ export class WorkersService {
       processId: filters.processId,
       shiftId: filters.shiftId,
       search: filters.search,
+      sortBy: filters.sortBy,
+      sortDir: filters.sortDir,
       page: filters.page,
       pageSize: filters.pageSize,
     };
   }
 
   getAllWorkers(filters?: WorkerListFilters): Promise<PaginatedWorkersResponse> {
-    return this.http.get<PaginatedWorkersResponse>('/workers', {
+    return this.http.get<PaginatedWorkersResponse>('/api/v1/employees', {
       params: this.toParams(filters),
+      fallbackErrorMessage: 'Failed to load workers.',
     });
   }
 
   getAllTrainees(filters?: WorkerListFilters): Promise<PaginatedWorkersResponse> {
-    return this.http.get<PaginatedWorkersResponse>('/trainees', {
-      params: this.toParams(filters),
+    // Trainees endpoint not yet implemented on backend.
+    return Promise.resolve({
+      items: [],
+      total: 0,
+      page: filters?.page ?? 1,
+      pageSize: filters?.pageSize ?? 20,
     });
   }
 
   getAllEmployees(filters?: WorkerListFilters): Promise<PaginatedWorkersResponse> {
-    return this.http.get<PaginatedWorkersResponse>('/employees', {
+    return this.http.get<PaginatedWorkersResponse>('/api/v1/employees', {
       params: this.toParams(filters),
+      fallbackErrorMessage: 'Failed to load employees.',
     });
   }
 
   getById(id: string): Promise<WorkerRecord> {
-    return this.http.get<WorkerRecord>(`/workers/${id}`);
+    return this.http.get<WorkerRecord>(
+      `/api/v1/employees/${encodeURIComponent(id)}`,
+      { fallbackErrorMessage: 'Failed to load employee details.' }
+    );
   }
 
   registerTrainee(
-    payload: CreateWorkerPayload
+    _payload: CreateWorkerPayload
   ): Promise<{ worker: WorkerRecord; enrollmentId: string | null }> {
-    return this.http.post('/trainees', payload);
+    return Promise.reject(new Error('Trainees API is not yet implemented.'));
   }
 
   createEmployee(
@@ -226,25 +273,41 @@ export class WorkersService {
       permanentBarcodeValue: string;
     };
   }> {
-    return this.http.post('/employees', payload);
+    return this.http.post('/api/v1/employees', payload, {
+      fallbackErrorMessage: 'Failed to create employee.',
+    });
   }
 
   updateWorker(
     id: string,
-    payload: Partial<CreateWorkerPayload> & { status?: WorkerStatus }
+    payload: Partial<CreateWorkerPayload> & {
+      status?: WorkerStatus;
+      isActive?: boolean;
+    }
   ): Promise<WorkerRecord> {
-    return this.http.patch<WorkerRecord>(`/workers/${id}`, payload);
+    return this.http.patch<WorkerRecord>(
+      `/api/v1/employees/${encodeURIComponent(id)}`,
+      payload,
+      { fallbackErrorMessage: 'Failed to update employee.' }
+    );
   }
 
   removeWorker(
     id: string
-  ): Promise<{ id: string; mode: 'SOFT_DEACTIVATED' | 'DELETED' }> {
-    return this.http.delete(`/workers/${id}`);
+  ): Promise<{
+    id: string;
+    mode: 'SOFT_DEACTIVATED' | 'DELETED';
+    isActive?: boolean;
+    message?: string;
+  }> {
+    return this.http.delete(`/api/v1/employees/${encodeURIComponent(id)}`, {
+      fallbackErrorMessage: 'Failed to delete employee.',
+    });
   }
 
   convertToEmployee(
-    id: string,
-    remarks?: string
+    _id: string,
+    _remarks?: string
   ): Promise<{
     converted: boolean;
     alreadyConverted: boolean;
@@ -252,25 +315,21 @@ export class WorkersService {
     employeeCode: string;
     worker: WorkerRecord;
   }> {
-    return this.http.post(`/workers/${id}/convert-to-employee`, {
-      ...(remarks ? { remarks } : {}),
-    });
-  }
-
-  getEmployeeAttendance(id: string): Promise<AttendanceRecord[]> {
-    return this.http.get<AttendanceRecord[]>(`/employees/${id}/attendance`);
-  }
-
-  getEmployeeTrainingHistory(id: string): Promise<TrainingEnrollmentRecord[]> {
-    return this.http.get<TrainingEnrollmentRecord[]>(
-      `/employees/${id}/training-history`
+    return Promise.reject(
+      new Error('Convert-to-employee API is not yet implemented.')
     );
   }
 
-  getEmployeeConversionHistory(id: string): Promise<WorkerConversionRecord[]> {
-    return this.http.get<WorkerConversionRecord[]>(
-      `/employees/${id}/conversion-history`
-    );
+  getEmployeeAttendance(_id: string): Promise<AttendanceRecord[]> {
+    return Promise.resolve([]);
+  }
+
+  getEmployeeTrainingHistory(_id: string): Promise<TrainingEnrollmentRecord[]> {
+    return Promise.resolve([]);
+  }
+
+  getEmployeeConversionHistory(_id: string): Promise<WorkerConversionRecord[]> {
+    return Promise.resolve([]);
   }
 
   async uploadEmployeesExcel(file: File): Promise<BulkEmployeeUploadResult> {
@@ -284,9 +343,54 @@ export class WorkersService {
     const fileBase64 = btoa(binary);
 
     return this.http.post<BulkEmployeeUploadResult>(
-      '/employees/bulk-upload',
+      '/api/v1/employees/bulk-upload',
       { fileBase64, fileName: file.name },
       { fallbackErrorMessage: 'Failed to upload employee Excel file.' }
     );
+  }
+
+  async exportEmployeesExcel(filters?: WorkerListFilters): Promise<Blob> {
+    const search = new URLSearchParams();
+    const params = this.toParams(filters);
+    if (params) {
+      for (const [key, value] of Object.entries(params)) {
+        if (value === undefined || value === '' || value === 'ALL') continue;
+        search.set(key, String(value));
+      }
+    }
+    const query = search.toString();
+    const url = `${API_BASE_URL}/api/v1/employees/export${query ? `?${query}` : ''}`;
+
+    let token: string | null = null;
+    try {
+      const raw =
+        window.sessionStorage.getItem('dojo_2_0_auth_session') ??
+        window.localStorage.getItem('dojo_2_0_auth_session');
+      if (raw) {
+        const parsed = JSON.parse(raw) as { accessToken?: string };
+        token = parsed?.accessToken ?? null;
+      }
+    } catch {
+      token = null;
+    }
+
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        method: 'GET',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: 'include',
+      });
+    } catch {
+      throw new Error(
+        'Cannot reach the server. Please make sure the backend is running.'
+      );
+    }
+
+    if (!response.ok) {
+      throw new Error('Failed to export employees Excel file.');
+    }
+
+    return response.blob();
   }
 }

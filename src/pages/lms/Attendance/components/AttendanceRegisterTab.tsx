@@ -363,7 +363,7 @@ export function AttendanceRegisterTab({
               </label>
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1">
               <button
                 type="button"
                 disabled={safePage <= 1}
@@ -374,23 +374,44 @@ export function AttendanceRegisterTab({
                 <span>Prev</span>
               </button>
 
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                (pageNum) => (
-                  <button
-                    key={pageNum}
-                    type="button"
-                    onClick={() => setCurrentPage(pageNum)}
-                    className={cn(
-                      'inline-flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg px-2 text-xs font-semibold transition-colors',
-                      pageNum === safePage
-                        ? 'bg-navy-900 text-white shadow-2xs'
-                        : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
-                    )}
-                  >
-                    {pageNum}
-                  </button>
-                )
-              )}
+              {(() => {
+                const items: Array<number | 'left-ellipsis' | 'right-ellipsis'> = [];
+                if (totalPages <= 7) {
+                  for (let i = 1; i <= totalPages; i++) items.push(i);
+                } else {
+                  items.push(1);
+                  const start = Math.max(2, safePage - 1);
+                  const end = Math.min(totalPages - 1, safePage + 1);
+                  if (start > 2) items.push('left-ellipsis');
+                  for (let i = start; i <= end; i++) items.push(i);
+                  if (end < totalPages - 1) items.push('right-ellipsis');
+                  items.push(totalPages);
+                }
+                return items.map((item) =>
+                  typeof item === 'string' ? (
+                    <span
+                      key={item}
+                      className="inline-flex h-8 min-w-6 items-center justify-center text-xs font-semibold text-slate-400"
+                    >
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => setCurrentPage(item)}
+                      className={cn(
+                        'inline-flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg px-2 text-xs font-semibold transition-colors',
+                        item === safePage
+                          ? 'bg-navy-900 text-white shadow-2xs'
+                          : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                      )}
+                    >
+                      {item}
+                    </button>
+                  )
+                );
+              })()}
 
               <button
                 type="button"

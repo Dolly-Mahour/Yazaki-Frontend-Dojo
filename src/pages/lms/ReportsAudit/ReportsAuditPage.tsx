@@ -10,7 +10,7 @@ export function ReportsAuditPage() {
       icon={FileText}
       breadcrumbs={[
         { label: 'DOJO 2.0', path: '/portals' },
-        { label: 'LMS Portal', path: '/lms/overview' },
+        { label: 'LC Portal', path: '/lc/overview' },
         { label: 'Reports & Audit' },
       ]}
     />

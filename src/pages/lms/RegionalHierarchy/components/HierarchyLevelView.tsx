@@ -488,7 +488,7 @@ export function HierarchyLevelView({
                 size="sm"
                 onClick={() => {
                   setSelectedLeafRow(null);
-                  navigate('/lms/employees');
+                  navigate('/lc/employees');
                 }}
               >
                 Open Employee Management
