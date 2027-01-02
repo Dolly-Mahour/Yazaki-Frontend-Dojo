@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { Button } from '../../../../components/ui/Button';
+import type { RoleRecord } from '../../../../services';
 import { cn } from '../../../../utils/cn';
 import { INITIAL_HIERARCHY_DATA } from '../../RegionalHierarchy/mockData';
 import { getInitials, ROLE_PERMISSIONS } from '../mockData';
@@ -18,6 +19,7 @@ import type { SystemUser } from '../types';
 
 interface UserDetailsDrawerProps {
   user: SystemUser | null;
+  roles?: RoleRecord[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onEdit: (user: SystemUser) => void;
@@ -26,6 +28,7 @@ interface UserDetailsDrawerProps {
 
 export function UserDetailsDrawer({
   user,
+  roles = [],
   open,
   onOpenChange,
   onEdit,
@@ -45,7 +48,19 @@ export function UserDetailsDrawer({
   const subDept = INITIAL_HIERARCHY_DATA.subDepartments.find(
     (s) => s.id === user.subDepartmentId
   );
-  const roleSummary = ROLE_PERMISSIONS[user.role];
+  const matchedRbacRole = roles.find(
+    (r) =>
+      r.name.toLowerCase() === user.role.toLowerCase() ||
+      r.code.toLowerCase() === user.role.toLowerCase()
+  );
+  const fallbackSummary = ROLE_PERMISSIONS[user.role];
+  const roleScope =
+    matchedRbacRole?.description ||
+    fallbackSummary?.scope ||
+    'Role permissions managed via Roles & Permissions (RBAC).';
+  const rolePermissionsList = matchedRbacRole
+    ? matchedRbacRole.enabledPermissions
+    : (fallbackSummary?.permissions ?? []);
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -178,17 +193,23 @@ export function UserDetailsDrawer({
                 <ShieldCheck className="h-3.5 w-3.5 text-brand-600" />
                 Role Permissions ({user.role})
               </p>
-              <p className="text-[11px] text-slate-500">{roleSummary.scope}</p>
+              <p className="text-[11px] text-slate-500">{roleScope}</p>
               <ul className="space-y-1.5 pt-1">
-                {roleSummary.permissions.map((perm) => (
-                  <li
-                    key={perm}
-                    className="flex items-center gap-2 text-[11px] font-medium text-slate-700"
-                  >
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                    <span>{perm}</span>
+                {rolePermissionsList.length === 0 ? (
+                  <li className="text-[11px] text-slate-400">
+                    No active permissions assigned.
                   </li>
-                ))}
+                ) : (
+                  rolePermissionsList.map((perm) => (
+                    <li
+                      key={perm}
+                      className="flex items-center gap-2 text-[11px] font-medium text-slate-700"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                      <span>{perm}</span>
+                    </li>
+                  ))
+                )}
               </ul>
             </div>
           </div>

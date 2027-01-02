@@ -3,7 +3,7 @@ import { AlertCircle, Link2, UserCog, X } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { Button } from '../../../../components/ui/Button';
-import type { FullHierarchyData } from '../../../../services';
+import { useWorkersService, type FullHierarchyData } from '../../../../services';
 import { INITIAL_HIERARCHY_DATA } from '../../RegionalHierarchy/mockData';
 import {
   EMPLOYEE_STATUSES,
@@ -34,6 +34,7 @@ export function EmployeeEditModal({
   hierarchy,
   onSave,
 }: EmployeeEditModalProps) {
+  const workersService = useWorkersService();
   const regionalUnits = useMemo(
     () =>
       hierarchy && hierarchy.regionalUnits.length > 0
@@ -192,7 +193,45 @@ export function EmployeeEditModal({
     setStatus(employee.status);
     setErrorMessage(null);
     setIsSaving(false);
-  }, [employee, open]);
+
+    let cancelled = false;
+    workersService
+      .getById(employee.id)
+      .then((fresh) => {
+        if (cancelled) return;
+        setFullName(fresh.fullName || employee.fullName);
+        setEmail(fresh.email ?? employee.email);
+        setMobileNumber(fresh.primaryContact ?? employee.mobileNumber);
+        setRegionalUnitId(
+          fresh.regionName ?? (fresh.regionId ? String(fresh.regionId) : '')
+        );
+        setPlantId(
+          fresh.plantName ?? (fresh.plantId ? String(fresh.plantId) : '')
+        );
+        setDepartmentId(
+          fresh.departmentName ??
+            (fresh.departmentId ? String(fresh.departmentId) : '')
+        );
+        setSubDepartmentId(
+          fresh.subDepartmentName ??
+            (fresh.subDepartmentId ? String(fresh.subDepartmentId) : '')
+        );
+        setLineId(
+          fresh.lineName ?? (fresh.lineId ? String(fresh.lineId) : '')
+        );
+        setProcessId(
+          fresh.processName ?? (fresh.processId ? String(fresh.processId) : '')
+        );
+        setStatus(fresh.status === 'INACTIVE' ? 'Inactive' : 'Active');
+      })
+      .catch(() => {
+        // Fallback to list record already hydrated above
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [employee, open, workersService]);
 
   const regionOptions = useMemo(() => {
     if (

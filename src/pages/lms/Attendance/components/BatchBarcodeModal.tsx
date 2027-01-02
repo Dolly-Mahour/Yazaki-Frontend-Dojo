@@ -1,10 +1,12 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import {
+  Barcode,
   CheckSquare,
   Download,
   Eye,
   Printer,
   QrCode,
+  RefreshCw,
   Search,
   Square,
   X,
@@ -26,6 +28,16 @@ interface BatchBarcodeModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onMarkPrinted: (traineeIds: string[]) => void;
+  onGenerateTraineeBarcode?: (
+    traineeDbId: string,
+    regenerate?: boolean
+  ) => Promise<void>;
+  onGenerateBatchBarcodes?: (
+    batchCode: string,
+    regenerate?: boolean
+  ) => Promise<void>;
+  generatingTraineeId?: string | null;
+  isGeneratingBatchBarcodes?: boolean;
 }
 
 const LABELS_PER_PAGE_OPTIONS: LabelsPerPageOption[] = [4, 6, 8, 12];
@@ -36,6 +48,10 @@ export function BatchBarcodeModal({
   open,
   onOpenChange,
   onMarkPrinted,
+  onGenerateTraineeBarcode,
+  onGenerateBatchBarcodes,
+  generatingTraineeId = null,
+  isGeneratingBatchBarcodes = false,
 }: BatchBarcodeModalProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -195,6 +211,22 @@ export function BatchBarcodeModal({
                 </select>
               </label>
 
+              {onGenerateBatchBarcodes && (
+                <Button
+                  variant="navy"
+                  size="sm"
+                  leftIcon={<Barcode className="h-3.5 w-3.5" />}
+                  disabled={
+                    isGeneratingBatchBarcodes || batchTrainees.length === 0
+                  }
+                  onClick={() => void onGenerateBatchBarcodes(batchCode, false)}
+                >
+                  {isGeneratingBatchBarcodes
+                    ? 'Generating...'
+                    : 'Generate All Barcodes'}
+                </Button>
+              )}
+
               <Button
                 variant="secondary"
                 size="sm"
@@ -296,29 +328,74 @@ export function BatchBarcodeModal({
                         </td>
                         <td className="px-4 py-2.5 text-right">
                           <div className="inline-flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => setPreviewTraineeId(t.traineeId)}
-                              title="Preview barcode"
-                              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-navy-900"
-                            >
-                              <Eye className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              disabled={!t.barcode}
-                              onClick={() => {
-                                if (downloadBarcodeSvg(t)) {
-                                  toast.success(
-                                    `Downloaded barcode SVG for ${t.name}.`
-                                  );
+                            {!t.barcode && onGenerateTraineeBarcode ? (
+                              <Button
+                                variant="navy"
+                                size="sm"
+                                disabled={
+                                  generatingTraineeId === t.id ||
+                                  isGeneratingBatchBarcodes
                                 }
-                              }}
-                              title="Download individual barcode"
-                              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-navy-900 disabled:opacity-40"
-                            >
-                              <Download className="h-3.5 w-3.5" />
-                            </button>
+                                leftIcon={<QrCode className="h-3 w-3" />}
+                                onClick={() =>
+                                  void onGenerateTraineeBarcode(t.id, false)
+                                }
+                              >
+                                {generatingTraineeId === t.id
+                                  ? 'Generating...'
+                                  : 'Generate'}
+                              </Button>
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setPreviewTraineeId(t.traineeId)
+                                  }
+                                  title="Preview barcode"
+                                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-navy-900"
+                                >
+                                  <Eye className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={!t.barcode}
+                                  onClick={() => {
+                                    if (downloadBarcodeSvg(t)) {
+                                      toast.success(
+                                        `Downloaded barcode SVG for ${t.name}.`
+                                      );
+                                    }
+                                  }}
+                                  title="Download individual barcode"
+                                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-navy-900 disabled:opacity-40"
+                                >
+                                  <Download className="h-3.5 w-3.5" />
+                                </button>
+                                {onGenerateTraineeBarcode && (
+                                  <button
+                                    type="button"
+                                    disabled={
+                                      generatingTraineeId === t.id ||
+                                      isGeneratingBatchBarcodes
+                                    }
+                                    onClick={() =>
+                                      void onGenerateTraineeBarcode(t.id, true)
+                                    }
+                                    title="Regenerate barcode"
+                                    className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-navy-900 disabled:opacity-40"
+                                  >
+                                    <RefreshCw
+                                      className={cn(
+                                        'h-3.5 w-3.5',
+                                        generatingTraineeId === t.id &&
+                                          'animate-spin'
+                                      )}
+                                    />
+                                  </button>
+                                )}
+                              </>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -387,6 +464,41 @@ export function BatchBarcodeModal({
                         Download SVG
                       </Button>
                     </div>
+                  </div>
+                ) : previewTrainee ? (
+                  <div className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white p-5 text-center">
+                    <p className="text-sm font-bold text-navy-900">
+                      {previewTrainee.name}
+                    </p>
+                    <p className="mt-0.5 font-mono text-xs text-slate-500">
+                      {previewTrainee.traineeId}
+                    </p>
+                    <p className="mt-2 text-xs text-slate-500">
+                      No barcode has been generated yet for this trainee.
+                    </p>
+                    {onGenerateTraineeBarcode && (
+                      <div className="mt-4 flex justify-center">
+                        <Button
+                          variant="navy"
+                          size="sm"
+                          disabled={
+                            generatingTraineeId === previewTrainee.id ||
+                            isGeneratingBatchBarcodes
+                          }
+                          leftIcon={<QrCode className="h-3.5 w-3.5" />}
+                          onClick={() =>
+                            void onGenerateTraineeBarcode(
+                              previewTrainee.id,
+                              false
+                            )
+                          }
+                        >
+                          {generatingTraineeId === previewTrainee.id
+                            ? 'Generating...'
+                            : 'Generate Barcode'}
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <p className="mt-4 text-xs text-slate-500">

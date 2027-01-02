@@ -35,9 +35,12 @@ export interface PortalPermissionConfig {
 
 export interface RoleConfig {
   id: string;
+  code?: string;
   name: string;
   group: RoleGroup;
   description: string;
+  isSystem?: boolean;
+  isActive?: boolean;
   userCount: number;
   visiblePortals: Record<RbacPortalId, boolean>;
   enabledPermissions: string[];

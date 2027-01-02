@@ -18,8 +18,10 @@ import { Button } from '../../../components/ui/Button';
 import { FilterPanelCard } from '../../../components/ui/FilterPanelCard';
 import {
   useHierarchyService,
+  useRolesService,
   useUsersService,
   type FullHierarchyData,
+  type RoleRecord,
   type UserRecord,
 } from '../../../services';
 import { cn } from '../../../utils/cn';
@@ -42,8 +44,10 @@ const STATUS_BADGE: Record<UserAccountStatus, string> = {
 export function UserManagementPage() {
   const usersService = useUsersService();
   const hierarchyService = useHierarchyService();
+  const rolesService = useRolesService();
 
   const [rawUsers, setRawUsers] = useState<UserRecord[]>([]);
+  const [rbacRoles, setRbacRoles] = useState<RoleRecord[]>([]);
   const [hierarchy, setHierarchy] = useState<FullHierarchyData>({
     regionalUnits: [],
     units: [],
@@ -85,18 +89,36 @@ export function UserManagementPage() {
 
   const loadUsersAndHierarchy = useCallback(async () => {
     try {
-      const [usersData, hierarchyData] = await Promise.all([
-        usersService.getAll(),
-        hierarchyService.getFullHierarchy(),
+      const [usersData, hierarchyData, rolesData] = await Promise.all([
+        usersService.getAll().catch(() => [] as UserRecord[]),
+        hierarchyService.getFullHierarchy().catch(() => ({
+          regionalUnits: [],
+          units: [],
+          departments: [],
+          subDepartments: [],
+          ycCategories: [],
+          customers: [],
+          lines: [],
+          processes: [],
+        })),
+        rolesService.getRoles().catch(() => ({ items: [] as RoleRecord[], total: 0, totalPermissions: 0 })),
       ]);
       setRawUsers(usersData);
       setHierarchy(hierarchyData);
+      setRbacRoles(rolesData.items);
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : 'Failed to load users.'
       );
     }
-  }, [usersService, hierarchyService]);
+  }, [usersService, hierarchyService, rolesService]);
+
+  const roleFilterOptions = useMemo(() => {
+    if (rbacRoles.length > 0) {
+      return rbacRoles.map((r) => r.name);
+    }
+    return [...USER_ROLES];
+  }, [rbacRoles]);
 
   useEffect(() => {
     void loadUsersAndHierarchy();
@@ -147,9 +169,8 @@ export function UserManagementPage() {
         username: u.username,
         mobileNumber: '—',
         employeeId: `USR-${String(u.id).padStart(4, '0')}`,
-        role: (USER_ROLES.includes(u.role as UserRole)
-          ? u.role
-          : 'Super Admin') as UserRole,
+        role: u.role || rbacRoles[0]?.name || 'Admin',
+        roleId: u.roleId,
         regionalUnitId,
         plantId,
         departmentId,
@@ -162,7 +183,7 @@ export function UserManagementPage() {
         avatarColor: AVATAR_COLORS[idx % AVATAR_COLORS.length],
       };
     });
-  }, [rawUsers, regionalUnits, plants, departments]);
+  }, [rawUsers, regionalUnits, plants, departments, rbacRoles]);
 
   // Lookup helpers
   const regionMap = useMemo(
@@ -321,6 +342,7 @@ export function UserManagementPage() {
           password: payload.password ?? 'Welcome@123',
           fullName: payload.fullName,
           role: payload.role,
+          roleId: payload.roleId,
           departmentId: numericDeptId,
           department: deptName,
           region: regionName,
@@ -339,6 +361,7 @@ export function UserManagementPage() {
         ...(payload.password ? { password: payload.password } : {}),
         fullName: payload.fullName,
         role: payload.role,
+        roleId: payload.roleId,
         departmentId: numericDeptId,
         department: deptName,
         region: regionName,
@@ -469,7 +492,7 @@ export function UserManagementPage() {
           className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
         >
           <option value="ALL">All Roles</option>
-          {USER_ROLES.map((r) => (
+          {roleFilterOptions.map((r) => (
             <option key={r} value={r}>
               {r}
             </option>
@@ -775,18 +798,20 @@ export function UserManagementPage() {
         </div>
       </div>
 
-      {/* Add / Edit User Right-Side Drawer */}
+      {/* Create / Edit User Modal */}
       <UserFormModal
         open={formModal.open}
         onOpenChange={(open) => setFormModal((prev) => ({ ...prev, open }))}
         mode={formModal.mode}
         editingUser={formModal.editingUser}
+        roles={rbacRoles}
         onSubmit={handleFormSubmit}
       />
 
       {/* View User Details Right-Side Drawer */}
       <UserDetailsDrawer
         user={detailsUser}
+        roles={rbacRoles}
         open={Boolean(detailsUser)}
         onOpenChange={(open) => {
           if (!open) setDetailsUserId(null);

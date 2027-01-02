@@ -82,17 +82,22 @@ export class HttpClient implements IHttpClient {
     const url = this.buildUrl(path, options?.params);
     const token = this.getStoredAccessToken();
 
+    const isFormData =
+      typeof FormData !== 'undefined' && body instanceof FormData;
+
     let response: Response;
     try {
       response = await fetch(url, {
         method,
         headers: {
-          'Content-Type': 'application/json',
+          ...(!isFormData ? { 'Content-Type': 'application/json' } : {}),
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
           ...(options?.headers ?? {}),
         },
         credentials: 'include',
-        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+        ...(body !== undefined
+          ? { body: isFormData ? (body as FormData) : JSON.stringify(body) }
+          : {}),
       });
     } catch {
       throw new Error(

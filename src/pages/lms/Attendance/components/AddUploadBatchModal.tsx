@@ -20,16 +20,12 @@ import { toast } from 'sonner';
 import { Button } from '../../../../components/ui/Button';
 import {
   useTrainingService,
-  useWorkersService,
-  type BulkTraineeUploadResult,
+  type BatchUploadRowError,
 } from '../../../../services';
 import { cn } from '../../../../utils/cn';
 import { INITIAL_HIERARCHY_DATA } from '../../RegionalHierarchy/mockData';
 import type { BatchMetaRecord, TraineeRecord } from '../types';
-import {
-  buildBatchLinkedBarcode,
-  downloadExcelTemplateCsv,
-} from '../utils/printBarcodes';
+import { downloadExcelTemplateCsv } from '../utils/printBarcodes';
 
 interface ParsedUploadRow {
   rowNumber: number;
@@ -454,6 +450,121 @@ const INPUT_CLASS =
   'h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none';
 const LABEL_CLASS = 'mb-1 block text-[11px] font-semibold text-navy-900';
 
+function rowsToCsvFile(
+  rows: Omit<ParsedUploadRow, 'errors'>[],
+  batchCode: string
+): File {
+  const headers = [
+    'LCEmplId',
+    'BatchNo',
+    'EmployeeName',
+    'FirstName',
+    'MiddleName',
+    'LastName',
+    'Gender',
+    'FathersName',
+    'ReferenceByContr',
+    'BloodGroup',
+    'MaritalStatus',
+    'ContractFromDOJ',
+    'BirthDate',
+    'ReJoin',
+    'OldEmployeeCode',
+    'Qualification',
+    'ContactNoPrimary',
+    'EmergencyContactNo1',
+    'LastWorkingDate',
+    'Region',
+    'Plant',
+    'DepartmentCode',
+    'SubDepartmentCode',
+    'YCCategory',
+    'Customer',
+    'Line',
+    'Process',
+    'Bus',
+    'RouteNo',
+    'VillagePostOffice',
+    'Distt',
+    'State',
+    'PinCode',
+    'AadharCardNo',
+    'PanNo',
+    'UAN',
+    'ESINo',
+    'BankName',
+    'BankBranch',
+    'IFSCCode',
+    'BankAccountNo',
+    'Age',
+    'Apron',
+    'Exp',
+  ];
+  const escapeCell = (val: string) => {
+    const s = String(val ?? '');
+    if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+    return s;
+  };
+  const csvLines = [
+    headers.join(','),
+    ...rows.map((r) =>
+      [
+        r.lcEmplId,
+        r.batchCode || batchCode,
+        r.name,
+        r.firstName,
+        r.middleName,
+        r.lastName,
+        r.gender,
+        r.fathersName,
+        r.referenceBy,
+        r.bloodGroup,
+        r.maritalStatus,
+        r.doj,
+        r.birthDate,
+        r.reJoin,
+        r.oldEmployeeCode,
+        r.qualification,
+        r.phone,
+        r.emergencyContactNo1,
+        r.lastWorkingDate,
+        r.region,
+        r.plant,
+        r.department,
+        r.subDepartment,
+        r.ycCategory,
+        r.customer,
+        r.line,
+        r.process,
+        r.bus,
+        r.routeNo,
+        r.villagePostOffice,
+        r.district,
+        r.state,
+        r.pinCode,
+        r.aadharCardNo,
+        r.panNo,
+        r.uan,
+        r.esiNo,
+        r.bankName,
+        r.bankBranch,
+        r.ifscCode,
+        r.bankAccountNo,
+        r.age,
+        r.apron,
+        r.experience,
+      ]
+        .map(escapeCell)
+        .join(',')
+    ),
+  ];
+  return new File([csvLines.join('\n')], `${batchCode}-trainees.csv`, {
+    type: 'text/csv',
+  });
+}
+
 export function AddUploadBatchModal({
   open,
   onOpenChange,
@@ -464,7 +575,6 @@ export function AddUploadBatchModal({
   onOpenBatchBarcodes,
 }: AddUploadBatchModalProps) {
   const trainingService = useTrainingService();
-  const workersService = useWorkersService();
   const [mode, setMode] = useState<'excel' | 'individual'>('excel');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -492,14 +602,15 @@ export function AddUploadBatchModal({
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [uploadError, setUploadError] = useState('');
-  const [backendFailures, setBackendFailures] = useState<
-    BulkTraineeUploadResult['failed']
-  >([]);
+  const [backendFailures, setBackendFailures] = useState<BatchUploadRowError[]>(
+    []
+  );
   const [successSummary, setSuccessSummary] = useState<{
     batchCode: string;
+    totalRows: number;
     totalAdded: number;
     barcodesGenerated: number;
-    failedCount?: number;
+    skippedCount: number;
   } | null>(null);
 
   // Individual trainee form state
@@ -593,6 +704,7 @@ export function AddUploadBatchModal({
     setUploadedFileName('');
     setRawRows([]);
     setUploadError('');
+    setBackendFailures([]);
     setIsSubmitting(false);
     setSuccessSummary(null);
     setForm(buildDefaultIndividualForm(defaultBatchCode));
@@ -610,6 +722,7 @@ export function AddUploadBatchModal({
     setUploadedFile(file);
     setUploadedFileName(file.name);
     setUploadError('');
+    setBackendFailures([]);
     setSuccessSummary(null);
 
     const nextNum = existingBatches.length + 1;
@@ -617,7 +730,6 @@ export function AddUploadBatchModal({
     const isBinaryExcel = /\.(xlsx|xls)$/i.test(file.name);
 
     if (isBinaryExcel) {
-      // Binary .xlsx/.xls files are parsed directly by the backend Excel upload API
       setRawRows([]);
       setBatchCodeInput(defaultCode);
       setBatchName(file.name.replace(/\.(xlsx|xls)$/i, ''));
@@ -634,6 +746,7 @@ export function AddUploadBatchModal({
         if (parsed[0]?.doj) setBatchStartDate(parsed[0].doj);
       } else {
         setRawRows([]);
+        setBatchCodeInput(defaultCode);
       }
     };
     reader.readAsText(file);
@@ -643,187 +756,92 @@ export function AddUploadBatchModal({
     const nextNum = existingBatches.length + 1;
     const code = `DOJO-B26-${String(nextNum).padStart(2, '0')}`;
     setUploadedFile(null);
-    setUploadedFileName(`${code}-Trainees-45.xlsx`);
+    setUploadedFileName(`${code}-Trainees-45.csv`);
     setBatchCodeInput(code);
     setBatchName(`DOJO Induction Batch ${String(nextNum).padStart(2, '0')}`);
     setBatchStartDate('2026-12-16');
     setUploadError('');
+    setBackendFailures([]);
     setSuccessSummary(null);
     setRawRows(generateSampleUploadRows(code, 45));
   };
 
   const handleConfirmBatchUpload = async () => {
-    const hasBinaryExcel = Boolean(uploadedFile && /\.(xlsx|xls)$/i.test(uploadedFile.name));
-    if (!hasBinaryExcel && validRows.length === 0) return;
-
-    // Strict all-or-nothing check for CSV uploads: block if any preview row has errors
-    if (!hasBinaryExcel && invalidRows.length > 0) {
-      const msg = `Upload blocked: ${invalidRows.length} row(s) have validation errors. Fix all rows and re-upload.`;
-      setUploadError(msg);
-      toast.error(msg);
-      return;
-    }
+    if (!uploadedFile && validRows.length === 0) return;
 
     const first = validRows[0];
     const resolvedBatchCode = (
-      first?.batchCode ||
       batchCodeInput ||
+      first?.batchCode ||
       `DOJO-B26-${String(existingBatches.length + 1).padStart(2, '0')}`
     )
       .trim()
       .toUpperCase();
-    const resolvedStartDate = first?.doj || batchStartDate || new Date().toISOString().slice(0, 10);
+    const resolvedStartDate =
+      first?.doj || batchStartDate || new Date().toISOString().slice(0, 10);
     const endDateObj = new Date(`${resolvedStartDate}T00:00:00.000Z`);
     endDateObj.setUTCDate(endDateObj.getUTCDate() + 5);
     const resolvedEndDate = endDateObj.toISOString().slice(0, 10);
     const resolvedBatchName =
       batchName.trim() || `${resolvedBatchCode} Induction Batch`;
 
+    const fileToUpload =
+      uploadedFile ?? rowsToCsvFile(validRows, resolvedBatchCode);
+
     setIsSubmitting(true);
     setUploadError('');
     setBackendFailures([]);
 
-    let createdNewBatchId: string | null = null;
     try {
-      // 1. Ensure batch exists in backend (or create it)
-      const allBatches = await trainingService.getBatches();
-      let backendBatch = allBatches.find(
-        (b) => b.batchNumber.toUpperCase() === resolvedBatchCode
+      const uploadResult = await trainingService.uploadBatchTrainees(
+        fileToUpload,
+        resolvedBatchCode || undefined
       );
-      if (!backendBatch) {
-        backendBatch = await trainingService.createBatch({
-          batchNumber: resolvedBatchCode,
-          batchName: resolvedBatchName,
-          startDate: resolvedStartDate,
-          endDate: resolvedEndDate,
-          scheduledDays: 5,
-          eligibilityDays: 4,
-          requiredPresentDays: 3,
-          maximumAbsences: 1,
-          isActive: true,
-        });
-        createdNewBatchId = backendBatch.id;
-      }
 
-      // 2. Call the real backend trainee Excel upload API
-      const uploadResult = uploadedFile
-        ? await trainingService.uploadBatchTraineesExcel(
-            backendBatch.id,
-            uploadedFile
-          )
-        : await trainingService.uploadBatchTraineesRows(
-            backendBatch.id,
-            validRows.map((row) => ({
-              batch_code: resolvedBatchCode,
-              lc_empl_id: row.lcEmplId.trim().toUpperCase(),
-              employeecode: row.employeeCode,
-              employeename: row.name,
-              first_name: row.firstName || row.name.split(/\s+/)[0] || row.name,
-              middle_name: row.middleName,
-              last_name: row.lastName,
-              gender: row.gender.toUpperCase(),
-              fathersname: row.fathersName,
-              referenceby_contr: row.referenceBy,
-              bloodgroup: row.bloodGroup,
-              marital_status: row.maritalStatus,
-              contractfrom_doj: row.doj,
-              birthdate: row.birthDate,
-              rejoin: row.reJoin,
-              oldemployeecode: row.oldEmployeeCode,
-              qualification: row.qualification,
-              contactnoprimary: row.phone,
-              emergencycontactno1: row.emergencyContactNo1,
-              lastworkingdate: row.lastWorkingDate,
-              region: row.region,
-              plant: row.plant,
-              departmentcode: row.department,
-              subdepartmentcode: row.subDepartment,
-              yc_category: row.ycCategory,
-              customer: row.customer,
-              line: row.line,
-              process: row.process,
-              bus: row.bus,
-              route_no: row.routeNo,
-              village_post_office: row.villagePostOffice,
-              distt: row.district,
-              state: row.state,
-              pin_code: row.pinCode,
-              aadharcardno: row.aadharCardNo,
-              panno: row.panNo,
-              uan: row.uan,
-              esino: row.esiNo,
-              bankname: row.bankName,
-              bankbranch: row.bankBranch,
-              ifsccode: row.ifscCode,
-              bankaccountno: row.bankAccountNo,
-              age: row.age,
-              apron: row.apron,
-              exp: row.experience,
-            }))
-          );
+      setBackendFailures(uploadResult.errors ?? []);
 
-      // Strict all-or-nothing: if backend reports ANY row/column failure, rollback newly created empty batch
-      if (uploadResult.failureCount > 0) {
-        if (createdNewBatchId) {
-          await trainingService.deleteBatch(createdNewBatchId).catch(() => {});
-        }
-        setBackendFailures(uploadResult.failed);
-        const msg = `No batch or trainees were added because ${uploadResult.failureCount} row/column error(s) were found. Fix the Excel file and re-upload.`;
+      if (uploadResult.insertedCount === 0) {
+        const msg =
+          uploadResult.skippedCount > 0
+            ? `No trainees were inserted. ${uploadResult.skippedCount} row(s) were skipped due to validation errors.`
+            : 'Uploaded file contains no valid trainee rows.';
         setUploadError(msg);
         toast.error(msg);
         return;
       }
 
-      const timestamp = `${new Date().toISOString().slice(0, 10)} ${new Date().toLocaleTimeString(
-        'en-US',
-        { hour: '2-digit', minute: '2-digit', hour12: true }
-      )}`;
-
-      const createdTrainees: TraineeRecord[] = uploadResult.succeeded.map((s) => ({
-        id: s.workerId,
-        traineeId: s.workerCode,
-        lcEmplId: s.workerCode,
-        name: s.fullName,
-        email: `${s.fullName.toLowerCase().replace(/\s+/g, '.')}@yazaki.com`,
-        phone: '—',
-        gender: 'Male',
-        trade: 'Wire Harness',
-        batch: backendBatch!.batchNumber,
-        plant: first?.plant.trim() || plants[0]?.name || 'Gujarat Plant',
-        department:
-          first?.department.trim() || departments[0]?.name || 'Production',
-        shift: 'Shift A',
-        doj: s.dateOfJoining,
-        barcode: s.temporaryBarcode.barcodeValue,
-        barcodeStatus: 'Generated',
-        generatedAt: timestamp,
-      }));
+      const finalBatchCode =
+        uploadResult.batchNo?.trim() || resolvedBatchCode;
 
       const batchMeta: BatchMetaRecord = {
-        id: backendBatch.id,
-        batchCode: backendBatch.batchNumber,
-        batchName: backendBatch.batchName ?? resolvedBatchName,
+        id: finalBatchCode,
+        batchCode: finalBatchCode,
+        batchName: resolvedBatchName,
         plant: first?.plant.trim() || plants[0]?.name || 'Gujarat Plant',
         department:
           first?.department.trim() || departments[0]?.name || 'Production',
-        doj: backendBatch.startDate.slice(0, 10),
-        endDate: backendBatch.endDate.slice(0, 10),
-        traineeCount: uploadResult.successCount,
+        doj: resolvedStartDate,
+        endDate: resolvedEndDate,
+        traineeCount: uploadResult.insertedCount,
         source: 'Excel Upload',
-        status: backendBatch.isActive ? 'Active' : 'Completed',
+        status: 'Active',
       };
 
-      onBatchCreated(batchMeta, createdTrainees);
+      onBatchCreated(batchMeta, []);
       setSuccessSummary({
-        batchCode: batchMeta.batchCode,
-        totalAdded: uploadResult.successCount,
-        barcodesGenerated: uploadResult.successCount,
-        failedCount: 0,
+        batchCode: finalBatchCode,
+        totalRows: uploadResult.totalRows,
+        totalAdded: uploadResult.insertedCount,
+        barcodesGenerated: 0,
+        skippedCount: uploadResult.skippedCount,
       });
-    } catch (err) {
-      if (createdNewBatchId) {
-        await trainingService.deleteBatch(createdNewBatchId).catch(() => {});
+
+      if (uploadResult.skippedCount > 0) {
+        toast.warning(
+          `Uploaded ${uploadResult.insertedCount} trainee(s); ${uploadResult.skippedCount} row(s) were skipped.`
+        );
       }
+    } catch (err) {
       const msg =
         err instanceof Error ? err.message : 'Failed to upload batch trainees.';
       setUploadError(msg);
@@ -843,10 +861,8 @@ export function AddUploadBatchModal({
         .filter(Boolean)
         .join(' ');
 
-    if (!resolvedName || !normId || !form.contactNoPrimary.trim()) {
-      setIndError(
-        'Please fill in LC Empl ID, Trainee Name (or First Name), and Contact No. Primary.'
-      );
+    if (!resolvedName || !normId) {
+      setIndError('Please fill in LC Empl ID and Trainee Name.');
       return;
     }
     if (existingIdSet.has(normId)) {
@@ -861,80 +877,9 @@ export function AddUploadBatchModal({
     setIndError('');
 
     try {
-      const allBatches = await trainingService.getBatches();
-      let backendBatch = allBatches.find(
-        (b) => b.batchNumber.toUpperCase() === normBatch
-      );
-      if (!backendBatch) {
-        const endDateObj = new Date(`${form.doj}T00:00:00.000Z`);
-        endDateObj.setUTCDate(endDateObj.getUTCDate() + 5);
-        backendBatch = await trainingService.createBatch({
-          batchNumber: normBatch,
-          batchName: `${normBatch} Manual Batch`,
-          startDate: form.doj,
-          endDate: endDateObj.toISOString().slice(0, 10),
-          isActive: true,
-        });
-      }
-
       const nameParts = resolvedName.split(/\s+/).filter(Boolean);
-      const expNumMatch = form.experience.trim().match(/\d+(\.\d+)?/);
-      const expYears = expNumMatch ? Number(expNumMatch[0]) : null;
-      const maritalUpper = form.maritalStatus.trim().toUpperCase();
-      const normalizedMarital =
-        maritalUpper === 'MARRIED'
-          ? ('MARRIED' as const)
-          : maritalUpper === 'UNMARRIED' || maritalUpper === 'SINGLE'
-            ? ('UNMARRIED' as const)
-            : maritalUpper === 'OTHER'
-              ? ('OTHER' as const)
-              : null;
-
-      const registered = await workersService.registerTrainee({
-        workerCode: normId,
-        employeeCode: form.employeeCode.trim() || null,
-        firstName: form.firstName.trim() || nameParts[0] || resolvedName,
-        middleName: form.middleName.trim() || null,
-        lastName:
-          form.lastName.trim() ||
-          (nameParts.length > 1 ? nameParts[nameParts.length - 1] : null),
-        fullName: resolvedName,
-        fatherName: form.fathersName.trim() || null,
-        gender: form.gender.toUpperCase() as 'MALE' | 'FEMALE' | 'OTHER',
-        dateOfBirth: form.birthDate || null,
-        bloodGroup: form.bloodGroup || null,
-        maritalStatus: normalizedMarital,
-        qualification: form.qualification.trim() || null,
-        experienceYears: expYears,
-        dateOfJoining: form.doj,
-        isRejoin: form.reJoin.trim().toLowerCase() === 'yes',
-        oldEmployeeCode: form.oldEmployeeCode.trim() || null,
-        lastWorkingDate: form.lastWorkingDate || null,
-        contractorReference: form.referenceBy.trim() || null,
-        primaryContact: form.contactNoPrimary.trim(),
-        emergencyContact: form.emergencyContactNo1.trim() || null,
-        apronRequired: form.apron.trim().toLowerCase() !== 'no',
-        usesBus: form.bus.trim().toLowerCase() === 'yes',
-        routeNumber: form.routeNo.trim() || null,
-        villagePostOffice: form.villagePostOffice.trim() || null,
-        district: form.district.trim() || null,
-        state: form.state.trim() || null,
-        pinCode: form.pinCode.trim() || null,
-        aadhaar: form.aadharCardNo.trim() || null,
-        pan: form.panNo.trim().toUpperCase() || null,
-        uan: form.uan.trim() || null,
-        esiNumber: form.esiNo.trim() || null,
-        bankName: form.bankName.trim() || null,
-        bankBranch: form.bankBranch.trim() || null,
-        ifscCode: form.ifscCode.trim().toUpperCase() || null,
-        bankAccountNumber: form.bankAccountNo.trim() || null,
-        batchId: backendBatch.id,
-      });
-
-      const timestamp = `${new Date().toISOString().slice(0, 10)} ${new Date().toLocaleTimeString(
-        'en-US',
-        { hour: '2-digit', minute: '2-digit', hour12: true }
-      )}`;
+      const regionName =
+        regionalUnits.find((r) => r.id === form.regionId)?.name ?? null;
       const plantName =
         plants.find((p) => p.id === form.plantId)?.name ??
         plants[0]?.name ??
@@ -943,43 +888,119 @@ export function AddUploadBatchModal({
         departments.find((d) => d.id === form.departmentId)?.name ??
         departments[0]?.name ??
         'Production';
+      const subDepartmentName =
+        subDepartments.find((s) => s.id === form.subDepartmentId)?.name ?? null;
+      const ycCategoryName =
+        ycCategories.find((yc) => yc.id === form.ycCategoryId)?.name ?? null;
+      const customerName =
+        customers.find((c) => c.id === form.customerId)?.name ?? null;
+      const lineName = lines.find((l) => l.id === form.lineId)?.name ?? null;
       const processName =
-        processes.find((pr) => pr.id === form.processId)?.name ?? '';
+        processes.find((pr) => pr.id === form.processId)?.name ?? null;
+
+      const parsedAge = form.age.trim() ? Number(form.age) : null;
+
+      const created = await trainingService.createBatchTrainee({
+        LCEmplId: normId,
+        EmployeeName: resolvedName,
+        BatchNo: normBatch || null,
+        FirstName: form.firstName.trim() || nameParts[0] || resolvedName,
+        MiddleName: form.middleName.trim() || null,
+        LastName:
+          form.lastName.trim() ||
+          (nameParts.length > 1 ? nameParts[nameParts.length - 1] : null),
+        Gender: form.gender,
+        FathersName: form.fathersName.trim() || null,
+        ReferenceByContr: form.referenceBy.trim() || null,
+        BloodGroup: form.bloodGroup || null,
+        MaritalStatus: form.maritalStatus || null,
+        ContractFromDOJ: form.doj || null,
+        BirthDate: form.birthDate || null,
+        ReJoin: form.reJoin || null,
+        OldEmployeeCode: form.oldEmployeeCode.trim() || null,
+        Qualification: form.qualification.trim() || null,
+        ContactNoPrimary: form.contactNoPrimary.trim() || null,
+        EmergencyContactNo1: form.emergencyContactNo1.trim() || null,
+        LastWorkingDate: form.lastWorkingDate || null,
+        Region: regionName,
+        Plant: plantName,
+        DepartmentCode: departmentName,
+        SubDepartmentCode: subDepartmentName,
+        YCCategory: ycCategoryName,
+        Customer: customerName,
+        Line: lineName,
+        Process: processName,
+        Bus: form.bus || null,
+        RouteNo: form.routeNo.trim() || null,
+        VillagePostOffice: form.villagePostOffice.trim() || null,
+        Distt: form.district.trim() || null,
+        State: form.state.trim() || null,
+        PinCode: form.pinCode.trim() || null,
+        AadharCardNo: form.aadharCardNo.trim() || null,
+        PanNo: form.panNo.trim().toUpperCase() || null,
+        UAN: form.uan.trim() || null,
+        ESINo: form.esiNo.trim() || null,
+        BankName: form.bankName.trim() || null,
+        BankBranch: form.bankBranch.trim() || null,
+        IFSCCode: form.ifscCode.trim().toUpperCase() || null,
+        BankAccountNo: form.bankAccountNo.trim() || null,
+        Age:
+          parsedAge !== null && !Number.isNaN(parsedAge) ? parsedAge : null,
+        Apron: form.apron || null,
+        Exp: form.experience.trim() || null,
+      });
+
+      const timestamp = `${new Date().toISOString().slice(0, 10)} ${new Date().toLocaleTimeString(
+        'en-US',
+        { hour: '2-digit', minute: '2-digit', hour12: true }
+      )}`;
+      const resolvedBatch = created.batchNo?.trim() || normBatch || 'UNASSIGNED';
+      const resolvedDoj = (
+        created.dateOfJoining ||
+        form.doj ||
+        created.createdAt
+      ).slice(0, 10);
+
+      const persistedBarcode = created.barcodeValue?.trim() || null;
 
       const newTrainee: TraineeRecord = {
-        id: registered.worker.id,
-        traineeId: registered.worker.workerCode,
-        lcEmplId: registered.worker.workerCode,
-        employeeCode: registered.worker.employeeCode ?? '',
-        name: registered.worker.fullName,
-        email: `${resolvedName.toLowerCase().replace(/\s+/g, '.')}@yazaki.com`,
-        phone: registered.worker.primaryContact,
+        id: created.id,
+        traineeId: created.lcEmplId || created.workerCode,
+        lcEmplId: created.lcEmplId || created.workerCode,
+        employeeCode: created.employeeCode ?? '',
+        name: created.fullName,
+        email:
+          created.email ||
+          `${resolvedName.toLowerCase().replace(/\s+/g, '.')}@yazaki.com`,
+        phone: created.primaryContact || '—',
         gender: form.gender,
         trade: processName || 'Wire Harness',
-        batch: backendBatch.batchNumber,
-        plant: plantName,
-        department: departmentName,
-        shift: 'Shift A',
-        doj: form.doj,
-        barcode:
-          (registered as { temporaryBarcode?: { barcodeValue?: string } | null })
-            .temporaryBarcode?.barcodeValue ??
-          buildBatchLinkedBarcode(normBatch, form.doj, normId),
-        barcodeStatus: 'Generated',
-        generatedAt: timestamp,
+        batch: resolvedBatch,
+        plant: created.plantName || plantName,
+        department: created.departmentName || departmentName,
+        shift: created.shiftId || 'Shift A',
+        doj: resolvedDoj,
+        barcode: persistedBarcode,
+        barcodeStatus: persistedBarcode ? 'Generated' : 'Pending',
+        generatedAt: persistedBarcode ? timestamp : undefined,
       };
 
-      const batchExists = existingBatches.some((b) => b.batchCode === normBatch);
+      const endDateObj = new Date(`${resolvedDoj}T00:00:00.000Z`);
+      endDateObj.setUTCDate(endDateObj.getUTCDate() + 5);
+
+      const batchExists = existingBatches.some(
+        (b) => b.batchCode === resolvedBatch
+      );
       const newBatchMeta: BatchMetaRecord | undefined = batchExists
         ? undefined
         : {
-            id: backendBatch.id,
-            batchCode: backendBatch.batchNumber,
-            batchName: backendBatch.batchName ?? `${normBatch} Manual Batch`,
-            plant: plantName,
-            department: departmentName,
-            doj: form.doj,
-            endDate: backendBatch.endDate.slice(0, 10),
+            id: resolvedBatch,
+            batchCode: resolvedBatch,
+            batchName: `${resolvedBatch} Batch`,
+            plant: created.plantName || plantName,
+            department: created.departmentName || departmentName,
+            doj: resolvedDoj,
+            endDate: endDateObj.toISOString().slice(0, 10),
             source: 'Manual',
             status: 'Active',
           };
@@ -988,9 +1009,10 @@ export function AddUploadBatchModal({
       resetAll();
       onOpenChange(false);
     } catch (err) {
-      setIndError(
-        err instanceof Error ? err.message : 'Failed to register trainee.'
-      );
+      const msg =
+        err instanceof Error ? err.message : 'Failed to register trainee.';
+      setIndError(msg);
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -1069,28 +1091,70 @@ export function AddUploadBatchModal({
                 <strong className="font-mono text-navy-900">
                   {successSummary.batchCode}
                 </strong>{' '}
-                has been registered and unique barcodes have been assigned to
-                every trainee.
+                has been registered. You can now generate, preview, and download
+                barcodes for the trainees.
               </p>
 
-              <div className="mx-auto mt-5 grid max-w-md grid-cols-2 gap-3">
+              <div className="mx-auto mt-5 grid max-w-md grid-cols-3 gap-3">
                 <div className="rounded-xl border border-emerald-200 bg-white p-3.5">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Total Trainees Added
+                    Total Rows
                   </p>
                   <p className="mt-1 text-2xl font-extrabold text-navy-900">
+                    {successSummary.totalRows}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-emerald-200 bg-white p-3.5">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Trainees Added
+                  </p>
+                  <p className="mt-1 text-2xl font-extrabold text-emerald-700">
                     {successSummary.totalAdded}
                   </p>
                 </div>
-                <div className="rounded-xl border border-emerald-200 bg-white p-3.5">
+                <div className="rounded-xl border border-amber-200 bg-white p-3.5">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Barcodes Generated
+                    Skipped
                   </p>
-                  <p className="mt-1 text-2xl font-extrabold text-emerald-700">
-                    {successSummary.barcodesGenerated}
+                  <p className="mt-1 text-2xl font-extrabold text-amber-700">
+                    {successSummary.skippedCount}
                   </p>
                 </div>
               </div>
+
+              {backendFailures.length > 0 && (
+                <div className="mt-4 overflow-hidden rounded-xl border border-amber-200 bg-white text-left">
+                  <div className="border-b border-amber-100 bg-amber-50/70 px-3.5 py-2 text-[11px] font-bold text-amber-800">
+                    Skipped Rows ({backendFailures.length})
+                  </div>
+                  <div className="max-h-40 overflow-y-auto">
+                    <table className="w-full border-collapse text-left text-[11px]">
+                      <thead className="sticky top-0 bg-slate-50 text-[10px] font-bold uppercase text-slate-500">
+                        <tr>
+                          <th className="px-3 py-2">Row #</th>
+                          <th className="px-3 py-2">LC Empl ID</th>
+                          <th className="px-3 py-2">Reason</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {backendFailures.map((f, idx) => (
+                          <tr key={`${f.rowNumber}-${idx}`}>
+                            <td className="whitespace-nowrap px-3 py-2 font-mono font-semibold text-navy-900">
+                              {f.rowNumber}
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-2 font-mono text-slate-700">
+                              {f.lcEmplId ?? '—'}
+                            </td>
+                            <td className="px-3 py-2 text-amber-800">
+                              {f.reason}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
 
               <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
                 <Button
@@ -1110,7 +1174,7 @@ export function AddUploadBatchModal({
                     onOpenBatchBarcodes(code);
                   }}
                 >
-                  View &amp; Download Batch Barcodes
+                  Generate &amp; Download Batch Barcodes
                 </Button>
               </div>
             </div>
@@ -1155,7 +1219,7 @@ export function AddUploadBatchModal({
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept=".csv,.xlsx,.xls"
+                  accept=".xlsx,.csv"
                   onChange={handleFileSelected}
                   className="hidden"
                 />
@@ -1289,11 +1353,11 @@ export function AddUploadBatchModal({
                 </div>
               )}
 
-              {uploadedFile && /\.(xlsx|xls)$/i.test(uploadedFile.name) && (
+              {uploadedFile && (
                 <div className="grid grid-cols-1 gap-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 sm:grid-cols-3">
                   <div>
                     <label className="mb-1 block text-[11px] font-semibold text-navy-900">
-                      Batch Code
+                      Fallback Batch No. (Optional)
                     </label>
                     <input
                       type="text"
@@ -1301,6 +1365,7 @@ export function AddUploadBatchModal({
                       onChange={(e) =>
                         setBatchCodeInput(e.target.value.toUpperCase())
                       }
+                      placeholder="Applied if BatchNo column is empty"
                       className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-xs font-semibold text-navy-900 focus:border-navy-700 focus:outline-none"
                     />
                   </div>
@@ -1339,28 +1404,28 @@ export function AddUploadBatchModal({
               {backendFailures.length > 0 && (
                 <div className="overflow-hidden rounded-xl border border-red-200 bg-white">
                   <div className="border-b border-red-100 bg-red-50/70 px-3.5 py-2 text-[11px] font-bold text-red-800">
-                    Validation Errors ({backendFailures.length}) — Zero trainees were added
+                    Validation Errors ({backendFailures.length})
                   </div>
                   <div className="max-h-48 overflow-y-auto">
                     <table className="w-full border-collapse text-left text-[11px]">
                       <thead className="sticky top-0 bg-slate-50 text-[10px] font-bold uppercase text-slate-500">
                         <tr>
                           <th className="px-3 py-2">Row #</th>
-                          <th className="px-3 py-2">Column / Identifier</th>
-                          <th className="px-3 py-2">Error Details</th>
+                          <th className="px-3 py-2">LC Empl ID</th>
+                          <th className="px-3 py-2">Reason</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {backendFailures.map((f, idx) => (
                           <tr key={`${f.rowNumber}-${idx}`}>
                             <td className="whitespace-nowrap px-3 py-2 font-mono font-semibold text-navy-900">
-                              {f.rowNumber === 1 ? 'Header (Row 1)' : f.rowNumber}
+                              {f.rowNumber}
                             </td>
                             <td className="whitespace-nowrap px-3 py-2 font-mono text-slate-700">
-                              {f.identifier ?? '—'}
+                              {f.lcEmplId ?? '—'}
                             </td>
                             <td className="px-3 py-2 text-red-700">
-                              {f.errors.join('; ')}
+                              {f.reason}
                             </td>
                           </tr>
                         ))}
@@ -1383,17 +1448,15 @@ export function AddUploadBatchModal({
                   variant="primary"
                   size="sm"
                   disabled={
-                    isSubmitting ||
-                    (!(uploadedFile && /\.(xlsx|xls)$/i.test(uploadedFile.name)) &&
-                      validRows.length === 0)
+                    isSubmitting || (!uploadedFile && validRows.length === 0)
                   }
                   onClick={() => void handleConfirmBatchUpload()}
                 >
                   {isSubmitting
                     ? 'Uploading Batch...'
-                    : uploadedFile && /\.(xlsx|xls)$/i.test(uploadedFile.name)
-                      ? 'Confirm & Upload Excel Batch'
-                      : `Confirm Batch Creation (${validRows.length} Valid)`}
+                    : uploadedFile
+                      ? 'Confirm & Upload Batch File'
+                      : `Confirm Batch Upload (${validRows.length} Valid)`}
                 </Button>
               </div>
             </div>
@@ -1421,17 +1484,21 @@ export function AddUploadBatchModal({
                   </div>
                   <div>
                     <label className={LABEL_CLASS}>Batch No.</label>
-                    <select
+                    <input
+                      type="text"
+                      list="existing-batch-codes"
                       value={form.batchCode}
-                      onChange={(e) => updateField('batchCode', e.target.value)}
-                      className={INPUT_CLASS}
-                    >
+                      onChange={(e) =>
+                        updateField('batchCode', e.target.value.toUpperCase())
+                      }
+                      placeholder="e.g. DOJO-B26-01"
+                      className={cn(INPUT_CLASS, 'font-mono uppercase')}
+                    />
+                    <datalist id="existing-batch-codes">
                       {existingBatches.map((b) => (
-                        <option key={b.batchCode} value={b.batchCode}>
-                          {b.batchCode}
-                        </option>
+                        <option key={b.batchCode} value={b.batchCode} />
                       ))}
-                    </select>
+                    </datalist>
                   </div>
                   <div>
                     <label className={LABEL_CLASS}>
@@ -2123,12 +2190,20 @@ export function AddUploadBatchModal({
                 <Button
                   variant="secondary"
                   size="sm"
+                  disabled={isSubmitting}
                   onClick={() => handleOpenChange(false)}
                 >
                   Cancel
                 </Button>
-                <Button type="submit" variant="primary" size="sm">
-                  Add Trainee &amp; Generate Barcode
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="sm"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting
+                    ? 'Adding Trainee...'
+                    : 'Add Trainee & Generate Barcode'}
                 </Button>
               </div>
             </form>

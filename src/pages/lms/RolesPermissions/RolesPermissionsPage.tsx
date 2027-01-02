@@ -1,3 +1,4 @@
+import * as Dialog from '@radix-ui/react-dialog';
 import {
   Activity,
   Check,
@@ -14,23 +15,52 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '../../../components/layout/PageHeader';
+import { Button } from '../../../components/ui/Button';
+import { useRolesService, type RoleRecord } from '../../../services';
 import { cn } from '../../../utils/cn';
-import { AddRoleModal } from './components/AddRoleModal';
 import {
-  ALL_PERMISSION_IDS,
-  INITIAL_ROLES,
-  PORTAL_PERMISSIONS,
-  TOTAL_PERMISSION_COUNT,
-} from './mockData';
+  AddRoleModal,
+  type RoleFormPayload,
+} from './components/AddRoleModal';
 import type {
   PermissionActionKind,
+  PortalPermissionConfig,
   RbacPortalId,
   RoleConfig,
   RoleGroup,
 } from './types';
+
+const EXCLUDED_ROLE_IDENTIFIERS = new Set(['OPERATOR', 'TRAINEE']);
+
+function isExcludedRole(role: RoleRecord): boolean {
+  const code = (role.code ?? '').trim().toUpperCase();
+  const name = (role.name ?? '').trim().toUpperCase();
+  return (
+    EXCLUDED_ROLE_IDENTIFIERS.has(code) || EXCLUDED_ROLE_IDENTIFIERS.has(name)
+  );
+}
+
+function mapRoleRecord(r: RoleRecord): RoleConfig {
+  return {
+    id: String(r.id),
+    code: r.code,
+    name: r.name,
+    group: r.group,
+    description: r.description,
+    isSystem: r.isSystem,
+    isActive: r.isActive,
+    userCount: r.userCount,
+    visiblePortals: {
+      lms: Boolean(r.visiblePortals.lms),
+      manpower: Boolean(r.visiblePortals.manpower),
+      defects: Boolean(r.visiblePortals.defects),
+    },
+    enabledPermissions: [...r.enabledPermissions],
+  };
+}
 
 type RoleFilterTab = 'all' | RoleGroup;
 type PortalFilterTab = 'all' | RbacPortalId;
@@ -93,24 +123,105 @@ function getActionActiveClasses(kind: PermissionActionKind): {
 }
 
 export function RolesPermissionsPage() {
-  const [roles, setRoles] = useState<RoleConfig[]>(INITIAL_ROLES);
-  const [selectedRoleId, setSelectedRoleId] = useState<string>(
-    INITIAL_ROLES[0].id
-  );
+  const rolesService = useRolesService();
+
+  const [catalogPortals, setCatalogPortals] = useState<
+    PortalPermissionConfig[]
+  >([]);
+  const [savedRoles, setSavedRoles] = useState<RoleConfig[]>([]);
+  const [roles, setRoles] = useState<RoleConfig[]>([]);
+  const [selectedRoleId, setSelectedRoleId] = useState<string>('');
   const [roleFilter, setRoleFilter] = useState<RoleFilterTab>('all');
   const [portalFilter, setPortalFilter] = useState<PortalFilterTab>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [roleModalOpen, setRoleModalOpen] = useState(false);
+  const [editingRole, setEditingRole] = useState<RoleConfig | null>(null);
+  const [deletingRole, setDeletingRole] = useState<RoleConfig | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const loadRbacData = useCallback(async () => {
+    setIsLoading(true);
+    setLoadError('');
+    try {
+      const [catalogRes, rolesRes] = await Promise.all([
+        rolesService.getPermissionsCatalog(),
+        rolesService.getRoles(),
+      ]);
+
+      setCatalogPortals(catalogRes.portals);
+
+      const mappedRoles = rolesRes.items
+        .filter((r) => !isExcludedRole(r))
+        .map(mapRoleRecord);
+      setSavedRoles(mappedRoles);
+      setRoles(mappedRoles);
+      setSelectedRoleId((prev) =>
+        mappedRoles.some((r) => r.id === prev)
+          ? prev
+          : (mappedRoles[0]?.id ?? '')
+      );
+      setHasUnsavedChanges(false);
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Failed to load roles and permissions.';
+      setLoadError(msg);
+      toast.error(msg);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [rolesService]);
+
+  useEffect(() => {
+    void loadRbacData();
+  }, [loadRbacData]);
+
+  const handleSelectRole = useCallback(
+    async (roleId: string) => {
+      if (roleId === selectedRoleId) return;
+      // Revert any unsaved local edits from the previously selected role
+      if (hasUnsavedChanges) {
+        setRoles(savedRoles);
+        setHasUnsavedChanges(false);
+      }
+      setSelectedRoleId(roleId);
+
+      try {
+        const fresh = mapRoleRecord(await rolesService.getRoleById(roleId));
+        setSavedRoles((prev) =>
+          prev.map((r) => (r.id === fresh.id ? fresh : r))
+        );
+        setRoles((prev) => prev.map((r) => (r.id === fresh.id ? fresh : r)));
+      } catch {
+        // Keep already-loaded role data if single-role refresh fails
+      }
+    },
+    [selectedRoleId, hasUnsavedChanges, savedRoles, rolesService]
+  );
+
+  const allPermissionIds = useMemo(
+    () =>
+      catalogPortals.flatMap((portal) =>
+        portal.pages.flatMap((page) => page.actions.map((a) => a.id))
+      ),
+    [catalogPortals]
+  );
+
+  const totalPermissionCount = allPermissionIds.length;
 
   const selectedRole = useMemo(
-    () => roles.find((r) => r.id === selectedRoleId) ?? roles[0],
+    () => roles.find((r) => r.id === selectedRoleId) ?? roles[0] ?? null,
     [roles, selectedRoleId]
   );
 
   const enabledSet = useMemo(
-    () => new Set(selectedRole.enabledPermissions),
-    [selectedRole.enabledPermissions]
+    () => new Set(selectedRole?.enabledPermissions ?? []),
+    [selectedRole?.enabledPermissions]
   );
 
   const filteredRoles = useMemo(() => {
@@ -121,10 +232,11 @@ export function RolesPermissionsPage() {
   const filteredPortals = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
-    return PORTAL_PERMISSIONS.filter((portal) => {
-      if (portalFilter !== 'all' && portal.id !== portalFilter) return false;
-      return true;
-    })
+    return catalogPortals
+      .filter((portal) => {
+        if (portalFilter !== 'all' && portal.id !== portalFilter) return false;
+        return true;
+      })
       .map((portal) => {
         if (!query) return portal;
         const portalMatches =
@@ -155,9 +267,10 @@ export function RolesPermissionsPage() {
         return { ...portal, pages: matchingPages };
       })
       .filter((portal) => portal.pages.length > 0);
-  }, [portalFilter, searchQuery]);
+  }, [catalogPortals, portalFilter, searchQuery]);
 
   const updateSelectedRole = (updater: (role: RoleConfig) => RoleConfig) => {
+    if (!selectedRole) return;
     setRoles((prev) =>
       prev.map((r) => (r.id === selectedRole.id ? updater(r) : r))
     );
@@ -191,7 +304,7 @@ export function RolesPermissionsPage() {
     portalId: RbacPortalId,
     enable: boolean
   ) => {
-    const portal = PORTAL_PERMISSIONS.find((p) => p.id === portalId);
+    const portal = catalogPortals.find((p) => p.id === portalId);
     if (!portal) return;
     const portalActionIds = portal.pages.flatMap((page) =>
       page.actions.map((a) => a.id)
@@ -219,10 +332,10 @@ export function RolesPermissionsPage() {
   const handleSelectAllForRole = () => {
     const targetIds =
       portalFilter === 'all'
-        ? ALL_PERMISSION_IDS
-        : (PORTAL_PERMISSIONS.find((p) => p.id === portalFilter)?.pages.flatMap(
-            (page) => page.actions.map((a) => a.id)
-          ) ?? []);
+        ? allPermissionIds
+        : (catalogPortals
+            .find((p) => p.id === portalFilter)
+            ?.pages.flatMap((page) => page.actions.map((a) => a.id)) ?? []);
 
     updateSelectedRole((role) => {
       const next = new Set(role.enabledPermissions);
@@ -234,10 +347,10 @@ export function RolesPermissionsPage() {
   const handleClearAllForRole = () => {
     const targetIds =
       portalFilter === 'all'
-        ? ALL_PERMISSION_IDS
-        : (PORTAL_PERMISSIONS.find((p) => p.id === portalFilter)?.pages.flatMap(
-            (page) => page.actions.map((a) => a.id)
-          ) ?? []);
+        ? allPermissionIds
+        : (catalogPortals
+            .find((p) => p.id === portalFilter)
+            ?.pages.flatMap((page) => page.actions.map((a) => a.id)) ?? []);
 
     updateSelectedRole((role) => {
       const next = new Set(role.enabledPermissions);
@@ -246,18 +359,88 @@ export function RolesPermissionsPage() {
     });
   };
 
-  const handleCreateRole = (newRole: RoleConfig) => {
-    setRoles((prev) => [...prev, newRole]);
-    setSelectedRoleId(newRole.id);
-    setHasUnsavedChanges(true);
-    toast.success(`Role "${newRole.name}" added to directory.`);
+  const handleSubmitRole = async (
+    payload: RoleFormPayload,
+    editingRoleId?: string
+  ) => {
+    if (editingRoleId) {
+      const updated = await rolesService.updateRole(editingRoleId, {
+        name: payload.name,
+        group: payload.group,
+      });
+      const mapped = mapRoleRecord(updated);
+      setSavedRoles((prev) =>
+        prev.map((r) => (r.id === mapped.id ? mapped : r))
+      );
+      setRoles((prev) => prev.map((r) => (r.id === mapped.id ? mapped : r)));
+      toast.success(`Role "${mapped.name}" updated successfully.`);
+      return;
+    }
+
+    const created = await rolesService.createRole({
+      name: payload.name,
+      group: payload.group,
+    });
+    const mapped = mapRoleRecord(created);
+    setSavedRoles((prev) => [...prev, mapped]);
+    setRoles((prev) => [...prev, mapped]);
+    setSelectedRoleId(mapped.id);
+    setHasUnsavedChanges(false);
+    toast.success(`Role "${mapped.name}" created successfully.`);
   };
 
-  const handleSavePermissions = () => {
-    setHasUnsavedChanges(false);
-    toast.success(
-      `Permissions saved for ${selectedRole.name} (${selectedRole.enabledPermissions.length}/${TOTAL_PERMISSION_COUNT} active).`
-    );
+  const handleConfirmDeleteRole = async () => {
+    if (!deletingRole) return;
+    setIsDeleting(true);
+    try {
+      await rolesService.deleteRole(deletingRole.id);
+      setSavedRoles((prev) => prev.filter((r) => r.id !== deletingRole.id));
+      setRoles((prev) => {
+        const remaining = prev.filter((r) => r.id !== deletingRole.id);
+        if (selectedRoleId === deletingRole.id) {
+          setSelectedRoleId(remaining[0]?.id ?? '');
+          setHasUnsavedChanges(false);
+        }
+        return remaining;
+      });
+      toast.success(`Role "${deletingRole.name}" deleted.`);
+      setDeletingRole(null);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Failed to delete role.'
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleSavePermissions = async () => {
+    if (!selectedRole) return;
+    setIsSaving(true);
+    try {
+      const updated = await rolesService.updateRolePermissions(
+        selectedRole.id,
+        {
+          visiblePortals: selectedRole.visiblePortals,
+          enabledPermissions: selectedRole.enabledPermissions,
+        }
+      );
+      const mapped = mapRoleRecord(updated);
+      setSavedRoles((prev) =>
+        prev.map((r) => (r.id === mapped.id ? mapped : r))
+      );
+      setRoles((prev) => prev.map((r) => (r.id === mapped.id ? mapped : r)));
+      setHasUnsavedChanges(false);
+      toast.success(
+        `Permissions saved for ${mapped.name} (${mapped.enabledPermissions.length}/${totalPermissionCount} active).`
+      );
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Failed to save permissions.'
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -269,12 +452,13 @@ export function RolesPermissionsPage() {
         actions={
           <button
             type="button"
-            onClick={handleSavePermissions}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-brand-600 px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-brand-700 active:scale-[0.99]"
+            disabled={isSaving || !selectedRole}
+            onClick={() => void handleSavePermissions()}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-brand-600 px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-brand-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Save className="h-3.5 w-3.5" />
-            <span>Save Permissions</span>
-            {hasUnsavedChanges && (
+            <span>{isSaving ? 'Saving...' : 'Save Permissions'}</span>
+            {hasUnsavedChanges && !isSaving && (
               <span
                 aria-label="Unsaved changes"
                 className="h-2 w-2 rounded-full bg-white/90"
@@ -334,7 +518,10 @@ export function RolesPermissionsPage() {
             {/* + Add Role Button */}
             <button
               type="button"
-              onClick={() => setAddModalOpen(true)}
+              onClick={() => {
+                setEditingRole(null);
+                setRoleModalOpen(true);
+              }}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-brand-200/80 bg-brand-50/70 px-4 py-2 text-xs font-semibold text-brand-600 transition-colors hover:bg-brand-100/80"
             >
               <Plus className="h-3.5 w-3.5" />
@@ -345,93 +532,147 @@ export function RolesPermissionsPage() {
 
         {/* Horizontal Scrollable Role Cards */}
         <div className="mt-4 flex gap-4 overflow-x-auto pb-3 pt-2.5">
-          {filteredRoles.map((role) => {
-            const isSelected = role.id === selectedRole.id;
-            const activeCount = role.enabledPermissions.length;
-            const pct =
-              TOTAL_PERMISSION_COUNT > 0
-                ? Math.round((activeCount / TOTAL_PERMISSION_COUNT) * 100)
-                : 0;
-
-            return (
-              <div
-                key={role.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => setSelectedRoleId(role.id)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setSelectedRoleId(role.id);
-                  }
-                }}
-                className={cn(
-                  'relative flex w-[274px] shrink-0 cursor-pointer flex-col justify-between rounded-2xl p-5 text-left transition-all focus:outline-none',
-                  isSelected
-                    ? 'border-2 border-brand-600 bg-brand-50/30 shadow-sm'
-                    : 'border border-slate-200/90 bg-white hover:border-slate-300 hover:shadow-xs'
-                )}
+          {isLoading ? (
+            <div className="py-8 text-xs text-slate-500">Loading roles...</div>
+          ) : loadError ? (
+            <div className="flex w-full items-center justify-between gap-3 rounded-xl border border-brand-200 bg-brand-50/50 px-4 py-3 text-xs text-brand-700">
+              <span>{loadError}</span>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void loadRbacData()}
               >
-                {/* Floating Selected Checkmark */}
-                {isSelected && (
-                  <span className="absolute -right-2.5 -top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-white shadow-sm ring-2 ring-white">
-                    <Check className="h-3.5 w-3.5 stroke-[3]" />
-                  </span>
-                )}
+                Retry
+              </Button>
+            </div>
+          ) : filteredRoles.length === 0 ? (
+            <div className="py-8 text-xs text-slate-500">
+              No roles found for the selected filter.
+            </div>
+          ) : (
+            filteredRoles.map((role) => {
+              const isSelected = role.id === selectedRole?.id;
+              const activeCount = role.enabledPermissions.length;
+              const pct =
+                totalPermissionCount > 0
+                  ? Math.round((activeCount / totalPermissionCount) * 100)
+                  : 0;
 
-                <div>
-                  <span
-                    className={cn(
-                      'inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider',
-                      role.group === 'staff'
-                        ? 'bg-brand-50 text-brand-600'
-                        : 'bg-amber-50 text-amber-700'
-                    )}
-                  >
-                    {role.group === 'staff' ? 'STAFF ROLE' : 'OPERATOR ROLE'}
-                  </span>
+              return (
+                <div
+                  key={role.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => void handleSelectRole(role.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      void handleSelectRole(role.id);
+                    }
+                  }}
+                  className={cn(
+                    'relative flex w-[274px] shrink-0 cursor-pointer flex-col justify-between rounded-2xl p-5 text-left transition-all focus:outline-none',
+                    isSelected
+                      ? 'border-2 border-brand-600 bg-brand-50/30 shadow-sm'
+                      : 'border border-slate-200/90 bg-white hover:border-slate-300 hover:shadow-xs'
+                  )}
+                >
+                  {/* Floating Selected Checkmark */}
+                  {isSelected && (
+                    <span className="absolute -right-2.5 -top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-white shadow-sm ring-2 ring-white">
+                      <Check className="h-3.5 w-3.5 stroke-[3]" />
+                    </span>
+                  )}
 
-                  <h3
-                    className={cn(
-                      'mt-3 text-sm font-extrabold uppercase tracking-tight',
-                      isSelected ? 'text-brand-600' : 'text-navy-900'
-                    )}
-                  >
-                    {role.name}
-                  </h3>
-
-                  <p className="mt-1.5 line-clamp-2 min-h-[2.4rem] text-xs leading-relaxed text-slate-500">
-                    {role.description}
-                  </p>
-                </div>
-
-                <div className="mt-4">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="inline-flex items-center gap-1.5 font-medium text-slate-600">
-                      <Users className="h-3.5 w-3.5 text-slate-400" />
-                      <span>
-                        {role.userCount}{' '}
-                        {role.userCount === 1 ? 'User' : 'Users'}
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={cn(
+                          'inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider',
+                          role.group === 'staff'
+                            ? 'bg-brand-50 text-brand-600'
+                            : 'bg-amber-50 text-amber-700'
+                        )}
+                      >
+                        {role.group === 'staff'
+                          ? 'STAFF ROLE'
+                          : 'OPERATOR ROLE'}
                       </span>
-                    </span>
-                    <span className="font-bold text-brand-600">
-                      {activeCount}/{TOTAL_PERMISSION_COUNT} active
-                    </span>
+
+                      {role.isSystem === false && (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            title={`Edit role ${role.name}`}
+                            aria-label={`Edit role ${role.name}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setEditingRole(role);
+                              setRoleModalOpen(true);
+                            }}
+                            className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-navy-900"
+                          >
+                            <Pencil className="h-3 w-3" />
+                          </button>
+                          <button
+                            type="button"
+                            title={`Delete role ${role.name}`}
+                            aria-label={`Delete role ${role.name}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDeletingRole(role);
+                            }}
+                            className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <h3
+                      className={cn(
+                        'mt-3 text-sm font-extrabold uppercase tracking-tight',
+                        isSelected ? 'text-brand-600' : 'text-navy-900'
+                      )}
+                    >
+                      {role.name}
+                    </h3>
+
+                    <p className="mt-1.5 line-clamp-2 min-h-[2.4rem] text-xs leading-relaxed text-slate-500">
+                      {role.description}
+                    </p>
                   </div>
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className="h-full rounded-full bg-brand-600 transition-all duration-300"
-                      style={{ width: `${pct}%` }}
-                    />
+
+                  <div className="mt-4">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-slate-600">
+                        <Users className="h-3.5 w-3.5 text-slate-400" />
+                        <span>
+                          {role.userCount}{' '}
+                          {role.userCount === 1 ? 'User' : 'Users'}
+                        </span>
+                      </span>
+                      <span className="font-bold text-brand-600">
+                        {activeCount}/{totalPermissionCount} active
+                      </span>
+                    </div>
+                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className="h-full rounded-full bg-brand-600 transition-all duration-300"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })
+          )}
         </div>
       </section>
 
       {/* Active Role Filter & Bulk Actions Bar */}
+      {selectedRole && (
       <section className="dojo-card rounded-2xl px-6 py-4">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           {/* Selected Role Indicator */}
@@ -477,7 +718,7 @@ export function RolesPermissionsPage() {
               >
                 All Portals
               </button>
-              {PORTAL_PERMISSIONS.map((portal) => {
+              {catalogPortals.map((portal) => {
                 const active = portalFilter === portal.id;
                 return (
                   <button
@@ -517,9 +758,10 @@ export function RolesPermissionsPage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* Portal Permission Panels */}
-      {filteredPortals.length === 0 ? (
+      {!selectedRole ? null : filteredPortals.length === 0 ? (
         <div className="dojo-card flex flex-col items-center justify-center rounded-2xl px-6 py-14 text-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
             <Search className="h-5 w-5" />
@@ -537,9 +779,9 @@ export function RolesPermissionsPage() {
             const PortalIcon = PORTAL_ICON_MAP[portal.id];
             const isPanelVisible = selectedRole.visiblePortals[portal.id];
             const portalAllActionIds =
-              PORTAL_PERMISSIONS.find((p) => p.id === portal.id)?.pages.flatMap(
-                (pg) => pg.actions.map((a) => a.id)
-              ) ?? [];
+              catalogPortals
+                .find((p) => p.id === portal.id)
+                ?.pages.flatMap((pg) => pg.actions.map((a) => a.id)) ?? [];
             const activeInPortal = portalAllActionIds.filter((id) =>
               enabledSet.has(id)
             ).length;
@@ -752,13 +994,58 @@ export function RolesPermissionsPage() {
         </div>
       )}
 
-      {/* Add Role Modal */}
+      {/* Add / Edit Role Modal */}
       <AddRoleModal
-        open={addModalOpen}
-        onOpenChange={setAddModalOpen}
+        open={roleModalOpen}
+        onOpenChange={(open) => {
+          setRoleModalOpen(open);
+          if (!open) setEditingRole(null);
+        }}
         existingRoles={roles}
-        onCreateRole={handleCreateRole}
+        editingRole={editingRole}
+        onSubmitRole={handleSubmitRole}
       />
+
+      {/* Delete Custom Role Confirmation Dialog */}
+      <Dialog.Root
+        open={Boolean(deletingRole)}
+        onOpenChange={(open) => {
+          if (!open && !isDeleting) setDeletingRole(null);
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-navy-950/45 backdrop-blur-[2px]" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl focus:outline-none">
+            <Dialog.Title className="text-base font-bold text-navy-900">
+              Delete Custom Role
+            </Dialog.Title>
+            <Dialog.Description className="mt-1.5 text-xs leading-relaxed text-slate-600">
+              Are you sure you want to delete the role{' '}
+              <strong className="text-navy-900">{deletingRole?.name}</strong>?
+              This action cannot be undone.
+            </Dialog.Description>
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={isDeleting}
+                onClick={() => setDeletingRole(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                disabled={isDeleting}
+                leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                onClick={() => void handleConfirmDeleteRole()}
+              >
+                {isDeleting ? 'Deleting...' : 'Delete Role'}
+              </Button>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </div>
   );
 }

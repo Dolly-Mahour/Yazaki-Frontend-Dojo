@@ -7,15 +7,22 @@ import {
   ClipboardCheck,
   Clock,
   GraduationCap,
+  Landmark,
   Link2,
+  Loader2,
   Mail,
+  MapPin,
   Pencil,
   Phone,
   ShieldAlert,
+  ShieldCheck,
+  Trash2,
   UserCheck,
   X,
 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Button } from '../../../../components/ui/Button';
+import { useWorkersService, type WorkerRecord } from '../../../../services';
 import { cn } from '../../../../utils/cn';
 import { getEmployeeInitials } from '../mockData';
 import type {
@@ -40,6 +47,7 @@ interface EmployeeProfileDrawerProps {
   onOpenChange: (open: boolean) => void;
   lookups: HierarchyLookupMaps;
   onEdit: (employee: EmployeeRecord) => void;
+  onDelete?: (employee: EmployeeRecord) => void;
 }
 
 const STATUS_BADGE: Record<EmployeeStatus, string> = {
@@ -68,8 +76,73 @@ export function EmployeeProfileDrawer({
   onOpenChange,
   lookups,
   onEdit,
+  onDelete,
 }: EmployeeProfileDrawerProps) {
+  const workersService = useWorkersService();
+  const [detail, setDetail] = useState<WorkerRecord | null>(null);
+  const [isLoadingDetail, setIsLoadingDetail] = useState(false);
+
+  useEffect(() => {
+    if (!open || !employee?.id) {
+      setDetail(null);
+      return;
+    }
+    let cancelled = false;
+    setIsLoadingDetail(true);
+    workersService
+      .getById(employee.id)
+      .then((res) => {
+        if (!cancelled) setDetail(res);
+      })
+      .catch(() => {
+        if (!cancelled) setDetail(null);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingDetail(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, employee?.id, workersService]);
+
   if (!employee) return null;
+
+  const displayFullName = detail?.fullName || employee.fullName;
+  const displayEmployeeId = detail?.employeeCode ?? detail?.workerCode ?? employee.employeeId;
+  const displayTraineeId = detail?.workerCode ?? employee.traineeId;
+  const displayEmail = detail?.email ?? employee.email;
+  const displayMobile = detail?.primaryContact ?? employee.mobileNumber;
+  const displayJoiningDate = (detail?.dateOfJoining ?? employee.joiningDate)?.slice(0, 10) || '—';
+  const displayRegion =
+    detail?.regionName ??
+    lookups.regionMap.get(employee.regionalUnitId) ??
+    employee.regionName ??
+    '—';
+  const displayPlant =
+    detail?.plantName ??
+    lookups.plantMap.get(employee.plantId) ??
+    employee.plantName ??
+    '—';
+  const displayDept =
+    detail?.departmentName ??
+    lookups.deptMap.get(employee.departmentId) ??
+    employee.departmentName ??
+    '—';
+  const displaySubDept =
+    detail?.subDepartmentName ??
+    lookups.subDeptMap.get(employee.subDepartmentId) ??
+    employee.subDepartmentName ??
+    '—';
+  const displayLine =
+    detail?.lineName ??
+    lookups.lineMap.get(employee.lineId) ??
+    employee.lineName ??
+    '—';
+  const displayProcess =
+    detail?.processName ??
+    lookups.processMap.get(employee.processId) ??
+    employee.processName ??
+    '—';
 
   const { traineeHistory } = employee;
   const ojtPct = Math.min(
@@ -98,7 +171,7 @@ export function EmployeeProfileDrawer({
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Dialog.Title className="text-base font-bold text-navy-900">
-                    {employee.fullName}
+                    {displayFullName}
                   </Dialog.Title>
                   <span
                     className={cn(
@@ -108,15 +181,18 @@ export function EmployeeProfileDrawer({
                   >
                     {employee.status}
                   </span>
+                  {isLoadingDetail && (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-400" />
+                  )}
                 </div>
                 <Dialog.Description className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
                   <span className="font-mono font-semibold text-navy-900">
-                    {employee.employeeId}
+                    {displayEmployeeId}
                   </span>
                   <span className="text-slate-300">•</span>
                   <span className="inline-flex items-center gap-1 font-mono text-slate-600">
                     <Link2 className="h-3 w-3 text-brand-600" />
-                    Trainee ID: {employee.traineeId}
+                    Trainee ID: {displayTraineeId}
                   </span>
                 </Dialog.Description>
               </div>
@@ -164,18 +240,18 @@ export function EmployeeProfileDrawer({
               <div className="mt-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
                 <div className="flex items-center gap-2 text-slate-600">
                   <Mail className="h-3.5 w-3.5 text-slate-400" />
-                  <span className="truncate">{employee.email}</span>
+                  <span className="truncate">{displayEmail || '—'}</span>
                 </div>
                 <div className="flex items-center gap-2 text-slate-600">
                   <Phone className="h-3.5 w-3.5 text-slate-400" />
-                  <span>{employee.mobileNumber}</span>
+                  <span>{displayMobile || '—'}</span>
                 </div>
                 <div className="flex items-center gap-2 text-slate-600">
                   <Calendar className="h-3.5 w-3.5 text-slate-400" />
                   <span>
                     Joined:{' '}
                     <strong className="text-navy-900">
-                      {employee.joiningDate}
+                      {displayJoiningDate}
                     </strong>
                   </span>
                 </div>
@@ -188,6 +264,43 @@ export function EmployeeProfileDrawer({
                     </strong>
                   </span>
                 </div>
+                {detail && (
+                  <>
+                    <div>
+                      <span className="text-[11px] text-slate-400">
+                        Father&apos;s Name:{' '}
+                      </span>
+                      <strong className="text-navy-900">
+                        {detail.fatherName || '—'}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-[11px] text-slate-400">
+                        Gender / DOB:{' '}
+                      </span>
+                      <strong className="text-navy-900">
+                        {detail.gender || '—'}
+                        {detail.dateOfBirth ? ` • ${detail.dateOfBirth}` : ''}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-[11px] text-slate-400">
+                        Qualification:{' '}
+                      </span>
+                      <strong className="text-navy-900">
+                        {detail.qualification || '—'}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-[11px] text-slate-400">
+                        Emergency Contact:{' '}
+                      </span>
+                      <strong className="text-navy-900">
+                        {detail.emergencyContact || '—'}
+                      </strong>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
 
@@ -203,49 +316,37 @@ export function EmployeeProfileDrawer({
                 <div>
                   <p className="text-[11px] text-slate-400">Regional Unit</p>
                   <p className="mt-0.5 font-semibold text-navy-900">
-                    {lookups.regionMap.get(employee.regionalUnitId) ??
-                      employee.regionName ??
-                      '—'}
+                    {displayRegion}
                   </p>
                 </div>
                 <div>
                   <p className="text-[11px] text-slate-400">Plant</p>
                   <p className="mt-0.5 font-semibold text-navy-900">
-                    {lookups.plantMap.get(employee.plantId) ??
-                      employee.plantName ??
-                      '—'}
+                    {displayPlant}
                   </p>
                 </div>
                 <div>
                   <p className="text-[11px] text-slate-400">Department</p>
                   <p className="mt-0.5 font-semibold text-navy-900">
-                    {lookups.deptMap.get(employee.departmentId) ??
-                      employee.departmentName ??
-                      '—'}
+                    {displayDept}
                   </p>
                 </div>
                 <div>
                   <p className="text-[11px] text-slate-400">Sub-department</p>
                   <p className="mt-0.5 font-semibold text-navy-900">
-                    {lookups.subDeptMap.get(employee.subDepartmentId) ??
-                      employee.subDepartmentName ??
-                      '—'}
+                    {displaySubDept}
                   </p>
                 </div>
                 <div>
                   <p className="text-[11px] text-slate-400">Production Line</p>
                   <p className="mt-0.5 font-semibold text-navy-900">
-                    {lookups.lineMap.get(employee.lineId) ??
-                      employee.lineName ??
-                      '—'}
+                    {displayLine}
                   </p>
                 </div>
                 <div>
                   <p className="text-[11px] text-slate-400">Process</p>
                   <p className="mt-0.5 font-semibold text-navy-900">
-                    {lookups.processMap.get(employee.processId) ??
-                      employee.processName ??
-                      '—'}
+                    {displayProcess}
                   </p>
                 </div>
                 <div>
@@ -393,6 +494,100 @@ export function EmployeeProfileDrawer({
               </div>
             </div>
 
+            {/* Address, Statutory & Banking (loaded via GET /api/v1/employees/{identifier}) */}
+            {detail && (
+              <>
+                <div className="rounded-xl border border-slate-200/90 p-4">
+                  <div className="flex items-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5 text-navy-900" />
+                    <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      Address &amp; Transport
+                    </h3>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
+                    <div>
+                      <p className="text-[11px] text-slate-400">Village / PO</p>
+                      <p className="mt-0.5 font-semibold text-navy-900">
+                        {detail.villagePostOffice || '—'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-slate-400">District</p>
+                      <p className="mt-0.5 font-semibold text-navy-900">
+                        {detail.district || '—'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-slate-400">State / PIN</p>
+                      <p className="mt-0.5 font-semibold text-navy-900">
+                        {[detail.state, detail.pinCode]
+                          .filter(Boolean)
+                          .join(' - ') || '—'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-slate-400">Bus / Route</p>
+                      <p className="mt-0.5 font-semibold text-navy-900">
+                        {detail.usesBus
+                          ? `Yes${detail.routeNumber ? ` (${detail.routeNumber})` : ''}`
+                          : 'No'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-slate-200/90 p-4">
+                  <div className="flex items-center gap-1.5">
+                    <ShieldCheck className="h-3.5 w-3.5 text-navy-900" />
+                    <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      Statutory &amp; Banking Details
+                    </h3>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
+                    <div>
+                      <p className="text-[11px] text-slate-400">Aadhaar</p>
+                      <p className="mt-0.5 font-mono font-semibold text-navy-900">
+                        {detail.aadhaarMasked || '—'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-slate-400">UAN</p>
+                      <p className="mt-0.5 font-mono font-semibold text-navy-900">
+                        {detail.uan || '—'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-slate-400">ESIC No.</p>
+                      <p className="mt-0.5 font-mono font-semibold text-navy-900">
+                        {detail.esiNumber || '—'}
+                      </p>
+                    </div>
+                    <div className="flex items-start gap-1.5">
+                      <Landmark className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+                      <div>
+                        <p className="text-[11px] text-slate-400">Bank</p>
+                        <p className="mt-0.5 font-semibold text-navy-900">
+                          {detail.bankName || '—'}
+                        </p>
+                      </div>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-slate-400">Branch</p>
+                      <p className="mt-0.5 font-semibold text-navy-900">
+                        {detail.bankBranch || '—'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-slate-400">IFSC Code</p>
+                      <p className="mt-0.5 font-mono font-semibold text-navy-900">
+                        {detail.ifscCode || '—'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
             {/* Footer Audit Stamp */}
             <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
               <Clock className="h-3.5 w-3.5" />
@@ -401,25 +596,43 @@ export function EmployeeProfileDrawer({
           </div>
 
           {/* Footer Actions */}
-          <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-6 py-4">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => onOpenChange(false)}
-            >
-              Close
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              leftIcon={<Pencil className="h-3.5 w-3.5" />}
-              onClick={() => {
-                onOpenChange(false);
-                onEdit(employee);
-              }}
-            >
-              Edit Employee
-            </Button>
+          <div className="flex items-center justify-between gap-2 border-t border-slate-200 px-6 py-4">
+            <div>
+              {onDelete && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  leftIcon={<Trash2 className="h-3.5 w-3.5 text-red-600" />}
+                  onClick={() => {
+                    onOpenChange(false);
+                    onDelete(employee);
+                  }}
+                  className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
+                >
+                  Delete
+                </Button>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => onOpenChange(false)}
+              >
+                Close
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                leftIcon={<Pencil className="h-3.5 w-3.5" />}
+                onClick={() => {
+                  onOpenChange(false);
+                  onEdit(employee);
+                }}
+              >
+                Edit Employee
+              </Button>
+            </div>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

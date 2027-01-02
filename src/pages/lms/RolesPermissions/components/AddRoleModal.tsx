@@ -1,72 +1,91 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { ShieldPlus, X } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from '../../../../components/ui/Button';
 import { cn } from '../../../../utils/cn';
 import type { RoleConfig, RoleGroup } from '../types';
+
+export interface RoleFormPayload {
+  name: string;
+  group: RoleGroup;
+}
 
 interface AddRoleModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   existingRoles: RoleConfig[];
-  onCreateRole: (role: RoleConfig) => void;
+  editingRole?: RoleConfig | null;
+  onSubmitRole: (
+    payload: RoleFormPayload,
+    editingRoleId?: string
+  ) => Promise<void>;
 }
 
 export function AddRoleModal({
   open,
   onOpenChange,
   existingRoles,
-  onCreateRole,
+  editingRole = null,
+  onSubmitRole,
 }: AddRoleModalProps) {
+  const isEdit = Boolean(editingRole);
   const [name, setName] = useState('');
   const [group, setGroup] = useState<RoleGroup>('staff');
-  const [description, setDescription] = useState('');
-  const [cloneFromId, setCloneFromId] = useState<string>('none');
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const resetForm = () => {
-    setName('');
-    setGroup('staff');
-    setDescription('');
-    setCloneFromId('none');
+  useEffect(() => {
+    if (!open) return;
     setError('');
-  };
+    setIsSubmitting(false);
+    if (editingRole) {
+      setName(editingRole.name);
+      setGroup(editingRole.group);
+    } else {
+      setName('');
+      setGroup('staff');
+    }
+  }, [open, editingRole]);
 
   const handleOpenChange = (nextOpen: boolean) => {
-    if (!nextOpen) resetForm();
+    if (isSubmitting) return;
     onOpenChange(nextOpen);
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const trimmed = name.trim().toUpperCase();
     if (!trimmed) {
       setError('Please enter a role name.');
       return;
     }
-    if (existingRoles.some((r) => r.name.toUpperCase() === trimmed)) {
+    if (
+      existingRoles.some(
+        (r) =>
+          r.name.toUpperCase() === trimmed &&
+          (!editingRole || r.id !== editingRole.id)
+      )
+    ) {
       setError('A role with this name already exists.');
       return;
     }
 
-    const template = existingRoles.find((r) => r.id === cloneFromId);
-    const newRole: RoleConfig = {
-      id: `role-${trimmed.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}`,
-      name: trimmed,
-      group,
-      description:
-        description.trim() ||
-        `Custom ${group} role with tailored portal visibility and granular permissions.`,
-      userCount: 0,
-      visiblePortals: template
-        ? { ...template.visiblePortals }
-        : { lms: true, manpower: false, defects: false },
-      enabledPermissions: template ? [...template.enabledPermissions] : [],
-    };
-
-    onCreateRole(newRole);
-    resetForm();
-    onOpenChange(false);
+    setIsSubmitting(true);
+    setError('');
+    try {
+      await onSubmitRole({ name: trimmed, group }, editingRole?.id);
+      onOpenChange(false);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : isEdit
+            ? 'Failed to update role.'
+            : 'Failed to create role.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -81,10 +100,12 @@ export function AddRoleModal({
               </div>
               <div>
                 <Dialog.Title className="text-base font-bold text-navy-900">
-                  Add New Role
+                  {isEdit ? 'Edit Role' : 'Add New Role'}
                 </Dialog.Title>
                 <Dialog.Description className="text-xs text-slate-500">
-                  Create a staff or operator role and configure its permissions.
+                  {isEdit
+                    ? 'Update role name or role type.'
+                    : 'Create a staff or operator role and configure its permissions.'}
                 </Dialog.Description>
               </div>
             </div>
@@ -99,7 +120,7 @@ export function AddRoleModal({
             </Dialog.Close>
           </div>
 
-          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 space-y-4">
             {/* Role Category */}
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-navy-900">
@@ -169,51 +190,11 @@ export function AddRoleModal({
               )}
             </div>
 
-            {/* Description */}
-            <div>
-              <label
-                htmlFor="new-role-desc"
-                className="mb-1.5 block text-xs font-semibold text-navy-900"
-              >
-                Description
-              </label>
-              <textarea
-                id="new-role-desc"
-                rows={2}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Describe what this role oversees across portals..."
-                className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-xs text-navy-900 placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none"
-              />
-            </div>
-
-            {/* Clone permissions template */}
-            <div>
-              <label
-                htmlFor="clone-role-select"
-                className="mb-1.5 block text-xs font-semibold text-navy-900"
-              >
-                Copy Permissions From (Optional)
-              </label>
-              <select
-                id="clone-role-select"
-                value={cloneFromId}
-                onChange={(e) => setCloneFromId(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-xs font-medium text-navy-900 focus:border-brand-500 focus:bg-white focus:outline-none"
-              >
-                <option value="none">Start with empty permissions</option>
-                {existingRoles.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name} ({r.enabledPermissions.length} active)
-                  </option>
-                ))}
-              </select>
-            </div>
-
             <div className="flex items-center justify-end gap-2 pt-2">
               <Button
                 variant="secondary"
                 size="sm"
+                disabled={isSubmitting}
                 className="rounded-full px-4"
                 onClick={() => handleOpenChange(false)}
               >
@@ -223,9 +204,16 @@ export function AddRoleModal({
                 type="submit"
                 variant="primary"
                 size="sm"
+                disabled={isSubmitting}
                 className="rounded-full px-5"
               >
-                Create Role
+                {isSubmitting
+                  ? isEdit
+                    ? 'Saving...'
+                    : 'Creating...'
+                  : isEdit
+                    ? 'Save Role'
+                    : 'Create Role'}
               </Button>
             </div>
           </form>

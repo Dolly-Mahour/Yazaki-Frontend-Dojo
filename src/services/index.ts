@@ -6,6 +6,7 @@ export {
   useDojoRequirementsService,
   useHierarchyService,
   useManpowerRequirementsService,
+  useRolesService,
   useServices,
   useTrainingService,
   useUsersService,
@@ -60,6 +61,23 @@ export {
   type ManpowerRequirementRecord,
 } from './manpowerRequirements.service';
 export {
+  RolesService,
+  type CreateRolePayload,
+  type PagePermissionSectionDto,
+  type PermissionActionItemDto,
+  type PermissionsCatalogData,
+  type PortalPermissionConfigDto,
+  type PortalVisibilityMap,
+  type RbacPermissionActionKind,
+  type RbacPortalId,
+  type RbacRoleGroup,
+  type RoleListData,
+  type RoleListFilters,
+  type RoleRecord,
+  type UpdateRolePayload,
+  type UpdateRolePermissionsPayload,
+} from './roles.service';
+export {
   UsersService,
   type CreateUserPayload,
   type UpdateUserPayload,
@@ -69,10 +87,18 @@ export {
 } from './users.service';
 export {
   TrainingService,
+  type BatchBarcodeGenerateResult,
+  type BatchBarcodeRowError,
+  type BatchTraineeDeleteResult,
+  type BatchTraineeListFilters,
+  type BatchUploadResult,
+  type BatchUploadRowError,
   type BulkTraineeUploadResult,
   type CreateBatchPayload,
+  type CreateBatchTraineePayload,
   type TrainingBatchRecord,
   type TrainingEnrollmentRecord,
+  type UpdateBatchTraineePayload,
 } from './training.service';
 export {
   WorkersService,

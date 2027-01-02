@@ -16,7 +16,6 @@ import {
   useTrainingService,
   useWorkersService,
   type AttendanceRecord as ApiAttendanceRecord,
-  type AttendanceStatus as ApiAttendanceStatus,
   type BulkAttendanceUploadResult,
   type WorkerRecord,
 } from '../../../services';
@@ -72,64 +71,88 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
 
   const loadLiveAttendanceData = useCallback(async () => {
     try {
-      const [attRows, workersRes, batchRows, enrollmentRows] = await Promise.all([
+      const [attRows, rawTraineeWorkers, workersRes] = await Promise.all([
         attendanceService.getAll(),
-        workersService.getAllWorkers({ pageSize: 200 }),
-        trainingService.getBatches(),
-        trainingService.getEnrollments(),
+        trainingService.getAllBatchTrainees(),
+        isBarcodePage
+          ? Promise.resolve({ items: [] as WorkerRecord[] })
+          : workersService.getAllWorkers({ page: 1, pageSize: 500 }),
       ]);
+      const traineeWorkers = rawTraineeWorkers.filter(
+        (w) => w.isActive !== false
+      );
+
       setLiveAttendance(attRows);
-      setLiveWorkers(workersRes.items);
-      setBatches(
-        batchRows.map((b) => ({
-          id: b.id,
-          batchCode: b.batchNumber,
-          batchName: b.batchName ?? b.batchNumber,
-          plant: PLANTS[0],
-          department: DEPARTMENTS[0],
-          doj: b.startDate.slice(0, 10),
-          endDate: b.endDate.slice(0, 10),
-          traineeCount: b.traineeCount,
-          source: 'Excel Upload',
-          status: b.isActive ? 'Active' : 'Completed',
-        }))
-      );
-      const workerMap = new Map(workersRes.items.map((w) => [w.id, w]));
-      setTrainees(
-        enrollmentRows.map((e) => {
-          const w = workerMap.get(e.workerId);
-          return {
-            id: e.workerId,
-            traineeId: e.workerCode,
-            lcEmplId: e.workerCode,
-            employeeCode: e.employeeCode ?? '',
-            name: e.workerFullName,
-            email: `${e.workerFullName.toLowerCase().replace(/\s+/g, '.')}@yazaki.com`,
-            phone: w?.primaryContact ?? '—',
-            gender:
-              w?.gender === 'FEMALE'
-                ? 'Female'
-                : w?.gender === 'OTHER'
-                  ? 'Other'
-                  : 'Male',
-            trade: w?.processName ?? 'Wire Harness',
-            batch: e.batchNumber,
-            plant: w?.plantName ?? PLANTS[0],
-            department: w?.departmentName ?? DEPARTMENTS[0],
-            shift: w?.shiftId ?? 'Shift A',
-            doj: (w?.dateOfJoining ?? e.trainingStartDate ?? e.createdAt).slice(
-              0,
-              10
-            ),
-            barcode: e.temporaryBarcode ?? null,
-            barcodeStatus: e.temporaryBarcode ? 'Generated' : 'Pending',
-          };
-        })
-      );
+      setLiveWorkers(isBarcodePage ? traineeWorkers : workersRes.items);
+
+      const batchMap = new Map<string, BatchMetaRecord>();
+      const derivedTrainees: TraineeRecord[] = traineeWorkers.map((w) => {
+        const batchCode = w.batchNo?.trim() || 'UNASSIGNED';
+        const traineeId = (w.lcEmplId || w.workerCode).trim();
+        const doj = (w.dateOfJoining || w.createdAt).slice(0, 10);
+        const plantName = w.plantName?.trim() || PLANTS[0];
+        const deptName = w.departmentName?.trim() || DEPARTMENTS[0];
+
+        const existingBatch = batchMap.get(batchCode);
+        if (existingBatch) {
+          existingBatch.traineeCount = (existingBatch.traineeCount ?? 0) + 1;
+        } else {
+          const endDateObj = new Date(`${doj}T00:00:00.000Z`);
+          endDateObj.setUTCDate(endDateObj.getUTCDate() + 5);
+          batchMap.set(batchCode, {
+            id: batchCode,
+            batchCode,
+            batchName: `${batchCode} Batch`,
+            plant: plantName,
+            department: deptName,
+            doj,
+            endDate: Number.isNaN(endDateObj.getTime())
+              ? doj
+              : endDateObj.toISOString().slice(0, 10),
+            traineeCount: 1,
+            source: 'Excel Upload',
+            status: 'Active',
+          });
+        }
+
+        const genderUpper = (w.gender ?? '').toUpperCase();
+        const gender: TraineeRecord['gender'] =
+          genderUpper === 'FEMALE' || genderUpper === 'F'
+            ? 'Female'
+            : genderUpper === 'OTHER'
+              ? 'Other'
+              : 'Male';
+
+        const existingBarcode = w.barcodeValue?.trim() || null;
+
+        return {
+          id: w.id,
+          traineeId,
+          lcEmplId: traineeId,
+          employeeCode: w.employeeCode ?? '',
+          name: w.fullName,
+          email:
+            w.email ||
+            `${w.fullName.toLowerCase().replace(/\s+/g, '.')}@yazaki.com`,
+          phone: w.primaryContact || '—',
+          gender,
+          trade: w.processName || 'Wire Harness',
+          batch: batchCode,
+          plant: plantName,
+          department: deptName,
+          shift: w.shiftId || 'Shift A',
+          doj,
+          barcode: existingBarcode,
+          barcodeStatus: existingBarcode ? 'Generated' : 'Pending',
+        };
+      });
+
+      setBatches(Array.from(batchMap.values()));
+      setTrainees(derivedTrainees);
     } catch {
       // Keep empty live state if backend is unreachable
     }
-  }, [attendanceService, workersService, trainingService]);
+  }, [attendanceService, workersService, trainingService, isBarcodePage]);
 
   useEffect(() => {
     void loadLiveAttendanceData();
@@ -261,6 +284,116 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
   const [barcodeModalBatchCode, setBarcodeModalBatchCode] = useState<
     string | null
   >(null);
+  const [generatingTraineeId, setGeneratingTraineeId] = useState<string | null>(
+    null
+  );
+  const [isGeneratingBatchBarcodes, setIsGeneratingBatchBarcodes] =
+    useState(false);
+
+  const handleGenerateTraineeBarcode = useCallback(
+    async (traineeDbId: string, regenerate = false) => {
+      setGeneratingTraineeId(traineeDbId);
+      try {
+        const updated = await trainingService.generateTraineeBarcode(
+          traineeDbId,
+          regenerate
+        );
+        const generatedBarcode = updated.barcodeValue?.trim() || null;
+        const timestamp = formatCurrentDateTime();
+        setTrainees((prev) =>
+          prev.map((t) =>
+            t.id === traineeDbId
+              ? {
+                  ...t,
+                  barcode: generatedBarcode,
+                  barcodeStatus: generatedBarcode ? 'Generated' : 'Pending',
+                  generatedAt: generatedBarcode ? timestamp : t.generatedAt,
+                }
+              : t
+          )
+        );
+        toast.success(
+          regenerate
+            ? `Barcode regenerated for ${updated.fullName}: ${generatedBarcode ?? ''}`
+            : `Barcode generated for ${updated.fullName}: ${generatedBarcode ?? ''}`
+        );
+      } catch (err) {
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : 'Failed to generate trainee barcode.'
+        );
+      } finally {
+        setGeneratingTraineeId(null);
+      }
+    },
+    [trainingService]
+  );
+
+  const handleGenerateBatchBarcodes = useCallback(
+    async (batchCode: string, regenerate = false) => {
+      setIsGeneratingBatchBarcodes(true);
+      try {
+        const result = await trainingService.generateBatchBarcodes(
+          batchCode,
+          regenerate
+        );
+        const barcodeById = new Map(
+          result.items.map((item) => [
+            item.id,
+            item.barcodeValue?.trim() || null,
+          ])
+        );
+        const timestamp = formatCurrentDateTime();
+        setTrainees((prev) =>
+          prev.map((t) => {
+            if (!barcodeById.has(t.id)) return t;
+            const nextBarcode = barcodeById.get(t.id) ?? null;
+            return {
+              ...t,
+              barcode: nextBarcode,
+              barcodeStatus: nextBarcode
+                ? t.barcodeStatus === 'Printed' && !regenerate
+                  ? 'Printed'
+                  : 'Generated'
+                : 'Pending',
+              generatedAt: nextBarcode ? timestamp : t.generatedAt,
+            };
+          })
+        );
+
+        if (result.generatedCount > 0) {
+          toast.success(
+            `Batch ${result.batchNo}: ${result.generatedCount} barcode(s) generated` +
+              (result.alreadyGeneratedCount > 0
+                ? `, ${result.alreadyGeneratedCount} already existed`
+                : '') +
+              (result.skippedCount > 0
+                ? `, ${result.skippedCount} skipped`
+                : '') +
+              '.'
+          );
+        } else if (result.alreadyGeneratedCount > 0 && result.skippedCount === 0) {
+          toast.info(
+            `All ${result.alreadyGeneratedCount} active trainee(s) in ${result.batchNo} already have barcodes.`
+          );
+        } else if (result.skippedCount > 0) {
+          toast.warning(
+            `Batch ${result.batchNo}: ${result.skippedCount} trainee(s) skipped (missing required BatchNo, DOJ, or LCEmplId).`
+          );
+        }
+      } catch (err) {
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : 'Failed to generate batch barcodes.'
+        );
+      } finally {
+        setIsGeneratingBatchBarcodes(false);
+      }
+    },
+    [trainingService]
+  );
 
   const handleMarkPrinted = useCallback((traineeIds: string[]) => {
     const idSet = new Set(traineeIds);
@@ -290,8 +423,9 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
       });
       setTrainees((prev) => [...newTrainees, ...prev]);
       void loadLiveAttendanceData();
+      const addedCount = batchMeta.traineeCount ?? newTrainees.length;
       toast.success(
-        `Batch ${batchMeta.batchCode} saved with ${newTrainees.length} trainee(s) and unique temporary barcodes.`
+        `Batch ${batchMeta.batchCode} saved with ${addedCount} trainee(s).`
       );
     },
     [loadLiveAttendanceData]
@@ -302,25 +436,15 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
       if (newBatchMeta) {
         setBatches((prev) => [newBatchMeta, ...prev]);
       }
-      const hasInstructor = instructorAssignments.some(
-        (a) => a.batchCode === trainee.batch && a.status === 'Active'
-      );
-      const preparedTrainee = hasInstructor
-        ? trainee
-        : {
-          ...trainee,
-          barcode: null,
-          barcodeStatus: 'Pending' as const,
-          generatedAt: undefined,
-        };
-      setTrainees((prev) => [preparedTrainee, ...prev]);
+      setTrainees((prev) => [trainee, ...prev]);
+      void loadLiveAttendanceData();
       toast.success(
-        hasInstructor
-          ? `${preparedTrainee.name} (${preparedTrainee.traineeId}) added to ${preparedTrainee.batch} with barcode ${preparedTrainee.barcode}.`
-          : `${preparedTrainee.name} (${preparedTrainee.traineeId}) added to ${preparedTrainee.batch}. Assign an instructor to generate barcode.`
+        trainee.barcode
+          ? `${trainee.name} (${trainee.traineeId}) added to ${trainee.batch} with barcode ${trainee.barcode}.`
+          : `${trainee.name} (${trainee.traineeId}) added to ${trainee.batch}. You can generate their barcode from Manage Barcodes.`
       );
     },
-    [instructorAssignments]
+    [loadLiveAttendanceData]
   );
 
   // Enriched batch rows for the main Batch Listing Section
@@ -685,6 +809,10 @@ export function AttendancePage({ mode = 'attendance' }: AttendancePageProps) {
           if (!open) setBarcodeModalBatchCode(null);
         }}
         onMarkPrinted={handleMarkPrinted}
+        onGenerateTraineeBarcode={handleGenerateTraineeBarcode}
+        onGenerateBatchBarcodes={handleGenerateBatchBarcodes}
+        generatingTraineeId={generatingTraineeId}
+        isGeneratingBatchBarcodes={isGeneratingBatchBarcodes}
       />
     </div>
   );

@@ -11,6 +11,7 @@ export interface WorkerRecord {
   employeeCode: string | null;
   lcEmplId?: string | null;
   batchNo?: string | null;
+  barcodeValue?: string | null;
   email?: string | null;
   role?: string;
   isActive?: boolean;
@@ -235,12 +236,19 @@ export class WorkersService {
   }
 
   getAllTrainees(filters?: WorkerListFilters): Promise<PaginatedWorkersResponse> {
-    // Trainees endpoint not yet implemented on backend.
-    return Promise.resolve({
-      items: [],
-      total: 0,
-      page: filters?.page ?? 1,
-      pageSize: filters?.pageSize ?? 20,
+    return this.http.get<PaginatedWorkersResponse>('/api/v1/batches/trainees', {
+      params: filters
+        ? {
+            page: filters.page,
+            pageSize: filters.pageSize,
+            search: filters.search,
+            plant: filters.plant,
+            department: filters.department,
+            sort_by: filters.sortBy,
+            sort_dir: filters.sortDir,
+          }
+        : undefined,
+      fallbackErrorMessage: 'Failed to load batch trainees.',
     });
   }
 
@@ -276,6 +284,20 @@ export class WorkersService {
     return this.http.post('/api/v1/employees', payload, {
       fallbackErrorMessage: 'Failed to create employee.',
     });
+  }
+
+  replaceEmployee(
+    id: string,
+    payload: Partial<CreateWorkerPayload> & {
+      status?: WorkerStatus;
+      isActive?: boolean;
+    }
+  ): Promise<WorkerRecord> {
+    return this.http.put<WorkerRecord>(
+      `/api/v1/employees/${encodeURIComponent(id)}`,
+      payload,
+      { fallbackErrorMessage: 'Failed to update employee.' }
+    );
   }
 
   updateWorker(

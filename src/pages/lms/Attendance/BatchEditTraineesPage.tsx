@@ -3,10 +3,13 @@ import {
   ArrowLeft,
   Building2,
   Calendar,
+  ChevronLeft,
+  ChevronRight,
   Mail,
   Pencil,
   Phone,
   Plus,
+  QrCode,
   Search,
   Trash2,
   Users,
@@ -17,9 +20,9 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { Button } from '../../../components/ui/Button';
-import { useTrainingService, useWorkersService } from '../../../services';
+import { useTrainingService } from '../../../services';
 import { cn } from '../../../utils/cn';
-import { buildUniqueBarcode, DEPARTMENTS, PLANTS } from './mockData';
+import { DEPARTMENTS, PLANTS } from './mockData';
 import type { BarcodeStatus, BatchMetaRecord, TraineeRecord } from './types';
 
 interface BatchEditLocationState {
@@ -55,25 +58,12 @@ export function BatchEditTraineesPage() {
   const location = useLocation();
   const state = (location.state ?? {}) as BatchEditLocationState;
   const trainingService = useTrainingService();
-  const workersService = useWorkersService();
 
-  const [backendBatchId, setBackendBatchId] = useState<string | null>(
-    state.batch?.id ?? null
-  );
-  const [batchNameInput, setBatchNameInput] = useState(
-    state.batch?.batchName ?? batchCode
-  );
-  const [batchStartDate, setBatchStartDate] = useState(
-    state.batch?.doj ?? new Date().toISOString().slice(0, 10)
-  );
-  const [batchEndDate, setBatchEndDate] = useState(
-    state.batch?.endDate ?? new Date().toISOString().slice(0, 10)
-  );
-  const [batchIsActive, setBatchIsActive] = useState(
-    (state.batch?.status ?? 'Active') === 'Active'
-  );
-  const [isSavingBatch, setIsSavingBatch] = useState(false);
   const [isSavingTrainee, setIsSavingTrainee] = useState(false);
+  const [isDeletingTrainee, setIsDeletingTrainee] = useState(false);
+  const [generatingTraineeId, setGeneratingTraineeId] = useState<string | null>(
+    null
+  );
 
   const [batchTrainees, setBatchTrainees] = useState<TraineeRecord[]>(() => {
     const source = state.trainees ?? [];
@@ -81,99 +71,100 @@ export function BatchEditTraineesPage() {
   });
 
   const loadLiveBatchAndTrainees = useCallback(async () => {
+    if (!batchCode) return;
     try {
-      const allBatches = await trainingService.getBatches();
-      const matched = allBatches.find(
-        (b) =>
-          (state.batch?.id && b.id === state.batch.id) ||
-          b.batchNumber.toUpperCase() === batchCode.toUpperCase()
-      );
-      if (!matched) return;
-
-      setBackendBatchId(matched.id);
-      setBatchNameInput(matched.batchName ?? matched.batchNumber);
-      setBatchStartDate(matched.startDate.slice(0, 10));
-      setBatchEndDate(matched.endDate.slice(0, 10));
-      setBatchIsActive(matched.isActive);
-
-      const [enrollments, workersRes] = await Promise.all([
-        trainingService.getBatchTrainees(matched.id),
-        workersService.getAllWorkers({ pageSize: 200 }),
-      ]);
-      const workerMap = new Map(workersRes.items.map((w) => [w.id, w]));
+      const allWorkers = await trainingService.getAllBatchTrainees({
+        batchNo: batchCode,
+      });
+      const workers = allWorkers.filter((w) => w.isActive !== false);
 
       setBatchTrainees(
-        enrollments.map((e) => {
-          const w = workerMap.get(e.workerId);
+        workers.map((w) => {
+          const traineeId = (w.lcEmplId || w.workerCode).trim();
+          const doj = (w.dateOfJoining || w.createdAt).slice(0, 10);
+          const genderUpper = (w.gender ?? '').toUpperCase();
+          const gender: TraineeRecord['gender'] =
+            genderUpper === 'FEMALE' || genderUpper === 'F'
+              ? 'Female'
+              : genderUpper === 'OTHER'
+                ? 'Other'
+                : 'Male';
+          const existingBarcode = w.barcodeValue?.trim() || null;
           return {
-            id: e.workerId,
-            traineeId: e.workerCode,
-            lcEmplId: e.workerCode,
-            employeeCode: e.employeeCode ?? '',
-            name: e.workerFullName,
-            email: `${e.workerFullName.toLowerCase().replace(/\s+/g, '.')}@yazaki.com`,
-            phone: w?.primaryContact ?? '—',
-            gender:
-              w?.gender === 'FEMALE'
-                ? 'Female'
-                : w?.gender === 'OTHER'
-                  ? 'Other'
-                  : 'Male',
-            trade: w?.processName ?? 'Wire Harness Assembly',
-            batch: matched.batchNumber,
-            plant: w?.plantName ?? state.batch?.plant ?? PLANTS[0],
+            id: w.id,
+            traineeId,
+            lcEmplId: traineeId,
+            employeeCode: w.employeeCode ?? '',
+            name: w.fullName,
+            email:
+              w.email ||
+              `${w.fullName.toLowerCase().replace(/\s+/g, '.')}@yazaki.com`,
+            phone: w.primaryContact || '—',
+            gender,
+            trade: w.processName || 'Wire Harness Assembly',
+            batch: w.batchNo?.trim() || batchCode,
+            plant: w.plantName?.trim() || state.batch?.plant || PLANTS[0],
             department:
-              w?.departmentName ?? state.batch?.department ?? DEPARTMENTS[0],
-            shift: w?.shiftId ?? 'Shift A',
-            doj: (
-              w?.dateOfJoining ??
-              e.trainingStartDate ??
-              matched.startDate
-            ).slice(0, 10),
-            barcode: e.temporaryBarcode ?? null,
-            barcodeStatus: e.temporaryBarcode ? 'Generated' : 'Pending',
+              w.departmentName?.trim() ||
+              state.batch?.department ||
+              DEPARTMENTS[0],
+            shift: w.shiftId || 'Shift A',
+            doj,
+            barcode: existingBarcode,
+            barcodeStatus: existingBarcode ? 'Generated' : 'Pending',
           };
         })
       );
     } catch {
       // Keep navigation state fallback if backend is unreachable
     }
-  }, [trainingService, workersService, batchCode, state.batch]);
+  }, [trainingService, batchCode, state.batch]);
 
   useEffect(() => {
     void loadLiveBatchAndTrainees();
   }, [loadLiveBatchAndTrainees]);
 
-  const handleSaveBatchDetails = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!backendBatchId) {
-      toast.warning(
-        'This batch is not yet persisted on the backend. Upload or create the batch first.'
-      );
-      return;
-    }
-    setIsSavingBatch(true);
-    try {
-      await trainingService.updateBatch(backendBatchId, {
-        batchName: batchNameInput.trim() || batchCode,
-        startDate: batchStartDate,
-        endDate: batchEndDate,
-        isActive: batchIsActive,
-      });
-      toast.success(`Batch ${batchCode} details updated successfully.`);
-      await loadLiveBatchAndTrainees();
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : 'Failed to update batch details.'
-      );
-    } finally {
-      setIsSavingBatch(false);
-    }
-  };
+  const handleGenerateTraineeBarcode = useCallback(
+    async (traineeDbId: string) => {
+      setGeneratingTraineeId(traineeDbId);
+      try {
+        const updated = await trainingService.generateTraineeBarcode(
+          traineeDbId,
+          false
+        );
+        const generatedBarcode = updated.barcodeValue?.trim() || null;
+        setBatchTrainees((prev) =>
+          prev.map((t) =>
+            t.id === traineeDbId
+              ? {
+                  ...t,
+                  barcode: generatedBarcode,
+                  barcodeStatus: generatedBarcode ? 'Generated' : 'Pending',
+                }
+              : t
+          )
+        );
+        toast.success(
+          `Barcode generated for ${updated.fullName}: ${generatedBarcode ?? ''}`
+        );
+      } catch (err) {
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : 'Failed to generate trainee barcode.'
+        );
+      } finally {
+        setGeneratingTraineeId(null);
+      }
+    },
+    [trainingService]
+  );
 
   const [searchQuery, setSearchQuery] = useState('');
   const [shiftFilter, setShiftFilter] = useState('ALL');
   const [genderFilter, setGenderFilter] = useState('ALL');
+  const [pageSize, setPageSize] = useState(10);
+  const [currentPage, setCurrentPage] = useState(1);
 
   // Edit / Add Modal state
   const [modalOpen, setModalOpen] = useState(false);
@@ -214,6 +205,35 @@ export function BatchEditTraineesPage() {
     });
   }, [batchTrainees, searchQuery, shiftFilter, genderFilter]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredTrainees.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIdx = (safePage - 1) * pageSize;
+  const paginatedTrainees = filteredTrainees.slice(
+    startIdx,
+    startIdx + pageSize
+  );
+
+  const openAddModal = () => {
+    setEditingId(null);
+    setForm({
+      traineeId: '',
+      name: '',
+      email: '',
+      phone: '',
+      gender: 'Male',
+      trade: 'Wire Harness Assembly',
+      plant: state.batch?.plant ?? batchTrainees[0]?.plant ?? PLANTS[0],
+      department:
+        state.batch?.department ?? batchTrainees[0]?.department ?? DEPARTMENTS[0],
+      shift: 'Shift A',
+      doj:
+        state.batch?.doj ??
+        batchTrainees[0]?.doj ??
+        new Date().toISOString().slice(0, 10),
+    });
+    setModalOpen(true);
+  };
+
   const openEditModal = (trainee: TraineeRecord) => {
     setEditingId(trainee.id);
     setForm({
@@ -227,24 +247,6 @@ export function BatchEditTraineesPage() {
       department: trainee.department,
       shift: trainee.shift,
       doj: trainee.doj,
-    });
-    setModalOpen(true);
-  };
-
-  const openAddModal = () => {
-    const nextNum = 1900 + batchTrainees.length + 1;
-    setEditingId(null);
-    setForm({
-      traineeId: `YZ-${nextNum}`,
-      name: '',
-      email: '',
-      phone: '+91 ',
-      gender: 'Male',
-      trade: 'Wire Harness Assembly',
-      plant: state.batch?.plant ?? PLANTS[0],
-      department: state.batch?.department ?? DEPARTMENTS[0],
-      shift: 'Shift A',
-      doj: state.batch?.doj ?? '2026-12-08',
     });
     setModalOpen(true);
   };
@@ -265,50 +267,27 @@ export function BatchEditTraineesPage() {
       nameParts.length > 1 ? nameParts[nameParts.length - 1] : null;
     const middleName =
       nameParts.length > 2 ? nameParts.slice(1, -1).join(' ') : null;
-    const apiGender = form.gender.toUpperCase() as 'MALE' | 'FEMALE' | 'OTHER';
-
     setIsSavingTrainee(true);
     try {
       if (editingId) {
-        const isUuid =
-          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-            editingId
-          );
-        if (isUuid) {
-          await workersService.updateWorker(editingId, {
-            workerCode: trimmedId,
-            firstName,
-            middleName,
-            lastName,
-            fullName: trimmedName,
-            primaryContact: form.phone.trim() || '9999999999',
-            gender: apiGender,
-            shiftId: form.shift,
-            dateOfJoining: form.doj,
-          });
-          await loadLiveBatchAndTrainees();
-        } else {
-          setBatchTrainees((prev) =>
-            prev.map((t) =>
-              t.id === editingId
-                ? {
-                    ...t,
-                    traineeId: trimmedId,
-                    name: trimmedName,
-                    email: form.email.trim(),
-                    phone: form.phone.trim(),
-                    gender: form.gender,
-                    trade: form.trade.trim(),
-                    plant: form.plant,
-                    department: form.department,
-                    shift: form.shift,
-                    doj: form.doj,
-                  }
-                : t
-            )
-          );
-        }
-        toast.success(`Updated trainee details for ${trimmedName} (${trimmedId}).`);
+        await trainingService.updateBatchTrainee(editingId, {
+          LCEmplId: trimmedId,
+          EmployeeName: trimmedName,
+          FirstName: firstName,
+          MiddleName: middleName,
+          LastName: lastName,
+          Email: form.email.trim() || null,
+          ContactNoPrimary: form.phone.trim() || null,
+          Gender: form.gender,
+          Process: form.trade.trim() || null,
+          Plant: form.plant || null,
+          DepartmentCode: form.department || null,
+          ContractFromDOJ: form.doj || null,
+        });
+        await loadLiveBatchAndTrainees();
+        toast.success(
+          `Updated trainee details for ${trimmedName} (${trimmedId}).`
+        );
       } else {
         const duplicate = batchTrainees.some(
           (t) => t.traineeId.toUpperCase() === trimmedId
@@ -318,40 +297,25 @@ export function BatchEditTraineesPage() {
           return;
         }
 
-        if (backendBatchId) {
-          await workersService.registerTrainee({
-            workerCode: trimmedId,
-            firstName,
-            middleName,
-            lastName,
-            fullName: trimmedName,
-            primaryContact: form.phone.trim() || '9999999999',
-            gender: apiGender,
-            shiftId: form.shift,
-            dateOfJoining: form.doj,
-            batchId: backendBatchId,
-          });
-          await loadLiveBatchAndTrainees();
-        } else {
-          const newTrainee: TraineeRecord = {
-            id: `trn-${Date.now()}`,
-            traineeId: trimmedId,
-            name: trimmedName,
-            email: form.email.trim() || `${trimmedId.toLowerCase()}@yazaki.com`,
-            phone: form.phone.trim() || '—',
-            gender: form.gender,
-            trade: form.trade.trim() || 'Wire Harness Assembly',
-            batch: batchCode,
-            plant: form.plant,
-            department: form.department,
-            shift: form.shift,
-            doj: form.doj,
-            barcode: buildUniqueBarcode(trimmedId),
-            barcodeStatus: 'Generated',
-          };
-          setBatchTrainees((prev) => [newTrainee, ...prev]);
-        }
-        toast.success(`Added ${trimmedName} (${trimmedId}) to batch ${batchCode}.`);
+        await trainingService.createBatchTrainee({
+          LCEmplId: trimmedId,
+          EmployeeName: trimmedName,
+          BatchNo: batchCode || null,
+          FirstName: firstName,
+          MiddleName: middleName,
+          LastName: lastName,
+          Email: form.email.trim() || null,
+          ContactNoPrimary: form.phone.trim() || null,
+          Gender: form.gender,
+          Process: form.trade.trim() || null,
+          Plant: form.plant || null,
+          DepartmentCode: form.department || null,
+          ContractFromDOJ: form.doj || null,
+        });
+        await loadLiveBatchAndTrainees();
+        toast.success(
+          `Added ${trimmedName} (${trimmedId}) to batch ${batchCode}.`
+        );
       }
 
       setModalOpen(false);
@@ -366,28 +330,20 @@ export function BatchEditTraineesPage() {
 
   const handleConfirmDelete = async () => {
     if (!deletingTrainee) return;
-    const isUuid =
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-        deletingTrainee.id
-      );
+    setIsDeletingTrainee(true);
     try {
-      if (isUuid) {
-        await workersService.removeWorker(deletingTrainee.id);
-        await loadLiveBatchAndTrainees();
-      } else {
-        setBatchTrainees((prev) =>
-          prev.filter((t) => t.id !== deletingTrainee.id)
-        );
-      }
+      await trainingService.deleteBatchTrainee(deletingTrainee.id);
+      await loadLiveBatchAndTrainees();
       toast.success(
         `Removed ${deletingTrainee.name} (${deletingTrainee.traineeId}) from ${batchCode}.`
       );
+      setDeletingTrainee(null);
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : 'Failed to remove trainee.'
       );
     } finally {
-      setDeletingTrainee(null);
+      setIsDeletingTrainee(false);
     }
   };
 
@@ -409,14 +365,6 @@ export function BatchEditTraineesPage() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button
-              variant="secondary"
-              size="sm"
-              leftIcon={<ArrowLeft className="h-3.5 w-3.5" />}
-              onClick={() => navigate('/lc/barcode')}
-            >
-              Back to Batches
-            </Button>
-            <Button
               variant="primary"
               size="sm"
               leftIcon={<Plus className="h-3.5 w-3.5" />}
@@ -424,68 +372,35 @@ export function BatchEditTraineesPage() {
             >
               Add Trainee
             </Button>
+            <Button
+              variant="navy"
+              size="sm"
+              leftIcon={<QrCode className="h-3.5 w-3.5" />}
+              onClick={() =>
+                navigate(
+                  `/lc/barcode/batch/${encodeURIComponent(batchCode)}`,
+                  {
+                    state: {
+                      batch: state.batch,
+                      trainees: batchTrainees,
+                    },
+                  }
+                )
+              }
+            >
+              Manage Barcodes
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<ArrowLeft className="h-3.5 w-3.5" />}
+              onClick={() => navigate('/lc/barcode')}
+            >
+              Back to Batches
+            </Button>
           </div>
         }
       />
-
-      {/* Batch Details Edit Form (PATCH /api/v1/training/batches/:id) */}
-      <form
-        onSubmit={(e) => void handleSaveBatchDetails(e)}
-        className="dojo-card grid grid-cols-1 items-end gap-3 rounded-2xl p-4 sm:grid-cols-2 lg:grid-cols-5"
-      >
-        <div className="lg:col-span-2">
-          <label className="mb-1 block text-[11px] font-semibold text-navy-900">
-            Batch Name
-          </label>
-          <input
-            type="text"
-            value={batchNameInput}
-            onChange={(e) => setBatchNameInput(e.target.value)}
-            className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs font-medium text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none"
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-[11px] font-semibold text-navy-900">
-            Start Date (DOJ)
-          </label>
-          <input
-            type="date"
-            value={batchStartDate}
-            onChange={(e) => setBatchStartDate(e.target.value)}
-            className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs font-medium text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none"
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-[11px] font-semibold text-navy-900">
-            End Date
-          </label>
-          <input
-            type="date"
-            value={batchEndDate}
-            onChange={(e) => setBatchEndDate(e.target.value)}
-            className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 text-xs font-medium text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none"
-          />
-        </div>
-        <div className="flex items-center gap-2">
-          <select
-            aria-label="Batch Status"
-            value={batchIsActive ? 'ACTIVE' : 'INACTIVE'}
-            onChange={(e) => setBatchIsActive(e.target.value === 'ACTIVE')}
-            className="h-9 flex-1 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 text-xs font-semibold text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none"
-          >
-            <option value="ACTIVE">Active</option>
-            <option value="INACTIVE">Inactive</option>
-          </select>
-          <Button
-            type="submit"
-            variant="primary"
-            size="sm"
-            disabled={isSavingBatch || !backendBatchId}
-          >
-            {isSavingBatch ? 'Saving...' : 'Save Batch'}
-          </Button>
-        </div>
-      </form>
 
       {/* Batch Summary Strip */}
       <div className="dojo-card grid grid-cols-2 gap-3 rounded-2xl p-4 sm:grid-cols-4">
@@ -565,7 +480,10 @@ export function BatchEditTraineesPage() {
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setCurrentPage(1);
+                }}
                 placeholder="Search ID, name, phone, trade..."
                 className="h-8.5 w-56 rounded-full border border-slate-200 bg-slate-50 pl-8 pr-3 text-xs text-navy-900 placeholder:text-slate-400 focus:border-navy-700 focus:bg-white focus:outline-none"
               />
@@ -574,7 +492,10 @@ export function BatchEditTraineesPage() {
             <select
               aria-label="Filter by Shift"
               value={shiftFilter}
-              onChange={(e) => setShiftFilter(e.target.value)}
+              onChange={(e) => {
+                setShiftFilter(e.target.value);
+                setCurrentPage(1);
+              }}
               className="h-8.5 rounded-full border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
             >
               <option value="ALL">All Shifts</option>
@@ -588,7 +509,10 @@ export function BatchEditTraineesPage() {
             <select
               aria-label="Filter by Gender"
               value={genderFilter}
-              onChange={(e) => setGenderFilter(e.target.value)}
+              onChange={(e) => {
+                setGenderFilter(e.target.value);
+                setCurrentPage(1);
+              }}
               className="h-8.5 rounded-full border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
             >
               <option value="ALL">All Genders</option>
@@ -620,7 +544,7 @@ export function BatchEditTraineesPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredTrainees.length === 0 ? (
+              {paginatedTrainees.length === 0 ? (
                 <tr>
                   <td
                     colSpan={10}
@@ -630,7 +554,7 @@ export function BatchEditTraineesPage() {
                   </td>
                 </tr>
               ) : (
-                filteredTrainees.map((t) => (
+                paginatedTrainees.map((t) => (
                   <tr
                     key={t.id}
                     className="transition-colors hover:bg-slate-50/80"
@@ -688,6 +612,21 @@ export function BatchEditTraineesPage() {
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-right">
                       <div className="inline-flex items-center justify-end gap-1.5">
+                        {!t.barcode && (
+                          <Button
+                            variant="navy"
+                            size="sm"
+                            disabled={generatingTraineeId === t.id}
+                            leftIcon={<QrCode className="h-3.5 w-3.5" />}
+                            onClick={() =>
+                              void handleGenerateTraineeBarcode(t.id)
+                            }
+                          >
+                            {generatingTraineeId === t.id
+                              ? 'Generating...'
+                              : 'Generate Barcode'}
+                          </Button>
+                        )}
                         <Button
                           variant="secondary"
                           size="sm"
@@ -711,6 +650,66 @@ export function BatchEditTraineesPage() {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Pagination Footer */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-xs text-slate-500">
+          <div className="flex items-center gap-2">
+            <span>
+              Showing{' '}
+              <strong className="text-navy-900">
+                {filteredTrainees.length === 0 ? 0 : startIdx + 1}
+              </strong>{' '}
+              –{' '}
+              <strong className="text-navy-900">
+                {Math.min(startIdx + pageSize, filteredTrainees.length)}
+              </strong>{' '}
+              of{' '}
+              <strong className="text-navy-900">
+                {filteredTrainees.length}
+              </strong>{' '}
+              trainees
+            </span>
+            <select
+              aria-label="Rows per page"
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value));
+                setCurrentPage(1);
+              }}
+              className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 focus:border-navy-700 focus:outline-none"
+            >
+              {[10, 20, 50].map((size) => (
+                <option key={size} value={size}>
+                  {size} / page
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-label="Previous page"
+              disabled={safePage <= 1}
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <span className="px-2 font-semibold text-navy-900">
+              Page {safePage} of {totalPages}
+            </span>
+            <button
+              type="button"
+              aria-label="Next page"
+              disabled={safePage >= totalPages}
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -849,7 +848,12 @@ export function BatchEditTraineesPage() {
                     }
                     className="h-9.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none"
                   >
-                    {PLANTS.map((p) => (
+                    {Array.from(
+                      new Set([
+                        ...PLANTS,
+                        ...(form.plant ? [form.plant] : []),
+                      ])
+                    ).map((p) => (
                       <option key={p} value={p}>
                         {p}
                       </option>
@@ -868,7 +872,12 @@ export function BatchEditTraineesPage() {
                     }
                     className="h-9.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-navy-900 focus:border-navy-700 focus:bg-white focus:outline-none"
                   >
-                    {DEPARTMENTS.map((d) => (
+                    {Array.from(
+                      new Set([
+                        ...DEPARTMENTS,
+                        ...(form.department ? [form.department] : []),
+                      ])
+                    ).map((d) => (
                       <option key={d} value={d}>
                         {d}
                       </option>
@@ -940,7 +949,7 @@ export function BatchEditTraineesPage() {
       <Dialog.Root
         open={Boolean(deletingTrainee)}
         onOpenChange={(open) => {
-          if (!open) setDeletingTrainee(null);
+          if (!open && !isDeletingTrainee) setDeletingTrainee(null);
         }}
       >
         <Dialog.Portal>
@@ -961,6 +970,7 @@ export function BatchEditTraineesPage() {
               <Button
                 variant="secondary"
                 size="sm"
+                disabled={isDeletingTrainee}
                 onClick={() => setDeletingTrainee(null)}
               >
                 Cancel
@@ -968,10 +978,11 @@ export function BatchEditTraineesPage() {
               <Button
                 variant="danger"
                 size="sm"
+                disabled={isDeletingTrainee}
                 leftIcon={<Trash2 className="h-3.5 w-3.5" />}
                 onClick={() => void handleConfirmDelete()}
               >
-                Delete Trainee
+                {isDeletingTrainee ? 'Deleting...' : 'Delete Trainee'}
               </Button>
             </div>
           </Dialog.Content>

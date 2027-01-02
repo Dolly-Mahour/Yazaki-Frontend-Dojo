@@ -1,14 +1,4 @@
-export type UserRole =
-  | 'Super Admin'
-  | 'Plant Head'
-  | 'HOD'
-  | 'Time Office'
-  | 'Quality'
-  | '1st Grade Instructor'
-  | '2nd Grade Instructor'
-  | 'LC Trainer'
-  | 'Doctor'
-  | 'LC Incharge';
+export type UserRole = string;
 
 export type UserAccountStatus = 'Active' | 'Inactive' | 'Pending';
 
@@ -20,6 +10,7 @@ export interface SystemUser {
   mobileNumber: string;
   employeeId: string;
   role: UserRole;
+  roleId?: number;
   regionalUnitId: string;
   plantId: string;
   departmentId: string;

@@ -1,9 +1,12 @@
 import {
   Barcode,
+  ChevronLeft,
+  ChevronRight,
   Eye,
   FileDown,
   Printer,
   QrCode,
+  RefreshCw,
   Search,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -11,7 +14,6 @@ import { toast } from 'sonner';
 import { Button } from '../../../../components/ui/Button';
 import { FilterPanelCard } from '../../../../components/ui/FilterPanelCard';
 import { cn } from '../../../../utils/cn';
-import { BATCHES, DEPARTMENTS, PLANTS } from '../mockData';
 import type { BarcodeStatus, TraineeRecord } from '../types';
 import { openPrintableBarcodeSheet } from '../utils/printBarcodes';
 import { BarcodePreviewModal } from './BarcodePreviewModal';
@@ -19,9 +21,17 @@ import { BarcodePreviewModal } from './BarcodePreviewModal';
 interface BarcodeAssignmentTabProps {
   trainees: TraineeRecord[];
   canGenerateBarcodes?: boolean;
-  onGenerateBarcode: (traineeId: string) => void;
-  onGenerateAllPending: (traineeIds: string[]) => void;
+  onGenerateBarcode: (
+    traineeDbId: string,
+    regenerate?: boolean
+  ) => void | Promise<void>;
+  onGenerateAllPending: (
+    traineeIds: string[],
+    regenerate?: boolean
+  ) => void | Promise<void>;
   onMarkPrinted: (traineeIds: string[]) => void;
+  generatingTraineeId?: string | null;
+  isGeneratingAll?: boolean;
 }
 
 const STATUS_BADGE_CLASS: Record<BarcodeStatus, string> = {
@@ -36,6 +46,8 @@ export function BarcodeAssignmentTab({
   onGenerateBarcode,
   onGenerateAllPending,
   onMarkPrinted,
+  generatingTraineeId = null,
+  isGeneratingAll = false,
 }: BarcodeAssignmentTabProps) {
   const [plantFilter, setPlantFilter] = useState('ALL');
   const [departmentFilter, setDepartmentFilter] = useState('ALL');
@@ -44,6 +56,37 @@ export function BarcodeAssignmentTab({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [previewTraineeId, setPreviewTraineeId] = useState<string | null>(null);
+  const [pageSize, setPageSize] = useState(10);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const plantOptions = useMemo(
+    () =>
+      Array.from(
+        new Set(trainees.map((t) => t.plant).filter(Boolean))
+      ).sort(),
+    [trainees]
+  );
+
+  const departmentOptions = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          trainees
+            .filter((t) => plantFilter === 'ALL' || t.plant === plantFilter)
+            .map((t) => t.department)
+            .filter(Boolean)
+        )
+      ).sort(),
+    [trainees, plantFilter]
+  );
+
+  const batchOptions = useMemo(
+    () =>
+      Array.from(
+        new Set(trainees.map((t) => t.batch).filter(Boolean))
+      ).sort(),
+    [trainees]
+  );
 
   const filteredTrainees = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -73,18 +116,26 @@ export function BarcodeAssignmentTab({
     searchQuery,
   ]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredTrainees.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIdx = (safePage - 1) * pageSize;
+  const paginatedTrainees = useMemo(
+    () => filteredTrainees.slice(startIdx, startIdx + pageSize),
+    [filteredTrainees, startIdx, pageSize]
+  );
+
   const allVisibleSelected =
-    filteredTrainees.length > 0 &&
-    filteredTrainees.every((t) => selectedIds.includes(t.traineeId));
+    paginatedTrainees.length > 0 &&
+    paginatedTrainees.every((t) => selectedIds.includes(t.traineeId));
 
   const toggleSelectAll = () => {
     if (allVisibleSelected) {
-      const visibleSet = new Set(filteredTrainees.map((t) => t.traineeId));
+      const visibleSet = new Set(paginatedTrainees.map((t) => t.traineeId));
       setSelectedIds((prev) => prev.filter((id) => !visibleSet.has(id)));
     } else {
       const merged = new Set([
         ...selectedIds,
-        ...filteredTrainees.map((t) => t.traineeId),
+        ...paginatedTrainees.map((t) => t.traineeId),
       ]);
       setSelectedIds(Array.from(merged));
     }
@@ -107,17 +158,14 @@ export function BarcodeAssignmentTab({
     }
     const pendingVisible = filteredTrainees
       .filter((t) => t.barcodeStatus === 'Pending')
-      .map((t) => t.traineeId);
+      .map((t) => t.id);
 
     if (pendingVisible.length === 0) {
       toast.info('All filtered trainees already have unique barcodes assigned.');
       return;
     }
 
-    onGenerateAllPending(pendingVisible);
-    toast.success(
-      `Generated unique barcodes for ${pendingVisible.length} pending trainee(s).`
-    );
+    void onGenerateAllPending(pendingVisible, false);
   };
 
   const handlePrintSelected = () => {
@@ -194,7 +242,7 @@ export function BarcodeAssignmentTab({
             <Button
               variant="primary"
               size="sm"
-              disabled={!canGenerateBarcodes}
+              disabled={!canGenerateBarcodes || isGeneratingAll}
               title={
                 canGenerateBarcodes
                   ? 'Generate unique barcodes for all pending trainees'
@@ -203,7 +251,7 @@ export function BarcodeAssignmentTab({
               leftIcon={<Barcode className="h-3.5 w-3.5" />}
               onClick={handleGenerateAll}
             >
-              Generate All
+              {isGeneratingAll ? 'Generating...' : 'Generate All'}
             </Button>
             <Button
               variant="secondary"
@@ -238,7 +286,10 @@ export function BarcodeAssignmentTab({
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setCurrentPage(1);
+            }}
             placeholder="Search Name or Trainee ID..."
             aria-label="Search Trainee Name or ID"
             className="h-7.5 w-48 rounded-full border border-slate-200 bg-slate-50/80 pl-7 pr-2.5 text-[11px] text-slate-800 placeholder:text-slate-400 focus:border-navy-700 focus:bg-white focus:outline-none"
@@ -251,11 +302,12 @@ export function BarcodeAssignmentTab({
           onChange={(e) => {
             setPlantFilter(e.target.value);
             setDepartmentFilter('ALL');
+            setCurrentPage(1);
           }}
           className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
         >
           <option value="ALL">All Plants</option>
-          {PLANTS.map((p) => (
+          {plantOptions.map((p) => (
             <option key={p} value={p}>
               {p}
             </option>
@@ -266,11 +318,14 @@ export function BarcodeAssignmentTab({
           aria-label="Filter by Department"
           disabled={plantFilter === 'ALL'}
           value={departmentFilter}
-          onChange={(e) => setDepartmentFilter(e.target.value)}
+          onChange={(e) => {
+            setDepartmentFilter(e.target.value);
+            setCurrentPage(1);
+          }}
           className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:opacity-75"
         >
           <option value="ALL">All Departments</option>
-          {DEPARTMENTS.map((d) => (
+          {departmentOptions.map((d) => (
             <option key={d} value={d}>
               {d}
             </option>
@@ -280,11 +335,14 @@ export function BarcodeAssignmentTab({
         <select
           aria-label="Filter by Batch"
           value={batchFilter}
-          onChange={(e) => setBatchFilter(e.target.value)}
+          onChange={(e) => {
+            setBatchFilter(e.target.value);
+            setCurrentPage(1);
+          }}
           className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
         >
           <option value="ALL">All Batches</option>
-          {BATCHES.map((b) => (
+          {batchOptions.map((b) => (
             <option key={b} value={b}>
               {b}
             </option>
@@ -294,9 +352,10 @@ export function BarcodeAssignmentTab({
         <select
           aria-label="Filter by Barcode Status"
           value={statusFilter}
-          onChange={(e) =>
-            setStatusFilter(e.target.value as 'ALL' | BarcodeStatus)
-          }
+          onChange={(e) => {
+            setStatusFilter(e.target.value as 'ALL' | BarcodeStatus);
+            setCurrentPage(1);
+          }}
           className="h-7.5 rounded-full border border-slate-200 bg-slate-50/80 px-2.5 text-[11px] font-medium text-slate-700 focus:border-navy-700 focus:bg-white focus:outline-none"
         >
           <option value="ALL">All Barcode Statuses</option>
@@ -331,7 +390,7 @@ export function BarcodeAssignmentTab({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredTrainees.length === 0 ? (
+              {paginatedTrainees.length === 0 ? (
                 <tr>
                   <td
                     colSpan={8}
@@ -341,7 +400,7 @@ export function BarcodeAssignmentTab({
                   </td>
                 </tr>
               ) : (
-                filteredTrainees.map((t) => {
+                paginatedTrainees.map((t) => {
                   const isSelected = selectedIds.includes(t.traineeId);
                   const isPending = t.barcodeStatus === 'Pending';
 
@@ -394,7 +453,11 @@ export function BarcodeAssignmentTab({
                             <Button
                               variant="navy"
                               size="sm"
-                              disabled={!canGenerateBarcodes}
+                              disabled={
+                                !canGenerateBarcodes ||
+                                isGeneratingAll ||
+                                generatingTraineeId === t.id
+                              }
                               title={
                                 canGenerateBarcodes
                                   ? `Generate barcode for ${t.name}`
@@ -408,13 +471,12 @@ export function BarcodeAssignmentTab({
                                   );
                                   return;
                                 }
-                                onGenerateBarcode(t.traineeId);
-                                toast.success(
-                                  `Permanent barcode generated for ${t.name}`
-                                );
+                                void onGenerateBarcode(t.id, false);
                               }}
                             >
-                              Generate Barcode
+                              {generatingTraineeId === t.id
+                                ? 'Generating...'
+                                : 'Generate Barcode'}
                             </Button>
                           ) : (
                             <>
@@ -426,6 +488,28 @@ export function BarcodeAssignmentTab({
                               >
                                 View Barcode
                               </Button>
+                              <button
+                                type="button"
+                                title="Regenerate barcode"
+                                aria-label={`Regenerate barcode for ${t.name}`}
+                                disabled={
+                                  !canGenerateBarcodes ||
+                                  isGeneratingAll ||
+                                  generatingTraineeId === t.id
+                                }
+                                onClick={() =>
+                                  void onGenerateBarcode(t.id, true)
+                                }
+                                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-navy-900 disabled:cursor-not-allowed disabled:opacity-40"
+                              >
+                                <RefreshCw
+                                  className={cn(
+                                    'h-3.5 w-3.5',
+                                    generatingTraineeId === t.id &&
+                                      'animate-spin'
+                                  )}
+                                />
+                              </button>
                               <button
                                 type="button"
                                 title="Print barcode"
@@ -453,6 +537,66 @@ export function BarcodeAssignmentTab({
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Pagination Footer */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-xs text-slate-500">
+          <div className="flex items-center gap-2">
+            <span>
+              Showing{' '}
+              <strong className="text-navy-900">
+                {filteredTrainees.length === 0 ? 0 : startIdx + 1}
+              </strong>{' '}
+              –{' '}
+              <strong className="text-navy-900">
+                {Math.min(startIdx + pageSize, filteredTrainees.length)}
+              </strong>{' '}
+              of{' '}
+              <strong className="text-navy-900">
+                {filteredTrainees.length}
+              </strong>{' '}
+              trainees
+            </span>
+            <select
+              aria-label="Rows per page"
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value));
+                setCurrentPage(1);
+              }}
+              className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 focus:border-navy-700 focus:outline-none"
+            >
+              {[10, 20, 50].map((size) => (
+                <option key={size} value={size}>
+                  {size} / page
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-label="Previous page"
+              disabled={safePage <= 1}
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <span className="px-2 font-semibold text-navy-900">
+              Page {safePage} of {totalPages}
+            </span>
+            <button
+              type="button"
+              aria-label="Next page"
+              disabled={safePage >= totalPages}
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       </div>
 

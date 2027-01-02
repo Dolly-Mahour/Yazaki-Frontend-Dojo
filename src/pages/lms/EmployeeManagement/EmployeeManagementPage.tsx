@@ -220,13 +220,13 @@ export function EmployeeManagementPage() {
   const regionalUnits = useMemo(() => {
     const base = liveHierarchy
       ? liveHierarchy.regionalUnits.map((r) => ({
-          id: String(r.id),
-          name: r.name,
-        }))
+        id: String(r.id),
+        name: r.name,
+      }))
       : INITIAL_HIERARCHY_DATA.regionalUnits.map((r) => ({
-          id: r.name,
-          name: r.name,
-        }));
+        id: r.name,
+        name: r.name,
+      }));
     const seen = new Set(base.map((r) => r.name.toLowerCase()));
     const extra: Array<{ id: string; name: string }> = [];
     for (const emp of employees) {
@@ -242,20 +242,20 @@ export function EmployeeManagementPage() {
   const plants = useMemo(() => {
     const base = liveHierarchy
       ? liveHierarchy.units.map((u) => ({
-          id: String(u.id),
-          regionalUnitId: String(u.regionalUnitId),
-          name: u.name,
-        }))
+        id: String(u.id),
+        regionalUnitId: String(u.regionalUnitId),
+        name: u.name,
+      }))
       : INITIAL_HIERARCHY_DATA.plants.map((p) => {
-          const parent = INITIAL_HIERARCHY_DATA.regionalUnits.find(
-            (r) => r.id === p.regionalUnitId
-          );
-          return {
-            id: p.name,
-            regionalUnitId: parent?.name ?? '',
-            name: p.name,
-          };
-        });
+        const parent = INITIAL_HIERARCHY_DATA.regionalUnits.find(
+          (r) => r.id === p.regionalUnitId
+        );
+        return {
+          id: p.name,
+          regionalUnitId: parent?.name ?? '',
+          name: p.name,
+        };
+      });
     const seen = new Set(base.map((p) => p.name.toLowerCase()));
     const extra: Array<{ id: string; regionalUnitId: string; name: string }> = [];
     for (const emp of employees) {
@@ -275,20 +275,20 @@ export function EmployeeManagementPage() {
   const departments = useMemo(() => {
     const base = liveHierarchy
       ? liveHierarchy.departments.map((d) => ({
-          id: String(d.id),
-          plantId: String(d.unitId),
-          name: d.name,
-        }))
+        id: String(d.id),
+        plantId: String(d.unitId),
+        name: d.name,
+      }))
       : INITIAL_HIERARCHY_DATA.departments.map((d) => {
-          const parent = INITIAL_HIERARCHY_DATA.plants.find(
-            (p) => p.id === d.plantId
-          );
-          return {
-            id: d.name,
-            plantId: parent?.name ?? '',
-            name: d.name,
-          };
-        });
+        const parent = INITIAL_HIERARCHY_DATA.plants.find(
+          (p) => p.id === d.plantId
+        );
+        return {
+          id: d.name,
+          plantId: parent?.name ?? '',
+          name: d.name,
+        };
+      });
     const seen = new Set(base.map((d) => d.name.toLowerCase()));
     const extra: Array<{ id: string; plantId: string; name: string }> = [];
     for (const emp of employees) {
@@ -309,44 +309,44 @@ export function EmployeeManagementPage() {
     () =>
       liveHierarchy
         ? liveHierarchy.subDepartments.map((s) => ({
-            id: String(s.id),
-            departmentId: String(s.departmentId),
-            name: s.name,
-          }))
+          id: String(s.id),
+          departmentId: String(s.departmentId),
+          name: s.name,
+        }))
         : INITIAL_HIERARCHY_DATA.subDepartments.map((s) => ({
-            id: s.name,
-            departmentId:
-              INITIAL_HIERARCHY_DATA.departments.find(
-                (d) => d.id === s.departmentId
-              )?.name ?? '',
-            name: s.name,
-          })),
+          id: s.name,
+          departmentId:
+            INITIAL_HIERARCHY_DATA.departments.find(
+              (d) => d.id === s.departmentId
+            )?.name ?? '',
+          name: s.name,
+        })),
     [liveHierarchy]
   );
   const lines = useMemo(
     () =>
       liveHierarchy
         ? liveHierarchy.lines.map((l) => ({
-            id: String(l.id),
-            name: l.name,
-          }))
+          id: String(l.id),
+          name: l.name,
+        }))
         : INITIAL_HIERARCHY_DATA.lines.map((l) => ({
-            id: l.name,
-            name: l.name,
-          })),
+          id: l.name,
+          name: l.name,
+        })),
     [liveHierarchy]
   );
   const processes = useMemo(
     () =>
       liveHierarchy
         ? liveHierarchy.processes.map((p) => ({
-            id: String(p.id),
-            name: p.name,
-          }))
+          id: String(p.id),
+          name: p.name,
+        }))
         : INITIAL_HIERARCHY_DATA.processes.map((p) => ({
-            id: p.name,
-            name: p.name,
-          })),
+          id: p.name,
+          name: p.name,
+        })),
     [liveHierarchy]
   );
 
@@ -513,7 +513,7 @@ export function EmployeeManagementPage() {
       lookups.processMap.get(updated.processId) ??
       (updated.processName || updated.processId || null);
 
-    await workersService.updateWorker(updated.id, {
+    await workersService.replaceEmployee(updated.id, {
       firstName: nameParts[0] || updated.fullName,
       middleName:
         nameParts.length > 2 ? nameParts.slice(1, -1).join(' ') : null,
@@ -550,7 +550,7 @@ export function EmployeeManagementPage() {
       await loadLiveEmployees();
       toast.success(
         res.message ||
-          `Employee ${deletingEmployee.fullName} has been deactivated.`
+        `Employee ${deletingEmployee.fullName} has been deactivated.`
       );
     } catch (err) {
       toast.error(
@@ -1056,16 +1056,6 @@ export function EmployeeManagementPage() {
                           <span>Edit</span>
                         </button>
 
-                        <button
-                          type="button"
-                          onClick={() => setDeletingEmployee(emp)}
-                          title="Delete / deactivate employee"
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                          <span>Delete</span>
-                        </button>
-
                         <DropdownMenu.Root>
                           <DropdownMenu.Trigger asChild>
                             <button
@@ -1226,6 +1216,7 @@ export function EmployeeManagementPage() {
         }}
         lookups={lookups}
         onEdit={(emp) => setEditingEmployeeId(emp.id)}
+        onDelete={(emp) => setDeletingEmployee(emp)}
       />
 
       {/* Add Single Employee Modal */}

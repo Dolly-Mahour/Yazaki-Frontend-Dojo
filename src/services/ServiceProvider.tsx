@@ -5,6 +5,7 @@ import { DojoRequirementsService } from './dojoRequirements.service';
 import { HierarchyService } from './hierarchy.service';
 import { HttpClient, type IHttpClient } from './httpClient';
 import { ManpowerRequirementsService } from './manpowerRequirements.service';
+import { RolesService } from './roles.service';
 import { TrainingService } from './training.service';
 import { UsersService } from './users.service';
 import { WorkersService } from './workers.service';
@@ -16,6 +17,7 @@ export interface ServiceContainer {
   manpowerRequirementsService: ManpowerRequirementsService;
   hierarchyService: HierarchyService;
   usersService: UsersService;
+  rolesService: RolesService;
   workersService: WorkersService;
   trainingService: TrainingService;
   attendanceService: AttendanceService;
@@ -38,6 +40,7 @@ export function createServiceContainer(
     hierarchyService:
       overrides?.hierarchyService ?? new HierarchyService(httpClient),
     usersService: overrides?.usersService ?? new UsersService(httpClient),
+    rolesService: overrides?.rolesService ?? new RolesService(httpClient),
     workersService: overrides?.workersService ?? new WorkersService(httpClient),
     trainingService:
       overrides?.trainingService ?? new TrainingService(httpClient),
@@ -92,6 +95,10 @@ export function useHierarchyService(): HierarchyService {
 
 export function useUsersService(): UsersService {
   return useServices().usersService;
+}
+
+export function useRolesService(): RolesService {
+  return useServices().rolesService;
 }
 
 export function useWorkersService(): WorkersService {
